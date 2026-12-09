@@ -18,7 +18,7 @@
 
   // ---------- K1 ----------
   /** Kalibrasyon varsayılanları (parametre: params.js): tur ayırma boşluğu, atılan tur süresi, en az tur, sınama payı, güven eşikleri */
-  var CALIB = { gapMin: 10, maxTourMin: 240, minTours: 5, holdoutMin: 10, holdoutEvery: 3, good: 0.15, fair: 0.3 };
+  var CALIB = { gapMin: 10, maxTourMin: 240, minTours: 5, holdoutMin: 10, holdoutEvery: 3, good: 0.15, fair: 0.3, collinear: 0.97 };
   function parseTime(v) {
     if (v instanceof Date) return v.getTime();
     if (typeof v === 'number') return v > 1e11 ? v : Math.round((v - 25569) * 86400000); // Excel seri günü
@@ -100,11 +100,16 @@
       return { r2: sst ? 1 - ssr / sst : 0, mape: ape / idx.length, n: idx.length };
     }
     var all = X.map(function (r, i) { return i; }), ftr = fit(trI, b), fte = fit(teI, b);
+    // R16.6 Ayrıştırılabilirlik: durak ve satır sayısı turdan tura birlikte değişiyorsa (çoğu durakta tek satır) iki süre ayrı ayrı bulunamaz;
+    // yalnız toplamları güvenilirdir. İlişki katsayısı eşiği aşarsa sonuç işaretlenir.
+    function corr(a, c) { var n = trI.length, ma = 0, mc = 0, sab = 0, saa = 0, scc = 0; trI.forEach(function (i) { ma += X[i][a] / n; mc += X[i][c] / n; });
+      trI.forEach(function (i) { var da = X[i][a] - ma, dc = X[i][c] - mc; sab += da * dc; saa += da * da; scc += dc * dc; }); return saa && scc ? sab / Math.sqrt(saa * scc) : 1; }
+    var rStopLine = corr(1, 2), together = Math.abs(rStopLine) >= opts.collinear;
     var cur = opts.current ? [1 / opts.current.speedMps, opts.current.perStopSec, opts.current.perLineSec, opts.current.perUnitSec] : null;
     var resid = all.map(function (i) { var pr = predict(X[i], b); return { tour: used[i], observedSec: y[i], predictedSec: pr, err: (pr - y[i]) / y[i], test: teI.indexOf(i) >= 0 }; })
       .sort(function (a, c) { return Math.abs(c.err) - Math.abs(a.err); });
     return {
-      speedMps: b[0] > 0 ? 1 / b[0] : null, perStopSec: b[1], perLineSec: b[2], perUnitSec: b[3],
+      speedMps: b[0] > 0 ? 1 / b[0] : null, perStopSec: b[1], perLineSec: b[2], perUnitSec: b[3], stopPlusLineSec: b[1] + b[2], stopLineCorr: rStopLine, stopLineTogether: together,
       r2: ftr.r2, mape: ftr.mape, test: fte, currentFit: cur ? fit(all, cur) : null, outliers: resid.slice(0, 10), outlierCount: resid.filter(function (r) { return Math.abs(r.err) > 0.5; }).length,
       n: X.length, tours: T.tours.length, single: T.single, badTime: T.badTime, badAddr: T.badAddr,
       note: 'Tur hazırlığı (perTourSec) ve ilk durak süresi kayıttan ayrıştırılamaz; değişmez. Yanal yürüme ve mesafe katsayısı ayrı ayarlanmalı.'

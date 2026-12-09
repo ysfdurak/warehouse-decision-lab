@@ -339,7 +339,10 @@ def main():
         pg.click('[data-lab=calsyn]'); pg.wait_for_timeout(1500)
         pg.click('[data-lab=calrun2]'); pg.wait_for_timeout(2500)
         cal = pg.evaluate('WDL.labViews.state.calib.res')
-        check('7 Kalibrasyon: sentetik kayıttan hız ve satır süresi geri bulunur', cal and abs(cal['speedMps'] - 1.1) < 0.25 and abs(cal['perLineSec'] - 14) < 4 and cal['r2'] > 0.7, cal)
+        # Sentetik gerçek: hız 1,1 · durak 9 · satır 14. Çoğu durakta tek satır olduğunda durak ve satır ayrı ayrı bulunamaz (R16.6); toplamları (23 sn) bulunur.
+        check('7 Kalibrasyon: sentetik kayıttan hız ile durak + satır süresi geri bulunur', cal and abs(cal['speedMps'] - 1.1) < 0.25 and abs(cal['stopPlusLineSec'] - 23) < 3 and cal['r2'] > 0.7 and (cal['stopLineTogether'] or abs(cal['perLineSec'] - 14) < 4), cal)
+        if cal and cal['stopLineTogether']:
+            check('7b Kalibrasyon: ayrıştırılamayan süreler için uyarı gösterilir', 'ayrı ayrı güvenilir değil' in pg.inner_text('#view-module'))
         sp0 = pg.evaluate('WDL.simViews.state.time.perLineSec')
         pg.click('[data-lab=calapply]'); pg.wait_for_timeout(300)
         check('7 Kalibrasyon önerisi yalnız "uygula" ile parametreye yazılır', pg.evaluate('WDL.simViews.state.time.perLineSec') == round(cal['perLineSec'], 1) and sp0 != pg.evaluate('WDL.simViews.state.time.perLineSec'))

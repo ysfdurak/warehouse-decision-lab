@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **190** kural: ✅ 42 · 🟡 131 · ⬜ 17.
+Toplam **191** kural: ✅ 42 · 🟡 132 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -22,7 +22,7 @@ Toplam **190** kural: ✅ 42 · 🟡 131 · ⬜ 17.
 
 | Etki | ✅ | 🟡 | ⬜ |
 |---|---|---|---|
-| Sonuç | 13 | 85 | 11 |
+| Sonuç | 13 | 86 | 11 |
 | Doğrulama | 2 | 16 | 0 |
 | Kod/görünüm | 27 | 30 | 6 |
 
@@ -31,11 +31,11 @@ Toplam **190** kural: ✅ 42 · 🟡 131 · ⬜ 17.
 - **⌨ Ekranda girilir**: değer ilgili ekranda plan ya da çalışma bazında girilir (toplama tipleri, bölgeler, kapasite, mal kabul kuralı vb.).
 - İşaretsiz 🟡 kural bir **davranıştır** (hesabın nasıl yapıldığı). Bunlar seçenek olarak sunulmadıkça kodda tek biçimde çalışır; karar gerektirenler yalnız bunlardır.
 
-Sonucu değiştiren 85 geçici kuralın dağılımı: ⚙ parametre **39** · ⌨ ekranda girilir **19** · davranış **27**.
+Sonucu değiştiren 86 geçici kuralın dağılımı: ⚙ parametre **40** · ⌨ ekranda girilir **19** · davranış **27**.
 
 Davranış kuralları (seçenek ya da karar bekleyenler): R5.3, R6.6, R6.9, R6.11, R6.13, R6.17, R7.7, R7.8, R7.10, R7.12, R7.13, R7.17, R7.18, R7.20, R7.21, R7.28, R7.29, R8.2, R13.2, R14.1, R14.2, R16.2, R17.1, R21.7, R21.8, R12.6, R11.5
 
-**Onay sırası (sonucu değiştiren 🟡 kurallar, 85 adet):**
+**Onay sırası (sonucu değiştiren 🟡 kurallar, 86 adet):**
 
 | Blok | Kural sayısı | Kurallar |
 |---|---|---|
@@ -48,7 +48,7 @@ Davranış kuralları (seçenek ya da karar bekleyenler): R5.3, R6.6, R6.9, R6.1
 | R13 | 3 | R13.1, R13.2, R13.3 |
 | R14 | 3 | R14.1, R14.2, R14.3 |
 | R15 | 3 | R15.1, R15.2, R15.3 |
-| R16 | 4 | R16.1, R16.2, R16.3, R16.4 |
+| R16 | 5 | R16.1, R16.2, R16.3, R16.4, R16.6 |
 | R19 | 4 | R19.1, R19.2, R19.3, R19.4 |
 | R20 | 5 | R20.1, R20.2, R20.3, R20.4, R20.5 |
 | R17 | 2 | R17.1, R17.2 |
@@ -270,6 +270,7 @@ Kod: `timeModel.js` — tüm değerler **birlikte değerlendirilecek**
 | R16.3 | Kullanım | En az 5 tur; > 240 dk turlar atılır; sonuç öneri, "uygula" ile genel profile yazılır | 🟡 ⚙ | Sonuç |
 | R16.4 | Doğrulama | En az 10 tur varsa her 3. tur öğrenmeye girmez; hata ayrılmış turlarda ölçülür; mevcut parametrelerin hatası da gösterilir | 🟡 ⚙ | Sonuç |
 | R16.5 | Model güveni | Kalibrasyon yok → "kalibre edilmedi"; sentetik kayıt → "sentetik"; gerçek kayıt: ayrılmış turlarda hata ≤ %15 güvenilir, ≤ %30 orta, üstü zayıf. Rapor ve panoda görünür | 🟡 ⚙ | Kod/görünüm |
+| R16.6 | Durak–satır ayrıştırılabilirliği | Durak ve satır sayısı turdan tura birlikte değişiyorsa (ilişki ≥ 0,97) iki süre ayrı güvenilmez; yalnız toplamları kullanılır, ekranda uyarı çıkar | 🟡 ⚙ | Sonuç |
 
 ## R17–R18 — Yatırım ve büyüme
 
@@ -378,6 +379,7 @@ Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** 
 | 2026-12-07 | `picking.js` ve `slotting.js` başlık yorumlarındaki eski numaralar belge numaralarına çevrildi. |
 | 2026-12-07 | Hata düzeltildi: karar raporu rota yöntemini hep "en yakın sonraki lokasyon" yazıyordu; artık karşılaştırmada kullanılan yöntemi yazar. |
 | 2026-12-07 | Kural değerleri parametreye taşındı: 96 parametre, *Parametreler* ekranı, dışa/içe aktarım. Sabit yazılmış değerler (2-opt sınırı, benzer sipariş penceresi, takas ve birliktelik sınırları, ikmal/sıkışma/vardiya eşikleri, kalibrasyon ve güven eşikleri, doğrulama toleransları, varsayılan koli, etiket ve koli sınırı) varsayılan nesnelerine alındı. |
+| 2026-12-09 | R16.6 eklendi: kalibrasyon, durak ve satır süresini ayrı bulamadığında uyarır. Tarayıcı testindeki ara sıra düşen kalibrasyon kontrolü buna bağlıydı; artık ayrıştırılabilen değeri (durak + satır toplamı) denetliyor. |
 | 2026-12-07 | Tutarsızlık düzeltildi: iskonto oranı belgede ve ekranda %30, çekirdekte 0,25'ti; çekirdek %30'a eşitlendi. |
 | 2026-12-07 | Her kurala **Etki** sütunu eklendi. `tests/unit.test.js` belgeyi denetler: yinelenen kod, durumsuz ya da etkisiz satır, kodda geçip belgede olmayan kural testi kırar. |
 

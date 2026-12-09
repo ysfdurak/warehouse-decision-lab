@@ -24,7 +24,7 @@ Kaynağı değiştirdikten sonra tek dosyayı yeniden üretmek için: `node tool
 
 ```bash
 node --test tests/unit.test.js tests/mcp.test.js    # 95 çekirdek + 1 MCP süreç testi (bağımlılıksız)
-python3 tests/ui_smoke.py                            # 193 tarayıcı etkileşim kontrolü (Playwright + Chrome gerekir)
+python3 tests/ui_smoke.py                            # 194 tarayıcı etkileşim kontrolü (Playwright + Chrome gerekir)
 python3 -m unittest tests/test_python_sqlite.py      # Python: dönüştürücü, JS ile ortak sözleşme, JSON şemaları
 node tools/make-fixtures.js                          # örnekleri ve sözleşme dosyasını yeniden üret
 python3 tests/ui_smoke.py --file dist/wdl.html       # aynı testler tek dosya sürümüne karşı

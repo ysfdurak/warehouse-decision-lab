@@ -99,6 +99,7 @@
     ['calib.holdoutEvery', 'R16.4', 'Her kaçıncı tur sınamaya ayrılır', '. tur', 3, 2, 20, ['toolsKit.CALIB.holdoutEvery']],
     ['calib.good', 'R16.5', 'Model güveni "güvenilir" hata eşiği', '%', 15, 1, 100, [['toolsKit.CALIB.good', 0.01]]],
     ['calib.fair', 'R16.5', 'Model güveni "orta" hata eşiği', '%', 30, 1, 100, [['toolsKit.CALIB.fair', 0.01]]],
+    ['calib.collinear', 'R16.6', 'Durak–satır ayrıştırılamaz uyarısı (ilişki katsayısı eşiği)', '', 0.97, 0.5, 1, ['toolsKit.CALIB.collinear']],
     // --- Yatırım ve büyüme (R17–R18)
     ['fin.rate', 'R17.2', 'İskonto oranı', '%', 30, 0, 500, [['finance.DEFAULTS.invest.rate', 0.01], LV + 'fin.rate']],
     ['fin.horizon', 'R17.2', 'Değerleme ufku', 'yıl', 5, 1, 20, ['finance.DEFAULTS.invest.horizon', LV + 'fin.horizon', 'finance.DEFAULTS.growth.years']],
