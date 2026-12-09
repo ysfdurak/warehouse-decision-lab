@@ -27,6 +27,8 @@ jobs:
         run: python3 -m unittest tests/test_python_sqlite.py
       - name: Tek dosya sürümünü derle (dist/wdl.html + dist/3b)
         run: node tools/build.js
+      - name: CSP satır içi betik özetleri güncel (unsafe-inline yok)
+        run: node tools/csp-ozet.mjs dist/wdl.html index.html src/3b/index.html
       - name: Tarayıcı testleri için Playwright
         run: pip install playwright==1.*
       - name: Tarayıcı testleri (kaynak sürüm, çevrimdışı)

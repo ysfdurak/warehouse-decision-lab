@@ -813,6 +813,41 @@ def main():
         mp.screenshot(path=str(ROOT / 'docs' / 'img' / 'mobil-sablon.png'))
         mp.tap('dialog [data-close]')
         check('Mobilde sayfa hatası yok', not merr, merr[:3])
+
+        # ---- Kullanıcı gözüyle (2026-12-09 denetimi): ilk kez gelen, telefon, erişilebilirlik ----
+        print('İlk kez gelen ve telefon')
+        f = browser.new_context(viewport={'width': 390, 'height': 800}, has_touch=True, is_mobile=True, **({} if TARGET.name == 'index.html' else {}))
+        f.set_offline(True)
+        fp = f.new_page(); ferr = []
+        fp.on('pageerror', lambda e: ferr.append(str(e)))
+        fp.goto(URL); fp.wait_for_timeout(500)
+        check('Karşılamada "Örnek veriyle dene" ilk düğme', fp.inner_text('#welcome .actions button.primary').strip() == 'Örnek veriyle dene')
+        fp.tap('[data-w=example]')
+        for _ in range(30):
+            fp.wait_for_timeout(500)
+            if fp.evaluate("WDL.ui.activeView === 'picking' && !!(WDL.simViews.state.orderSet)"): break
+        check('Örnek veriyle dene: plan + adres + stok + sipariş hazır, toplama ekranı açılır',
+              fp.evaluate("WDL.ui.activeView === 'picking' && Object.keys(WDL.store.plan.addresses).length > 1000 && !!WDL.store.stock && WDL.simViews.state.orderSet.lines.length > 500"))
+        check('Telefonda menü düğmesi görünür, üst menü sığmayınca gizlenir', fp.is_visible('#menuBtn') and not fp.is_visible('#mainNav'))
+        fp.tap('#menuBtn'); fp.wait_for_timeout(200)
+        n_mod = fp.evaluate('WDL.views.MODULES.length')
+        check('Menü bütün ekranları gruplu listeler', fp.eval_on_selector_all('#menuPanel [data-go]', 'e=>e.length') == n_mod, n_mod)
+        fp.tap('#menuPanel [data-go=params]'); fp.wait_for_timeout(400)
+        check('Menüden ekran açılır ve menü kapanır', fp.evaluate("WDL.ui.activeView") == 'params' and fp.evaluate("document.getElementById('menuPanel').hidden") and 'Parametreler' in fp.inner_text('#menuBtn'))
+        no_name = fp.evaluate("""() => { WDL.ui.showView('picking'); return new Promise(r => setTimeout(() => r([...document.querySelectorAll('#main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), #main select')]
+          .filter(c => c.offsetParent && !c.getAttribute('aria-label') && !(c.id && document.querySelector('label[for="' + c.id + '"]')) && !c.closest('label')).map(c => c.id || c.name || c.outerHTML.slice(0, 60))), 300)); }""")
+        check('Toplama ekranında adı olmayan form alanı yok (ekran okuyucu)', no_name == [], no_name[:5])
+        fp.evaluate("WDL.ui.showView('picking')"); fp.wait_for_timeout(300)
+        fp.click('[data-sim=pickrun]')
+        for _ in range(30):
+            fp.wait_for_timeout(500)
+            if fp.evaluate("!!(WDL.simViews.state.lastPick)"): break
+        fp.wait_for_timeout(500)
+        check('Toplama sonucunda "Hangi değer sonucu en çok etkiler?" tablosu', 'Hangi değer sonucu en çok etkiler?' in fp.inner_text('#view-module'))
+        fp.evaluate("WDL.ui.showView('inbound')"); fp.wait_for_timeout(200)
+        check('Mal Kabul: veri varken eksik uyarısı yok', 'Önce tamamlanması gerekenler' not in fp.inner_text('#view-module'))
+        check('Telefonda yatay taşma yok', fp.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+        check('İlk kez gelen akışında sayfa hatası yok', not ferr, ferr[:3])
         browser.close()
 
     failed = [r for r in results if not r[1]]

@@ -68,5 +68,14 @@
     return out;
   }
 
-  WDL.util = { newId: newId, clone: clone, round: round, isNum: isNum, codeRange: codeRange };
+  /**
+   * CSV başlığını karşılaştırılabilir anahtara çevirir: BOM ve boşluk atılır, Türkçe harfler sadeleşir, ayraçlar '_' olur.
+   * "SİPARİŞ_NO", "Sipariş No", "\uFEFFsiparis_no" → "siparis_no"; "Ürün" → "urun"; "ID" → "id".
+   * toLocaleLowerCase('tr') kullanılmaz: İngilizce "ID" başlığını "ıd" yapar. 'İ'.toLowerCase() ise "i" + birleşik nokta verir.
+   */
+  function headerKey(s) {
+    return String(s === undefined || s === null ? '' : s).replace(/^\uFEFF/, '').trim().replace(/İ/g, 'i').toLowerCase().replace(/\u0307/g, '')
+      .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[\s\-.]+/g, '_');
+  }
+  WDL.util = { headerKey: headerKey, newId: newId, clone: clone, round: round, isNum: isNum, codeRange: codeRange };
 })(globalThis.WDL = globalThis.WDL || {});

@@ -285,3 +285,17 @@ table.rv-inner th.rv-lv { font-size: 8px; padding-right: 2px; }
 .pm-table tr.pm-changed td { background: var(--accent-weak); }
 .pm-table tr.pm-changed td.pm-val input { border-color: var(--accent); font-weight: 600; }
 @media (max-width: 700px) { .pm-table td.pm-def, .pm-table th:nth-child(5) { display: none; } .pm-table td.pm-val { width: 110px; } }
+
+/* Menü düğmesi: kalemler üst çubuğa sığmayınca görünür (telefon, dar pencere) */
+[hidden] { display: none !important; }
+.menubtn { display: none; background: #2c3b4f; color: #fff; border: 0; border-radius: 6px; padding: 6px 10px; font-size: 13px; white-space: nowrap; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; }
+.menubtn .cur { opacity: .8; margin-left: 4px; }
+body.nav-dar .menubtn { display: inline-block; }
+body.nav-dar .mainnav { mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.menupanel { position: fixed; top: 48px; left: 8px; z-index: 60; background: var(--panel, #fff); color: var(--ink, #1d2430); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 8px; width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 64px); overflow: auto; }
+.menupanel .mgtitle { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 8px 8px 4px; }
+.menupanel button { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 9px 10px; border-radius: 6px; font-size: 14px; color: inherit; }
+.menupanel button:hover, .menupanel button:focus-visible { background: var(--accent-weak, #e8f0fb); }
+@media (max-width: 700px) { .planinfo .badge, .planinfo .savestate { display: none; } .brand small { display: none; } body.nav-dar .mainnav { display: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

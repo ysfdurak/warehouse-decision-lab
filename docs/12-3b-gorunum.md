@@ -45,7 +45,7 @@ IndexedDB  ayar: view3d:<plan soy kimliği>
 
 - **`src/core/scene3d.js`** çizim yapmaz. Plandan ve stoktan bir *çizim listesi* üretir. DOM'a bağımlı olmadığı için Node testlerinde ve MCP sunucusunda aynı kod çalışır.
 - **`src/ui/view3d.js`** ekranı kurar, listeyi 3B sayfasına yollar, tur oynatıcının saatini tutar, 3B'de eklenen paketleri saklar.
-- **`src/3b/index.html`** three.js sahnesidir. Her çizim bir *paket*tir: `kur(o)` bir grup döndürür. Sahne `{tip, x, z, ry, o}` kayıtlarından kurulur.
+- **`src/3b/index.html` + `src/3b/sahne.js`** three.js sahnesidir (betik ayrı dosyadadır, çünkü sayfanın güvenlik kuralı satır içi betiğe izin vermez). Her çizim bir *paket*tir: `kur(o)` bir grup döndürür. Sahne `{tip, x, z, ry, o}` kayıtlarından kurulur.
 
 ### Koordinat dönüşümü (R22.2)
 

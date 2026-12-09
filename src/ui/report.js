@@ -49,7 +49,7 @@
       'table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eceff3;padding:5px 6px;text-align:left;font-size:12px}table.kv th{width:38%;color:#5f6b7a;font-weight:600}.lead{color:#5f6b7a}' +
       '.box{border:1px solid #d9dee5;border-radius:8px;padding:10px 12px;background:#f8fafc}.warn{color:#b54708}.ok{color:#067647}.btn{padding:6px 12px;border:1px solid #1f5fa8;background:#1f5fa8;color:#fff;border-radius:6px;cursor:pointer}@media print{.noprint{display:none}body{margin:10mm}}';
     var h = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>WDL karar raporu — ' + esc(p.name) + '</title><style>' + css + '</style></head><body>' +
-      '<div class="noprint" style="text-align:right"><button class="btn" onclick="window.print()">Yazdır / PDF olarak kaydet</button></div>' +
+      '<div class="noprint" style="text-align:right"><button class="btn" id="yazdir" type="button">Yazdır / PDF olarak kaydet</button></div>' +
       '<h1>Karar raporu — ' + esc(p.name) + '</h1><p class="lead">' + new Date().toLocaleString('tr-TR') + ' · plan v' + p.version + ' (' + (p.status === 'approved' ? 'onaylı' : 'taslak') + ', ' + (p.kind === 'scenario' ? 'senaryo' : 'operasyonel') + ') · Warehouse Decision Lab ' + esc(WDL.serialization.APP_VERSION) + '</p>';
     h += '<h2>Özet</h2><div class="box">' + (best && base && best !== base
       ? 'En iyi sonuç: <b>' + esc(best.label) + '</b>. Mevcut yerleşime göre sipariş başı süre <b>' + TM.fmtDuration(base.tm.perOrderSec) + ' → ' + TM.fmtDuration(best.tm.perOrderSec) + '</b>, günlük iş yükü <b>' + U.round(saveH, 1) + ' kişi-saat</b> azalır (yıllık ≈ <b>' + Math.round(saveH * t.hourlyCost * t.workDays).toLocaleString('tr-TR') + ' TL</b>).' +
@@ -75,7 +75,9 @@
       ['Adres', Object.keys(p.addresses).length + ' adres'],
       ['Senaryo güncelliği', compare.rows.filter(function (r) { return r.stale && r.stale.length; }).map(function (r) { return esc(r.label) + ': ' + esc(r.stale.join(', ')); }).join('<br>') || '<span class="ok">tüm senaryolar güncel</span>']
     ]);
-    h += '<p class="lead" style="margin-top:24px">Bu rapor yerel olarak üretildi; içerdiği veriler cihaz dışına gönderilmedi.</p></body></html>';
+    h += '<p class="lead" style="margin-top:24px">Bu rapor yerel olarak üretildi; içerdiği veriler cihaz dışına gönderilmedi.</p>' +
+      // İndirilen rapor ayrı bir belgedir; satır içi onclick yerine tek küçük betik (WDL sayfasının CSP denetimi satır içi işleyiciye izin vermez)
+      '<scr' + 'ipt>document.getElementById("yazdir").addEventListener("click",function(){window.print();});</scr' + 'ipt></body></html>';
     return h;
   }
 

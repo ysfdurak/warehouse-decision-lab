@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **191** kural: ✅ 42 · 🟡 132 · ⬜ 17.
+Toplam **192** kural: ✅ 42 · 🟡 133 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -23,7 +23,7 @@ Toplam **191** kural: ✅ 42 · 🟡 132 · ⬜ 17.
 | Etki | ✅ | 🟡 | ⬜ |
 |---|---|---|---|
 | Sonuç | 13 | 86 | 11 |
-| Doğrulama | 2 | 16 | 0 |
+| Doğrulama | 2 | 17 | 0 |
 | Kod/görünüm | 27 | 30 | 6 |
 
 **Değerler kullanıcıdan gelir (2026-12-07).** Hiçbir sayı bir depoya özgü kabul edilmez; koddaki sayılar yalnız örnek varsayılandır.
@@ -235,6 +235,7 @@ Kod: `timeModel.js` — tüm değerler **birlikte değerlendirilecek**
 | R10.9 | Gözlenen performans | Satır / kişi / vardiya (sahadan). Model performansıyla karşılaştırılır; fark > %15 ise uyarı. Parametreler kendiliğinden değiştirilmez | 🟡 ⚙ | Doğrulama |
 | R10.10 | Koli / adet | Koli içi adet tanımlıysa tam koliler koli süresiyle (6 sn), kalan adet adet süresiyle | 🟡 ⚙ | Sonuç |
 | R10.11 | Yorgunluk | Yok | ⬜ | Sonuç |
+| R10.12 | Duyarlılık | Toplama sonucunda her süre/hız değeri tek başına %20 artırılır; günlük iş yüküne etkisi büyükten küçüğe gösterilir (önce ölçülmesi gereken değer). Değer değiştirmez, yalnız gösterir | 🟡 | Doğrulama |
 
 ## R13 — İkmal
 
@@ -379,6 +380,8 @@ Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** 
 | 2026-12-07 | `picking.js` ve `slotting.js` başlık yorumlarındaki eski numaralar belge numaralarına çevrildi. |
 | 2026-12-07 | Hata düzeltildi: karar raporu rota yöntemini hep "en yakın sonraki lokasyon" yazıyordu; artık karşılaştırmada kullanılan yöntemi yazar. |
 | 2026-12-07 | Kural değerleri parametreye taşındı: 96 parametre, *Parametreler* ekranı, dışa/içe aktarım. Sabit yazılmış değerler (2-opt sınırı, benzer sipariş penceresi, takas ve birliktelik sınırları, ikmal/sıkışma/vardiya eşikleri, kalibrasyon ve güven eşikleri, doğrulama toleransları, varsayılan koli, etiket ve koli sınırı) varsayılan nesnelerine alındı. |
+| 2026-12-09 | R10.12 (duyarlılık) eklendi. İlk yazılışta R10.11 numarası verilmişti; o numara açık bir kurala (Yorgunluk) aitti, düzeltildi. |
+| 2026-12-09 | Sipariş, stok, SKU ve adres CSV başlıkları Türkçe büyük harf, boşluk ve BOM ile de tanınır (`util.headerKey`); "SİPARİŞ_NO" ve "Ürün" başlıkları önceden reddediliyordu. |
 | 2026-12-09 | R16.6 eklendi: kalibrasyon, durak ve satır süresini ayrı bulamadığında uyarır. Tarayıcı testindeki ara sıra düşen kalibrasyon kontrolü buna bağlıydı; artık ayrıştırılabilen değeri (durak + satır toplamı) denetliyor. |
 | 2026-12-07 | Tutarsızlık düzeltildi: iskonto oranı belgede ve ekranda %30, çekirdekte 0,25'ti; çekirdek %30'a eşitlendi. |
 | 2026-12-07 | Her kurala **Etki** sütunu eklendi. `tests/unit.test.js` belgeyi denetler: yinelenen kod, durumsuz ya da etkisiz satır, kodda geçip belgede olmayan kural testi kırar. |

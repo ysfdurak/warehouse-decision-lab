@@ -1478,3 +1478,38 @@ test('parametreler: her bağ çözülür, örnek varsayılan koddaki değerle ay
   } finally { P.reset(); }
   assert.equal(TM.normalize({}).perLineSec, 10); assert.equal(SL.DEFAULTS.aShare, 0.8);
 });
+
+// ---------- Sınır durumlar: Türkçe başlık, baştaki sıfır, BOM ----------
+test('CSV başlıkları Türkçe büyük harf, boşluk ve BOM ile tanınır; kodlardaki baştaki sıfır korunur', () => {
+  assert.equal(U.headerKey('SİPARİŞ_NO'), 'siparis_no'); assert.equal(U.headerKey('Sipariş No'), 'siparis_no'); assert.equal(U.headerKey('\uFEFFsiparis_no'), 'siparis_no');
+  assert.equal(U.headerKey('ÜRÜN'), 'urun'); assert.equal(U.headerKey('ID'), 'id'); assert.equal(U.headerKey('Ağırlık kg'), 'agirlik_kg'); assert.equal(U.headerKey('MİKTAR'), 'miktar');
+  for (const h of [['siparis_no', 'sku', 'miktar'], ['SİPARİŞ_NO', 'SKU', 'MİKTAR'], ['Sipariş No', 'Ürün', 'Miktar'], ['\uFEFFsiparis_no', 'sku', 'miktar']]) {
+    const r = OR.fromCsv([h, ['000123', '00456', '2']]);
+    assert.equal(r.rejected.length, 0, JSON.stringify(h)); assert.deepEqual(r.set.lines[0], { orderId: '000123', sku: '00456', qty: 2 });
+  }
+  const st = stockState(), addr = Object.values(st.plan.addresses)[0];
+  const sr = ST.planImport(ST.createSet({}), st.plan, [['PALET_ID', 'ADRES', 'ÜRÜN', 'MİKTAR'], ['0007', addr.code, '00456', '5']]);
+  assert.deepEqual(sr.rejected, []); assert.deepEqual(sr.unknownAddress, []);
+  assert.equal(sr.carriers['0007'].addressId, addr.id); assert.equal(sr.carriers['0007'].lines[0].sku, '00456');
+});
+
+test('duyarlılık: her süre değeri %20 artınca iş yükü artar, hız artınca azalır; en etkilisi başta (R10.12)', () => {
+  const { p, stock, orders, start, g } = simState();
+  const res = PK.simulate({ plan: p, stockSet: stock, orderSet: orders, start, end: start, graph: g, assignment: SL.currentAssignment(p, stock) }, { batchSize: 2 });
+  const rows = TM.sensitivity(res.totals, {}, 0), base = TM.compute(res.totals, {}, 0).hoursPerDay;
+  assert.ok(rows.length >= 5);
+  rows.forEach((r, i) => { if (i) assert.ok(Math.abs(rows[i - 1].deltaH) >= Math.abs(r.deltaH)); });
+  rows.forEach((r) => { if (r.key === 'speedMps') assert.ok(r.deltaH < 0, 'hız artınca süre azalır'); else assert.ok(r.deltaH > 0, r.key); });
+  // doğrusal parça: satır süresi %20 artınca iş yükündeki artış = satır sayısı × satır süresi × 0,2 (ölçekli)
+  const line = rows.find((r) => r.key === 'perLineSec'), q = TM.normalize({});
+  const scale = TM.compute(res.totals, {}, 0).dailyOrders / res.totals.orders;
+  assert.ok(Math.abs(line.deltaH - res.totals.found * q.perLineSec * 0.2 * scale / 3600) < 1e-6);
+  assert.ok(Math.abs(line.deltaPct - line.deltaH / base) < 1e-12);
+});
+
+test('belgelerdeki sayılar içerikle aynı: README test sayısı', () => {
+  const fs = require('fs'), R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const unit = (R('tests/unit.test.js').match(/^test\(/gm) || []).length, mcp = (R('tests/mcp.test.js').match(/^test\(/gm) || []).length;
+  const m = R('README.md').match(/# (\d+) çekirdek \+ (\d+) MCP/); assert.ok(m, 'README test satırı');
+  assert.deepEqual([Number(m[1]), Number(m[2])], [unit, mcp], 'README test sayısı');
+});

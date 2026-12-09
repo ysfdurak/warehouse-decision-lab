@@ -1,0 +1,9 @@
+# Kurum kurulum paketi (GitHub Release): ortak iş akışı ysfdurak.com/.github/workflows/statik-kurulum-kiti.yml
+# Çalıştırma: Actions → Kurulum kiti → Run workflow. Sürüm DURUM.md'den; aynı sürüm yayımlandıysa durur.
+name: Kurulum kiti
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  kit:
+    uses: ysfdurak/ysfdurak.com/.github/workflows/statik-kurulum-kiti.yml@main
+    with: { ad: "WDL (Warehouse Decision Lab)", klasor: dist, derle: "node tools/build.js", kurulum: kurulum/KURULUM.md }

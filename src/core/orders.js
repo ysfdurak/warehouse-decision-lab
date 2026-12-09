@@ -65,7 +65,7 @@
   function fromCsv(rows, opts) {
     var res = { set: createSet(opts), rejected: [] };
     if (!rows.length) return res;
-    var h = rows[0].map(function (c) { return String(c).trim().toLowerCase().replace(/ş/g, 's').replace(/ı/g, 'i'); });
+    var h = rows[0].map(WDL.util.headerKey);
     function col(names) { for (var i = 0; i < h.length; i++) if (names.indexOf(h[i]) >= 0) return i; return -1; }
     var co = col(['siparis_no', 'siparis', 'order', 'order_id']), cs = col(['sku', 'urun', 'item']), cq = col(['miktar', 'qty', 'adet']), cd = col(['tarih', 'date', 'siparis_tarihi']);
     if (co < 0 || cs < 0) { res.rejected.push({ row: 1, reason: 'Başlıkta siparis_no ve sku sütunları olmalı' }); return res; }

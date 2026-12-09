@@ -1,0 +1,16 @@
+# Durum
+
+Bu tablo projenin şu anki gerçek durumudur; ayrıntı `docs/` altındaki proje rehberindedir.
+Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da tutarlılığını denetler.
+
+| Alan | Değer |
+|---|---|
+| **Sürüm** | 0.1.0 |
+| **Son doğrulama** | 2026-12-09 · GitHub Actions (çekirdek, MCP, Python ve tarayıcı testleri; kaynak ve tek dosya sürümü) |
+| **Test** | `node --test tests/unit.test.js tests/mcp.test.js` · `python3 -m unittest tests/test_python_sqlite.py` · `python3 tests/ui_smoke.py` (tarayıcı, kaynak ve `--file dist/wdl.html`) · her gönderimde |
+| **Demo** | Yok: depo özel, uygulama çevrimdışı. Deneme paketi Actions → `wdl-dagitim` |
+| **Yayın** | Henüz yayımlanmadı. Dağıtım: `wdl.html` + `3b/` klasörü (sunucu gerekmez) |
+| **Bilinen sınır** | Kural değerleri örnek varsayılandır, kullanıcı kendi değerini girmelidir (Parametreler). 27 davranış kuralı kodda tek biçimde çalışır (docs/06). Gerçek telefonda ve gerçek saha verisiyle denenmedi. |
+| **Sonraki adım** | Davranış kurallarının seçenek / tek biçim ayrımı (ben + kullanıcı); kullanıcının saha gözüyle denemesi (kullanıcı) |
+
+Commit bilgisi bilerek bu tabloda yok: belge kendi commit'ini yazamaz; doğrulanan commit, CI çalıştırmasının özetinde görünür.

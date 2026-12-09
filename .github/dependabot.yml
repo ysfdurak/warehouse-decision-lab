@@ -1,0 +1,14 @@
+# Bağımlılık güncellemeleri: GitHub her hafta Actions sürümlerini kontrol eder, gerekirse güncelleme isteği (PR) açar.
+# Uygulamanın npm/pip bağımlılığı yok (three.js src/3b altında sabit sürüm, bkz. UCUNCU-TARAF.md); yalnız iş akışları izlenir.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Europe/Istanbul"
+    open-pull-requests-limit: 5
+    groups:
+      kucuk-guncellemeler:
+        update-types: ["minor", "patch"]

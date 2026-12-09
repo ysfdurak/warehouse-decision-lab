@@ -1,7 +1,7 @@
 # 3. Manuel Kabul Testi Senaryoları
 
 Her senaryo promptun **§17 İlk Sürüm Kabul Kriterleri** maddesine bağlıdır. Sentetik veriyle yapılır.
-Otomatik karşılığı olan maddeler `tests/ui_smoke.py` içinde de denenir (194 kontrol); burada elle, gerçek cihazda doğrulama içindir.
+Otomatik karşılığı olan maddeler `tests/ui_smoke.py` içinde de denenir (204 kontrol); burada elle, gerçek cihazda doğrulama içindir.
 
 Hazırlık: Tarayıcı verisini temizleyin veya gizli olmayan yeni bir profil açın → `dist/wdl.html`.
 

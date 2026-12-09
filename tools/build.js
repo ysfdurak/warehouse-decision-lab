@@ -20,6 +20,13 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, src) => {
   return '<script>/* ' + src + ' */\n' + code + '\n</script>';
 });
 
+// CSP: tek dosyada bütün betikler satır içidir. 'unsafe-inline' yerine her betiğin SHA-256 özeti yazılır
+// (yalnız bu betikler çalışır; sonradan sayfaya sızan betik çalışmaz). CI özeti tools/csp-ozet.mjs ile yeniden denetler.
+const crypto = require('crypto');
+const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => "'sha256-" + crypto.createHash('sha256').update(m[1], 'utf8').digest('base64') + "'");
+html = html.replace(/(<meta http-equiv="Content-Security-Policy" content="[^"]*?script-src )([^;"]*)/, (_, a, src) =>
+  a + src.split(/\s+/).filter((k) => k && k !== "'unsafe-inline'" && !k.startsWith("'sha256-")).concat([...new Set(hashes)]).join(' '));
+
 const out = path.join(root, 'dist', 'wdl.html');
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html);
@@ -30,3 +37,15 @@ const from = path.join(root, 'src', '3b'), to = path.join(root, 'dist', '3b');
 fs.rmSync(to, { recursive: true, force: true });
 fs.cpSync(from, to, { recursive: true });
 console.log('Kopyalandı: dist/3b');
+
+// Web sunucusundan sunulursa (kurum içi IIS/nginx) eklenecek güvenlik başlıkları. Kurulum kiti bunu web.config ve
+// nginx-ornek.conf'a çevirir. Çift tıklamayla açılışta kullanılmaz; o durumda sayfadaki CSP etiketi geçerlidir.
+fs.writeFileSync(path.join(root, 'dist', '_headers'), [
+  '/*',
+  '  X-Content-Type-Options: nosniff',
+  '  X-Frame-Options: SAMEORIGIN',
+  '  Referrer-Policy: no-referrer',
+  '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  '  Cross-Origin-Opener-Policy: same-origin',
+  ''].join('\n'));
+console.log('Yazıldı: dist/_headers');

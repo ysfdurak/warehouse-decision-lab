@@ -20,7 +20,11 @@
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function active() { return WDL.ui && WDL.ui.activeView === 'view3d'; }
-  function post(msg) { if (V.frame && V.frame.contentWindow && V.ready) { msg.wdl3b = 1; V.frame.contentWindow.postMessage(msg, '*'); } }
+  /** Hedef köken: sunucudan açıldıysa yalnız kendi kökeni (3B sayfası aynı kökenden gelir). Çift tıklamayla (file://) açılan sayfada
+   *  köken "null" (opak) olduğu için tarayıcı yalnız '*' kabul eder; o durumda 3B sayfası gönderenin çerçevenin sahibi olduğunu
+   *  (e.source === window.parent) denetler. */
+  var TARGET = location.protocol === 'file:' ? '*' : location.origin;
+  function post(msg) { if (V.frame && V.frame.contentWindow && V.ready) { msg.wdl3b = 1; V.frame.contentWindow.postMessage(msg, TARGET); } }
   function key() { return store.plan ? 'view3d:' + (store.plan.lineageId || store.plan.id) : null; }
 
   /** 3B'de eklenen paketler: yalnız bilinen alanlar ve sınırlı sayıda kayıt saklanır */
@@ -214,6 +218,7 @@
 
   function onMessage(e) {
     if (!V.frame || e.source !== V.frame.contentWindow || !e.data || e.data.wdl3b !== 1) return;
+    if (TARGET !== '*' && e.origin !== TARGET) return;
     if (e.data.is === 'hazir') { V.ready = true; clearTimeout(V.waitTimer); var m = V.el.querySelector('.v3-missing'); if (m) m.classList.add('hidden'); sendPlan().then(function () { if (V.pending !== undefined && V.pending !== null) { var i = V.pending; V.pending = null; if (i === 'shift') startShift(); else startTour(i); } }); }
     if (e.data.is === 'ek') {
       var k = key(); if (!k) return;

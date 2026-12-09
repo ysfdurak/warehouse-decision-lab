@@ -17,16 +17,23 @@
 
   function prereq(needOrders) {
     var miss = [];
-    if (!Object.keys(store.plan.addresses || {}).length) miss.push('adresler (Adres Yönetimi)');
-    if (!store.stock) miss.push('stok seti (Adres Yönetimi → Stok)');
-    if (needOrders && !S().orderSet) miss.push('sipariş seti (Toplama Simülasyonu)');
+    if (!Object.keys(store.plan.addresses || {}).length) miss.push(['adresler', 'address', 'Adres Yönetimi']);
+    if (!store.stock) miss.push(['stok seti', 'address', 'Adres Yönetimi → Stok']);
+    if (needOrders && !S().orderSet) miss.push(['sipariş seti', 'picking', 'Toplama Simülasyonu']);
     return miss;
+  }
+
+  /** Eksik ön koşullar: ne eksik, nerede tamamlanır (düğmeyle oraya gider) */
+  function missBox(miss) {
+    return '<div class="info warn"><b>Önce tamamlanması gerekenler:</b><ul style="margin:6px 0 8px 18px">' + miss.map(function (m) { return '<li>' + esc(m[0]) + ' — ' + esc(m[2]) + '</li>'; }).join('') + '</ul>' +
+      '<div class="btnrow">' + miss.filter(function (m, i, a) { return a.findIndex(function (x) { return x[1] === m[1]; }) === i; }).map(function (m) { return '<button type="button" class="btn" data-go="' + m[1] + '">' + esc(m[2].split(' → ')[0]) + '\'ne git</button>'; }).join('') +
+      '<button type="button" class="btn primary" data-example="1">Örnek veriyle dene</button></div></div>';
   }
 
   function renderInbound(el) {
     var I = F.inb, p = store.plan, recv = FL.areaOf(p, 'receiving')[0], dAuto = recv ? FL.doorsNear(p, recv) : 0, miss = prereq(false);
     var h = '<div class="page"><h1>Mal Kabul</h1><p class="lead">Gelen araçların kapı kuyruğu, boşaltma ve forkliftle adrese yerleştirme (putaway). Yerleştirme koridor ağı mesafesiyle hesaplanır; boş adres kalmazsa palet "yer yok" sayılır.</p>';
-    if (miss.length) return (el.innerHTML = h + '<div class="info warn">Eksik: ' + esc(miss.join(', ')) + '</div></div>');
+    if (miss.length) return (el.innerHTML = h + missBox(miss) + '</div>');
     h += '<div class="card"><h3>Gelen araç verisi</h3>' + (I.rows ? '<p><b>' + I.rows.length + '</b> palet satırı · ' + new Set(I.rows.map(function (r) { return r.truck; })).size + ' araç (' + esc(I.name) + ')</p>' : '<p class="hint">Satır = palet: araç no, geliş saati (SS:DD), SKU, miktar, [palet sayısı].</p>') +
       '<div class="form" style="grid-template-columns:repeat(3,1fr)">' + num('inb.trucks', 'Sentetik: araç sayısı', I.trucks, 1) + num('inb.from', 'İlk geliş (saat)', I.from, 0.5) + num('inb.to', 'Son geliş (saat)', I.to, 0.5) + '</div>' +
       '<div class="btnrow"><button class="btn" data-flb="inbimp">Dosyadan içe aktar</button><button class="btn" data-flb="inbsyn">Sentetik üret</button></div></div>' +
@@ -50,7 +57,7 @@
   function renderOutbound(el) {
     var O = F.out, p = store.plan, s = S(), ship = FL.areaOf(p, 'shipping')[0], dAuto = ship ? FL.doorsNear(p, ship) : 0, miss = prereq(true);
     var h = '<div class="page"><h1>Sevkiyat</h1><p class="lead">Siparişlerin çıkış dalgalarına dağılımı, toplama bitişi, sevkiyat alanında bekleyen palet ve yükleme kapısı kapasitesi. Gecikme: dalga yüklemesi çıkış saatinden sonra biter.</p>';
-    if (miss.length) return (el.innerHTML = h + '<div class="info warn">Eksik: ' + esc(miss.join(', ')) + '</div></div>');
+    if (miss.length) return (el.innerHTML = h + missBox(miss) + '</div>');
     var lp = s.lastPick ? TM.compute(s.lastPick.res.totals, s.time, WDL.simViews.api.daysInData()) : null;
     h += '<div class="card"><p>Sipariş seti: <b>' + esc(s.orderSet.name) + '</b> · ' + Object.keys(WDL.orders.byOrder(WDL.simViews.api.orders())).length + ' sipariş' + (lp ? ' · son toplama simülasyonu: sipariş başı <b>' + TM.fmtDuration(lp.perOrderSec) + '</b>' : ' · toplama simülasyonu yok (sipariş başı süreyi girin)') + '</p><div class="form" style="grid-template-columns:repeat(4,1fr)">' +
       '<div class="field"><label>Çıkış saatleri (dalgalar)</label><input type="text" data-fl="out.waves" value="' + esc(O.waves) + '"></div>' + num('out.shiftStart', 'Toplama başlangıcı (saat)', O.shiftStart, 0.5) +

@@ -151,6 +151,26 @@
   }
 
   /** R10.8–R10.9: kapasite, gereken toplamacı, gözlenen performans karşılaştırması */
+  /**
+   * R10.12 Duyarlılık: her süre/hız değeri tek başına ±oran değişirse günlük iş yükü (kişi-saat) ne kadar değişir.
+   * Kullanıcıya önce hangi değeri ölçmesi gerektiğini söyler. Toplama tiplerinde tanımlı aynı değer de birlikte oynatılır.
+   * Dönüş: [{ key, label, unit, value, deltaH, deltaPct }] etkisi büyükten küçüğe.
+   */
+  var SENS = [['speedMps', 'Yürüme / sürüş hızı', 'm/sn'], ['perTourSec', 'Tur başı hazırlık', 'sn'], ['perStopSec', 'Durak başı konumlanma', 'sn'],
+    ['perLineSec', 'Satır başı alma', 'sn'], ['perUnitSec', 'Adet başı', 'sn'], ['perLevelSec', 'Raf katı başı ek süre', 'sn'], ['distanceFactor', 'Mesafe katsayısı', '×']];
+  function sensitivity(totals, params, daysInData, rate) {
+    rate = rate || 0.2;
+    var base = compute(totals, params, daysInData), p0 = normalize(params);
+    if (!(base.hoursPerDay > 0)) return [];
+    return SENS.map(function (f) {
+      var q = JSON.parse(JSON.stringify(p0)), k = f[0];
+      if (k === 'speedMps') { Object.keys(q.profiles).forEach(function (n) { q.profiles[n].speedMps *= 1 + rate; }); q.pickTypes.forEach(function (t) { if (Number(t.speedMps) > 0) t.speedMps = Number(t.speedMps) * (1 + rate); }); }
+      else { q[k] = Number(q[k]) * (1 + rate); q.pickTypes.forEach(function (t) { if (t[k] !== undefined && t[k] !== null && t[k] !== '') t[k] = Number(t[k]) * (1 + rate); }); }
+      var h = compute(totals, q, daysInData).hoursPerDay;
+      return { key: k, label: f[1], unit: f[2], value: k === 'speedMps' ? p0.profiles[p0.profile].speedMps : p0[k], deltaH: h - base.hoursPerDay, deltaPct: h / base.hoursPerDay - 1 };
+    }).filter(function (x) { return Math.abs(x.deltaH) > 1e-9; }).sort(function (a, b) { return Math.abs(b.deltaH) - Math.abs(a.deltaH); });
+  }
+
   function resources(res, totals, p, scale) {
     var util = p.utilization / 100, perShiftH = p.shiftHours * util;
     var dailyLines = totals.found * scale;
@@ -186,5 +206,5 @@
     return (sec / 3600).toFixed(1).replace('.', ',') + ' sa';
   }
 
-  WDL.timeModel = { LIMITS: LIMITS, capByType: capByType, DEFAULTS: DEFAULTS, TYPE_PRESETS: TYPE_PRESETS, forType: forType, normalize: normalize, check: check, compute: compute, moveEconomics: moveEconomics, fmtDuration: fmtDuration };
+  WDL.timeModel = { sensitivity: sensitivity, LIMITS: LIMITS, capByType: capByType, DEFAULTS: DEFAULTS, TYPE_PRESETS: TYPE_PRESETS, forType: forType, normalize: normalize, check: check, compute: compute, moveEconomics: moveEconomics, fmtDuration: fmtDuration };
 })(globalThis.WDL = globalThis.WDL || {});
