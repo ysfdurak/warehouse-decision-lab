@@ -88,8 +88,8 @@
     var errs = issues.filter(function (i) { return i.severity === 'error'; });
     var warns = issues.filter(function (i) { return i.severity === 'warning'; });
     var h = lines.join('<br>');
-    if (errs.length) h += '<br><b style="color:var(--danger)">' + errs.length + ' hata:</b> ' + errs.slice(0, 3).map(function (i) { return esc(i.message); }).join(' · ') + (errs.length > 3 ? ' …' : '');
-    if (warns.length) h += '<br><b style="color:var(--warn)">' + warns.length + ' uyarı:</b> ' + warns.slice(0, 2).map(function (i) { return esc(i.message); }).join(' · ') + (warns.length > 2 ? ' …' : '');
+    if (errs.length) h += '<br><b style="color:var(--danger)">' + errs.length + ' hata:</b> ' + errs.slice(0, 3).map(function (i) { return esc(i.message); }).join(' · ') + (errs.length > 3 ? ' · …' : '');
+    if (warns.length) h += '<br><b style="color:var(--warn)">' + warns.length + ' uyarı:</b> ' + warns.slice(0, 2).map(function (i) { return esc(i.message); }).join(' · ') + (warns.length > 2 ? ' · …' : '');
     if (!errs.length && !warns.length) h += '<br><b style="color:var(--ok)">✓ Çakışma veya sınır ihlali yok.</b>';
     return h;
   }

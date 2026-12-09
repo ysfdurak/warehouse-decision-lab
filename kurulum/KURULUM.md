@@ -47,6 +47,9 @@ Hız, süre, eşik gibi bütün kural değerleri **Parametreler** ekranından gi
 **Dışa aktar (.json)** ile dosyayı paylaşır; diğerleri **İçe aktar** ile yükler. Plan ve stok için tam yedek dosyası
 aynı şekilde paylaşılabilir.
 
+**Dil:** Arayüz Türkçe ve İngilizcedir. Üst çubuktaki **English** düğmesi ya da `wdl.html?lang=en`. Ortak sunucudan
+verilen bağlantıya `?lang=en` eklenirse açan herkes İngilizce görür; seçim her tarayıcıda ayrı hatırlanır.
+
 ## 5. Kullanıyorsanız haber verin (isteğe bağlı)
 
 Kurumunuzda kullanıyorsanız bir e-postayla haber vermeniz bizi sevindirir ve güvenlik güncellemelerinden haberdar
@@ -75,6 +78,7 @@ WDL runs entirely in the browser: no server program, database, Docker or interne
 `warehouse-decision-lab-<version>-web.zip` from [Releases](https://github.com/ysfdurak/warehouse-decision-lab/releases),
 verify it with `SHA256SUMS.txt`, unzip, and either double-click `wdl.html` (keep the `3b` folder next to it) or copy the
 folder to a network share or any web server (IIS: bundled `web.config`; nginx: `nginx-ornek.conf`). Data stays in each
-user's browser (IndexedDB) and nothing is sent out; take regular full backups. Teams share rule values with a parameter-set
+user's browser (IndexedDB) and nothing is sent out; take regular full backups. The interface is available in English:
+press **English** in the top bar or open `wdl.html?lang=en` (a shared link with `?lang=en` opens in English for everyone). Teams share rule values with a parameter-set
 file (Parameters → Export / Import). Licence: PolyForm Shield 1.0.0 (free for personal, school and internal use).
 If you use it, a short [e-mail](mailto:iletisim@ysfdurak.com) is appreciated.

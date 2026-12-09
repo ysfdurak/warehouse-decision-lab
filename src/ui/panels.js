@@ -146,7 +146,7 @@
       rows += '<tr><td>' + String(i + 1).padStart(2, '0') + '</td><td><input type="number" min="0" step="1" data-bay="' + i + '" data-bkey="levels" value="' + (ov.levels !== undefined ? ov.levels : o.levels) + '"></td>' +
         '<td><input type="checkbox" data-bay="' + i + '" data-bkey="active"' + (ov.disabled ? '' : ' checked') + '></td></tr>';
     }
-    return '<table class="baytable"><tr><th>Göz</th><th>Kat</th><th>Aktif</th></tr>' + rows + '</table>' +
+    return '<table class="baytable"><tr><th>Göz</th><th>Raf katı</th><th>Aktif</th></tr>' + rows + '</table>' +
       '<div class="hint">Göz sırası rafın başlangıç (sol/üst) ucundan başlar. Adres numarası değildir.</div>';
   }
 
@@ -161,7 +161,7 @@
       });
     });
     var num = function (id, label, v, max) { return '<div class="field"><label>' + label + '</label><input type="number" id="' + id + '" min="1" max="' + max + '" step="1" value="' + v + '"></div>'; };
-    return (rows ? '<table class="baytable"><tr><th>Göz</th><th>Yüz</th><th>Poz.</th><th>Kat</th><th>Bölme</th><th>Alt kat</th><th></th></tr>' + rows + '</table>' : '<p class="hint">Ek yok.</p>') +
+    return (rows ? '<table class="baytable"><tr><th>Göz</th><th>Yüz</th><th>Poz.</th><th>Raf katı</th><th>Bölme</th><th>Alt kat</th><th></th></tr>' + rows + '</table>' : '<p class="hint">Ek yok.</p>') +
       '<div class="form" style="grid-template-columns:repeat(3,1fr)">' + num('insBay', 'Göz', 1, o.bayCount) +
       '<div class="field"><label>Yüz</label><select id="insFace">' + (o.faces.A.aisleId ? '<option value="A">A</option>' : '') + (o.faces.B.aisleId ? '<option value="B">B</option>' : '') + (o.faces.A.aisleId && o.faces.B.aisleId ? '<option value="">A ve B</option>' : '') + (!o.faces.A.aisleId && !o.faces.B.aisleId ? '<option value="">(bağlı yüz yok)</option>' : '') + '</select></div>' + num('insPos', 'Pozisyon', 1, o.positionsPerBay || 1) + num('insLvl', 'Kat sırası', 1, o.levels) + num('insSlots', 'Bölme', 3, 9) + num('insLevels', 'Alt kat', 3, 9) + '</div>' +
       '<div class="btnrow"><button class="btn" data-act="insadd">Ek ekle</button></div>' +

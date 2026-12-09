@@ -26,7 +26,7 @@
   /** Eksik ön koşullar: ne eksik, nerede tamamlanır (düğmeyle oraya gider) */
   function missBox(miss) {
     return '<div class="info warn"><b>Önce tamamlanması gerekenler:</b><ul style="margin:6px 0 8px 18px">' + miss.map(function (m) { return '<li>' + esc(m[0]) + ' — ' + esc(m[2]) + '</li>'; }).join('') + '</ul>' +
-      '<div class="btnrow">' + miss.filter(function (m, i, a) { return a.findIndex(function (x) { return x[1] === m[1]; }) === i; }).map(function (m) { return '<button type="button" class="btn" data-go="' + m[1] + '">' + esc(m[2].split(' → ')[0]) + '\'ne git</button>'; }).join('') +
+      '<div class="btnrow">' + miss.filter(function (m, i, a) { return a.findIndex(function (x) { return x[1] === m[1]; }) === i; }).map(function (m) { return '<button type="button" class="btn" data-go="' + m[1] + '">→ ' + esc(m[2].split(' → ')[0]) + '</button>'; }).join('') +
       '<button type="button" class="btn primary" data-example="1">Örnek veriyle dene</button></div></div>';
   }
 

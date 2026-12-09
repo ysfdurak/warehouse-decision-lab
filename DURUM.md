@@ -7,10 +7,10 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 |---|---|
 | **Sürüm** | 0.1.0 |
 | **Son doğrulama** | 2026-12-09 · GitHub Actions (çekirdek, MCP, Python ve tarayıcı testleri; kaynak ve tek dosya sürümü) |
-| **Test** | `node --test tests/unit.test.js tests/mcp.test.js` · `python3 -m unittest tests/test_python_sqlite.py` · `python3 tests/ui_smoke.py` (tarayıcı, kaynak ve `--file dist/wdl.html`) · her gönderimde |
+| **Test** | `node --test tests/unit.test.js tests/mcp.test.js` · `python3 -m unittest tests/test_python_sqlite.py` · `python3 tools/ceviri/ceviri_kontrol.py` · `python3 tests/ui_smoke.py` (Türkçe ve İngilizce) (tarayıcı, kaynak ve `--file dist/wdl.html`) · her gönderimde |
 | **Demo** | Yok: depo özel, uygulama çevrimdışı. Deneme paketi Actions → `wdl-dagitim` |
 | **Yayın** | Henüz yayımlanmadı. Dağıtım: `wdl.html` + `3b/` klasörü (sunucu gerekmez) |
-| **Bilinen sınır** | Kural değerleri örnek varsayılandır, kullanıcı kendi değerini girmelidir (Parametreler). 27 davranış kuralı kodda tek biçimde çalışır (docs/06). Gerçek telefonda ve gerçek saha verisiyle denenmedi. |
+| **Bilinen sınır** | Kural değerleri örnek varsayılandır, kullanıcı kendi değerini girmelidir (Parametreler). 27 davranış kuralı kodda tek biçimde çalışır (docs/06). Gerçek telefonda ve gerçek saha verisiyle denenmedi. İngilizce: MCP sunucusu cevapları ve belgeler Türkçe; örnek veri kayıtta Türkçe adlarla durur (ekranda İngilizce). |
 | **Sonraki adım** | Davranış kurallarının seçenek / tek biçim ayrımı (ben + kullanıcı); kullanıcının saha gözüyle denemesi (kullanıcı) |
 
 Commit bilgisi bilerek bu tabloda yok: belge kendi commit'ini yazamaz; doğrulanan commit, CI çalıştırmasının özetinde görünür.

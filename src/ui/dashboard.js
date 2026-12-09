@@ -39,9 +39,9 @@
       ['Yıllık toplama maliyeti', lp ? Math.round(lp.costPerYear).toLocaleString('tr-TR') + ' TL' : '—', lp ? s.time.hourlyCost + ' TL/sa' : ''],
       ['İkmal yükü', lab && lab.rep.res ? n1(lab.rep.res.hoursPerDay) + ' sa/gün' : '—', lab && lab.rep.res ? Math.round(lab.rep.res.tasksPerDay) + ' görev' : 'Toplama → İkmal'],
       ['Senaryo', s ? String(s.scenarios.length) : '0', 'kayıtlı slotting senaryosu'],
-      ['Model güveni', conf ? conf.label : '—', conf ? conf.text.slice(0, 60) + (conf.text.length > 60 ? '…' : '') : '']
+      ['Model güveni', conf ? conf.label : '—', conf ? conf.text : '']
     ];
-    var h = '<h2 style="margin-top:8px">Yönetim panosu</h2><div class="dash">' + tiles.map(function (t) { return '<div class="tile"><span>' + esc(t[0]) + '</span><b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small></div>'; }).join('') + '</div><div id="dashTrend"><p class="hint">Eğilim yükleniyor…</p></div>';
+    var h = '<h2 style="margin-top:8px">Yönetim panosu</h2><div class="dash">' + tiles.map(function (t) { return '<div class="tile"><span>' + esc(t[0]) + '</span><b>' + esc(t[1]) + '</b><small title="' + esc(t[2]) + '">' + esc(t[2]) + '</small></div>'; }).join('') + '</div><div id="dashTrend"><p class="hint">Eğilim yükleniyor…</p></div>';
     el.innerHTML = h;
     WDL.db.getSetting('kpi:' + p.lineageId).then(function (arr) {
       arr = arr || []; var t = document.getElementById('dashTrend'); if (!t) return;

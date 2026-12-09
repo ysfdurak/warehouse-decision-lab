@@ -83,6 +83,12 @@
   }
   function ready() { var q = prereq(); return q.addresses && q.carriers && q.orders && q.start; }
 
+  /** Senaryo için önerilen ad. Kutuya yazılan ad veridir (çevirmen kutu içeriğine dokunmaz); İngilizce kipte öneri sözlükten gelir. */
+  function onerilenAd(r) {
+    var ad = (r.mode === 'improve' ? 'Takas λ=' + r.params.lambda + ' · ' + r.moves.length + ' hareket' : r.mode === 'incremental' ? 'Artımlı ' + r.moves.length + ' hareket' :
+      'Tam ABC ' + Math.round(r.params.aShare * 100) + '/' + Math.round(r.params.bShare * 100)) + ' · kat ' + r.params.levelPenalty + ' m';
+    return window.T ? window.T(ad) : ad;
+  }
   function check(ok, t, hint) { return '<li>' + (ok ? '✅ ' : '⬜ ') + t + (hint && !ok ? ' <small style="color:var(--muted)">— ' + hint + '</small>' : '') + '</li>'; }
 
   function prereqCard() {
@@ -321,7 +327,7 @@
           L.res.moves.slice(0, 100).map(function (mv, i) { return '<tr><td>' + (i + 1) + '</td><td style="font-family:ui-monospace,monospace">' + esc(mv.carrierId) + '</td><td>' + esc(mv.sku) + '</td><td>' + mv.cls + '</td><td style="font-family:ui-monospace,monospace">' + esc(mv.fromCode) + '</td><td style="font-family:ui-monospace,monospace">' + esc(mv.toCode) + '</td><td>' + U.round(mv.scoreGain, 1) + ' m</td></tr>'; }).join('') + '</table>' +
           (L.res.moves.length > 100 ? '<p class="hint">İlk 100 / ' + L.res.moves.length + '</p>' : '') + '<div class="btnrow"><button class="btn" data-sim="movesexp">Hareket listesini CSV indir</button></div>';
       }
-      h += '<div class="form" style="grid-template-columns:2fr 1fr;margin-top:10px"><div class="field"><label>Senaryo adı</label><input type="text" id="scName" value="' + (L.res.mode === 'improve' ? 'Takas λ=' + L.res.params.lambda + ' · ' + L.res.moves.length + ' hareket' : L.res.mode === 'incremental' ? 'Artımlı ' + L.res.moves.length + ' hareket' : 'Tam ABC ' + Math.round(L.res.params.aShare * 100) + '/' + Math.round(L.res.params.bShare * 100)) + ' · kat ' + L.res.params.levelPenalty + ' m"></div><div class="field"><label>&nbsp;</label><button class="btn primary" data-sim="slotsave">Senaryoyu kaydet</button></div></div>';
+      h += '<div class="form" style="grid-template-columns:2fr 1fr;margin-top:10px"><div class="field"><label>Senaryo adı</label><input type="text" id="scName" value="' + esc(onerilenAd(L.res)) + '"></div><div class="field"><label>&nbsp;</label><button class="btn primary" data-sim="slotsave">Senaryoyu kaydet</button></div></div>';
     }
     h += scenarioList() + (S.msg ? '<div class="info" style="margin-top:8px">' + esc(S.msg) + '</div>' : '') + '</div>';
     el.innerHTML = h; S.msg = '';
@@ -404,7 +410,7 @@
       var svg = '<svg viewBox="0 0 ' + (w + 260) + ' ' + (C.rows.length * bh + 10) + '" style="width:100%;max-width:820px;margin-top:12px" role="img" aria-label="Sipariş başı süre">';
       C.rows.forEach(function (r, i) {
         var bw = Math.max(2, (w - 90) * r.tm.perOrderSec / max), y = i * bh + 4;
-        svg += '<text x="0" y="' + (y + 16) + '" font-size="12" fill="#1d2430">' + esc(r.label.slice(0, 32)) + '</text><rect x="240" y="' + y + '" width="' + bw + '" height="18" rx="3" fill="' + (r.key === 'current' ? '#98a2b3' : '#1f5fa8') + '"/><text x="' + (246 + bw) + '" y="' + (y + 14) + '" font-size="11" fill="#5f6b7a">' + TM.fmtDuration(r.tm.perOrderSec) + '</text>';
+        svg += '<text x="0" y="' + (y + 16) + '" font-size="12" fill="#1d2430" translate="no">' + esc((window.T ? window.T(r.label) : r.label).slice(0, 32)) + '</text><rect x="240" y="' + y + '" width="' + bw + '" height="18" rx="3" fill="' + (r.key === 'current' ? '#98a2b3' : '#1f5fa8') + '"/><text x="' + (246 + bw) + '" y="' + (y + 14) + '" font-size="11" fill="#5f6b7a">' + TM.fmtDuration(r.tm.perOrderSec) + '</text>';
       });
       h += '<div class="card" style="margin-top:12px"><h3>Sipariş başı toplama süresi</h3>' + svg + '</svg><p class="hint">Sipariş seti: ' + esc(C.orderName) + (C.period ? ' · dönem: ' + esc(C.period) : '') + ' · başlangıç: ' + esc(C.startLabel) + ' · parti: ' + C.batch + ' · profil: ' + esc(C.time.profiles[C.time.profile].label) + (C.time.pickTypes && C.time.pickTypes.length ? ' · ' + C.time.pickTypes.length + ' toplama tipi' : '') + '</p></div>';
       h += sideBySide(C);

@@ -14,7 +14,14 @@ Kurulum gerekmez, internet gerekmez.
 | `dist/wdl.html` dosyasına çift tıkla | Kullanmak / başkasına vermek için. Tek dosya, tüm kod içinde. **3B Görünüm** için yanındaki `dist/3b` klasörü de gerekir (≈16 MB, yalnız o ekran açılınca yüklenir). |
 | `index.html` dosyasına çift tıkla | Geliştirme sırasında; kaynak dosyaları ayrı ayrı yükler. |
 
-Önerilen tarayıcı: güncel **Chrome veya Edge** (testler Chrome ile yapıldı). İlk açılışta *Sentetik örnek planı aç* ile başlayın.
+Önerilen tarayıcı: güncel **Chrome veya Edge** (testler Chrome ile yapıldı). İlk açılışta **Örnek veriyle dene** ile başlayın.
+
+**Dil / Language:** Türkçe ve İngilizce. Üst çubuktaki **English** düğmesi ya da adresin sonuna `?lang=en` (`wdl.html?lang=en`).
+Ayrıntı: [docs/15-ingilizce-surum.md](docs/15-ingilizce-surum.md).
+
+> **English:** WDL is an offline, single-file warehouse layout, location addressing and picking simulation tool.
+> Open `wdl.html` (keep the `3b` folder next to it for the 3D view) and press **English** in the top bar, or open
+> `wdl.html?lang=en`. All data stays in your browser. Start with **Try with sample data**.
 
 Kaynağı değiştirdikten sonra tek dosyayı yeniden üretmek için: `node tools/build.js`
 
@@ -23,8 +30,8 @@ Kaynağı değiştirdikten sonra tek dosyayı yeniden üretmek için: `node tool
 ## Testler
 
 ```bash
-node --test tests/unit.test.js tests/mcp.test.js    # 98 çekirdek + 1 MCP süreç testi (bağımlılıksız)
-python3 tests/ui_smoke.py                            # 204 tarayıcı etkileşim kontrolü (Playwright + Chrome gerekir)
+node --test tests/unit.test.js tests/mcp.test.js    # 100 çekirdek + 1 MCP süreç testi (bağımlılıksız)
+python3 tests/ui_smoke.py                            # 212 tarayıcı etkileşim kontrolü (Türkçe ve İngilizce) (Playwright + Chrome gerekir)
 python3 -m unittest tests/test_python_sqlite.py      # Python: dönüştürücü, JS ile ortak sözleşme, JSON şemaları
 node tools/make-fixtures.js                          # örnekleri ve sözleşme dosyasını yeniden üret
 python3 tests/ui_smoke.py --file dist/wdl.html       # aynı testler tek dosya sürümüne karşı
@@ -111,7 +118,8 @@ wdl/
 13. [3B Görünüm](docs/12-3b-gorunum.md)
 14. [Parametreler: kural değerleri kullanıcıdan gelir](docs/13-parametreler.md)
 15. [Üçüncü taraf parçalar ve lisansları](UCUNCU-TARAF.md)
-16. [Denetim kaydı (Aralık 2026)](docs/14-denetim-kaydi.md) · [Durum](DURUM.md) · [Sürüm notları](CHANGELOG.md) · [Güvenlik bildirimi](SECURITY.md) · [Kurumda kurulum](kurulum/KURULUM.md)
+16. [İngilizce sürüm: nasıl çalışır, nasıl test edilir](docs/15-ingilizce-surum.md)
+17. [Denetim kaydı (Aralık 2026)](docs/14-denetim-kaydi.md) · [Durum](DURUM.md) · [Sürüm notları](CHANGELOG.md) · [Güvenlik bildirimi](SECURITY.md) · [Kurumda kurulum](kurulum/KURULUM.md)
 
 ## Python + SQLite
 

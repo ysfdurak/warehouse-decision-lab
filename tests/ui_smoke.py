@@ -5,7 +5,7 @@ Gerçek Chrome'da index.html'i file:// ile açar ve temel kullanıcı akışlar�
 Gereksinim: pip install playwright  (ve yerel bir Chrome/Chromium)
 Çalıştırma:  python3 tests/ui_smoke.py [--chrome /usr/bin/google-chrome] [--file dist/wdl.html]
 """
-import json, pathlib, sys, tempfile
+import json, pathlib, re, sys, tempfile
 
 from playwright.sync_api import sync_playwright
 
@@ -33,6 +33,100 @@ def center_of(pg, oid):
 
 def find_obj(pg, js_pred):
     return pg.evaluate('(() => { const o = Object.values(WDL.store.plan.objects).find(' + js_pred + '); return o && o.id; })()')
+
+
+TR_HARF = re.compile('[çğıöşüÇĞİÖŞÜ]')
+GORUNEN_JS = """() => { const out = new Set(); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const p = n.parentElement; if (!p || p.closest('script,style,[translate=no],textarea,input')) continue;
+    const r = p.getBoundingClientRect(); if (!r.width && !r.height) continue; const t = n.nodeValue.trim(); if (t) out.add(t); }
+  document.querySelectorAll('[title],[placeholder],[aria-label]').forEach(e => ['title', 'placeholder', 'aria-label'].forEach(a => {
+    const v = e.getAttribute(a); if (v && !e.closest('[translate=no]')) out.add(v); }));
+  return [...out]; }"""
+# Çevirmenin "eksik" listesine, zaten İngilizce olan ve ekranda başka metinlerden kurulan metin de düşebilir
+# (ör. erişilebilirlik etiketi "01 · Level"). Bütün kelimeleri sözlüğün İngilizce tarafında olan metin eksik sayılmaz.
+EKSIK_JS = """() => { const soz = new Set(); Object.values(window.CEVIRI_EN || {}).forEach(v => String(v).toLowerCase().split(/[^a-z]+/).forEach(k => k && soz.add(k)));
+  return ceviriEksik().filter(s => /[çğıöşüÇĞİÖŞÜ]/.test(s) || s.toLowerCase().split(/[^a-zçğıöşü]+/).some(k => k.length > 2 && !soz.has(k))); }"""
+
+
+def ingilizce(browser):
+    """İngilizce kipte bütün ekranlar, çalıştırma düğmeleri, iletişim kutuları ve indirilen dosyalar gezilir;
+    ekranda Türkçe metin ya da sözlükte karşılığı olmayan metin kalmamalı (çevirmen: src/i18n, ortak kaynak ysfdurak.com/araclar/ceviri)."""
+    ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True)
+    ctx.set_offline(True)
+    pg = ctx.new_page(); err = []; bulgu = {}
+    pg.on('pageerror', lambda e: err.append(str(e)))
+
+    def topla(yer):
+        for x in pg.evaluate(EKSIK_JS): bulgu.setdefault(x, yer)
+        for x in pg.evaluate(GORUNEN_JS):
+            if TR_HARF.search(x): bulgu.setdefault(x, yer)
+
+    def bas(sec, bekle=1500):
+        if pg.is_visible(sec) and pg.is_enabled(sec):
+            pg.click(sec); pg.wait_for_timeout(bekle)
+
+    pg.goto(URL + '?lang=en'); pg.wait_for_timeout(600)
+    check('İngilizce: sayfa dili en, karşılama İngilizce', pg.evaluate('document.documentElement.lang') == 'en' and 'Try with sample data' in pg.inner_text('#welcome'))
+    topla('karşılama')
+    pg.click('[data-w=example]')
+    for _ in range(30):
+        pg.wait_for_timeout(500)
+        if pg.evaluate("WDL.ui.activeView === 'picking' && !!(WDL.simViews.state.orderSet)"): break
+    for sec in ['[data-sim=ptpreset]', '[data-sim=znsug]', '[data-sim=ppserp]', '[data-sim=pickrun]']:
+        bas(sec, 3000 if sec.endswith('pickrun]') else 800)
+    topla('toplama')
+    pg.evaluate("WDL.ui.showView('slotting')"); pg.wait_for_timeout(500)
+    bas('[data-sim=slotrun]', 4000); topla('adresleme'); bas('[data-sim=slotsave]', 800)
+    pg.evaluate("WDL.ui.showView('results')"); pg.wait_for_timeout(500)
+    bas('[data-sim=cmprun]', 6000)
+    for sec in ['exprun', 'sensrun', 'periodrun', 'reprun', 'congrun', 'shiftrun', 'calsyn', 'calrun', 'finrun']:
+        bas('[data-lab=%s]' % sec, 2500)
+    pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); pg.wait_for_timeout(300)
+    topla('sonuçlar')
+    with pg.expect_download() as dl:
+        pg.click('[data-sim=report]')
+    rapor = open(dl.value.path(), encoding='utf-8').read()
+    kalan = sorted({m.strip() for m in re.findall(r'>([^<>]*[çğıöşüÇĞİÖŞÜ][^<>]*)<', rapor)})
+    check('İngilizce: indirilen karar raporu İngilizce', '<html lang="en"' in rapor and not kalan, kalan[:5])
+    pg.evaluate("WDL.ui.showView('picking')"); pg.wait_for_timeout(500)
+    with pg.expect_download() as dl:
+        pg.click('[data-sim=ordexp]')
+    csv = open(dl.value.path(), encoding='utf-8-sig', newline='').read().split('\r\n')[0]
+    check('İngilizce: indirilen CSV başlıkları İngilizce', csv == 'order_no;sku;qty;date', csv)
+    for v in ['inbound', 'outbound']:
+        pg.evaluate("v => WDL.ui.showView(v)", v); pg.wait_for_timeout(500)
+        bas('[data-flb=inbsyn]', 800); bas('[data-flb=inbrun]', 2500); bas('[data-flb=outrun]', 2500); topla(v)
+    for v in ['overview', 'layout', 'address', 'params', 'data']:
+        pg.evaluate("v => WDL.ui.showView(v)", v); pg.wait_for_timeout(700)
+        pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); topla(v)
+    pg.evaluate("WDL.ui.showView('layout')"); pg.wait_for_timeout(400)
+    for d in ['template', 'aisles', 'planSettings', 'newPlan', 'plans', 'floors']:
+        pg.evaluate("d => WDL.dialogs[d]()", d); pg.wait_for_timeout(600); topla('iletişim ' + d); pg.evaluate('WDL.dialogs.close()')
+    rk = find_obj(pg, "o => o.type === 'rack'")
+    pg.evaluate("id => { WDL.store.setSelection([id]); WDL.panels.zoomToIds([id]); WDL.renderer.view.scale = 40; WDL.renderer.render(); }", rk)
+    pg.wait_for_timeout(600); topla('raf seçili')
+    pg.evaluate("WDL.ui.showView('address')"); pg.wait_for_timeout(400)
+    for a in ['generate', 'import']:
+        bas('[data-adr=%s]' % a, 700); topla('adres ' + a); pg.evaluate('WDL.dialogs.close()')
+    pg.evaluate("WDL.ui.showView('view3d')")
+    fr = None
+    for _ in range(30):
+        pg.wait_for_timeout(500)
+        fr = next((f for f in pg.frames if '3b/index.html' in f.url), None)
+        if fr and fr.evaluate('!!window.ceviriEksik && document.documentElement.lang === "en"'): break
+    check('İngilizce: 3B çerçeve İngilizce açılır', fr is not None and 'lang=en' in fr.url and fr.evaluate('document.documentElement.lang') == 'en')
+    if fr:
+        pg.wait_for_timeout(2000)
+        for x in fr.evaluate('ceviriEksik()'): bulgu.setdefault(x, '3B')
+    check('İngilizce: ekranda Türkçe ya da sözlükte karşılığı olmayan metin yok', not bulgu, ['%s: %s' % (v, k[:80]) for k, v in list(bulgu.items())[:8]])
+    if bulgu: json.dump(bulgu, open('/tmp/wdl-en-eksik.json', 'w'), ensure_ascii=False, indent=1)
+    check('İngilizce akışta sayfa hatası yok', not err, err[:3])
+    # Dil düğmesi: Türkçeye döner, seçim hatırlanır
+    pg.evaluate("WDL.ui.showView('overview')"); pg.wait_for_timeout(300)
+    check('İngilizce: dil düğmesi "Türkçe" yazar', pg.inner_text('#langBtn').strip() == 'Türkçe')
+    pg.click('#langBtn'); pg.wait_for_load_state(); pg.wait_for_timeout(800)
+    check('Dil düğmesi Türkçeye döndürür', pg.evaluate('document.documentElement.lang') == 'tr' and pg.inner_text('#langBtn').strip() == 'English' and 'Genel Bakış' in pg.inner_text('#mainNav'))
+    ctx.close()
 
 
 def main():
@@ -848,6 +942,9 @@ def main():
         check('Mal Kabul: veri varken eksik uyarısı yok', 'Önce tamamlanması gerekenler' not in fp.inner_text('#view-module'))
         check('Telefonda yatay taşma yok', fp.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
         check('İlk kez gelen akışında sayfa hatası yok', not ferr, ferr[:3])
+
+        print('İngilizce sürüm (?lang=en)')
+        ingilizce(browser)
         browser.close()
 
     failed = [r for r in results if not r[1]]

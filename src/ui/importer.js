@@ -10,33 +10,33 @@
 
   var FIELDS = {
     orders: [
-      { key: 'siparis_no', label: 'Sipariş no', required: true, aliases: ['siparis', 'siparisno', 'order', 'orderid', 'orderno', 'belgeno'] },
-      { key: 'sku', label: 'SKU / ürün kodu', required: true, aliases: ['urun', 'urunkodu', 'malzeme', 'malzemekodu', 'item', 'stokkodu'] },
-      { key: 'miktar', label: 'Miktar', aliases: ['adet', 'qty', 'quantity', 'siparismiktari'] },
-      { key: 'tarih', label: 'Tarih', aliases: ['date', 'siparistarihi', 'belgetarihi'] }
+      { key: 'siparis_no', label: 'Sipariş no', required: true, aliases: ['siparis', 'siparisno', 'order', 'orderid', 'orderno', 'belgeno', 'ordernumber'] },
+      { key: 'sku', label: 'SKU / ürün kodu', required: true, aliases: ['urun', 'urunkodu', 'malzeme', 'malzemekodu', 'item', 'stokkodu', 'itemcode', 'productcode', 'article'] },
+      { key: 'miktar', label: 'Miktar', aliases: ['adet', 'qty', 'quantity', 'siparismiktari', 'units'] },
+      { key: 'tarih', label: 'Tarih', aliases: ['date', 'siparistarihi', 'belgetarihi', 'orderdate'] }
     ],
     stock: [
-      { key: 'palet_id', label: 'Palet / taşıyıcı kimliği', required: true, aliases: ['palet', 'paletno', 'lpn', 'sscc', 'tasiyici', 'tasiyiciid', 'hu'] },
-      { key: 'adres', label: 'Adres kodu', aliases: ['lokasyon', 'location', 'raf', 'adreskodu'] },
-      { key: 'sku', label: 'SKU / ürün kodu', aliases: ['urun', 'urunkodu', 'malzeme', 'item', 'stokkodu'] },
-      { key: 'miktar', label: 'Miktar', aliases: ['adet', 'qty', 'quantity', 'stok'] },
-      { key: 'tip', label: 'Taşıyıcı tipi (palet/kutu)', aliases: ['type', 'tasiyicitipi'] },
-      { key: 'agirlik_kg', label: 'Birim ağırlık (kg)', aliases: ['agirlik', 'weight', 'kg'] },
-      { key: 'koli_ici_adet', label: 'Koli içi adet', aliases: ['koliici', 'koliiciadet', 'casequantity', 'caseqty', 'pack', 'innerpack'] },
-      { key: 'yukseklik_m', label: 'Yükseklik (m)', aliases: ['yukseklik', 'height'] }
+      { key: 'palet_id', label: 'Palet / taşıyıcı kimliği', required: true, aliases: ['palet', 'paletno', 'lpn', 'sscc', 'tasiyici', 'tasiyiciid', 'hu', 'palletid', 'pallet', 'carrierid', 'licenseplate'] },
+      { key: 'adres', label: 'Adres kodu', aliases: ['lokasyon', 'location', 'raf', 'adreskodu', 'locationcode', 'bin', 'binlocation'] },
+      { key: 'sku', label: 'SKU / ürün kodu', aliases: ['urun', 'urunkodu', 'malzeme', 'item', 'stokkodu', 'itemcode', 'productcode', 'article'] },
+      { key: 'miktar', label: 'Miktar', aliases: ['adet', 'qty', 'quantity', 'stok', 'units'] },
+      { key: 'tip', label: 'Taşıyıcı tipi (palet/kutu)', aliases: ['type', 'tasiyicitipi', 'carriertype'] },
+      { key: 'agirlik_kg', label: 'Birim ağırlık (kg)', aliases: ['agirlik', 'weight', 'kg', 'weightkg', 'unitweight', 'unitweightkg'] },
+      { key: 'koli_ici_adet', label: 'Koli içi adet', aliases: ['koliici', 'koliiciadet', 'casequantity', 'caseqty', 'pack', 'innerpack', 'unitspercarton', 'casepack', 'unitspercase'] },
+      { key: 'yukseklik_m', label: 'Yükseklik (m)', aliases: ['yukseklik', 'height', 'heightm'] }
     ],
     addresses: [
-      { key: 'adres', label: 'Adres kodu', required: true, aliases: ['lokasyon', 'location', 'adreskodu', 'kod', 'code'] }
+      { key: 'adres', label: 'Adres kodu', required: true, aliases: ['lokasyon', 'location', 'adreskodu', 'kod', 'code', 'locationcode', 'bin', 'binlocation'] }
     ],
     skus: [
-      { key: 'sku', label: 'SKU / ürün kodu', required: true, aliases: ['urun', 'urunkodu', 'malzeme', 'item', 'stokkodu'] },
-      { key: 'ad', label: 'Ürün adı', aliases: ['urunadi', 'name', 'tanim', 'aciklama'] },
-      { key: 'birim', label: 'Birim', aliases: ['unit', 'olcubirimi'] },
-      { key: 'uzunluk_cm', label: 'Uzunluk (cm)', aliases: ['uzunluk', 'length', 'boy'] },
-      { key: 'genislik_cm', label: 'Genişlik (cm)', aliases: ['genislik', 'width', 'en'] },
-      { key: 'yukseklik_cm', label: 'Yükseklik (cm)', aliases: ['yukseklik', 'height'] },
-      { key: 'agirlik_kg', label: 'Birim ağırlık (kg)', aliases: ['agirlik', 'weight', 'kg'] },
-      { key: 'koli_ici_adet', label: 'Koli içi adet', aliases: ['koliici', 'koliiciadet', 'casequantity', 'caseqty', 'pack', 'innerpack'] },
+      { key: 'sku', label: 'SKU / ürün kodu', required: true, aliases: ['urun', 'urunkodu', 'malzeme', 'item', 'stokkodu', 'itemcode', 'productcode', 'article'] },
+      { key: 'ad', label: 'Ürün adı', aliases: ['urunadi', 'name', 'tanim', 'aciklama', 'productname', 'description', 'itemname'] },
+      { key: 'birim', label: 'Birim', aliases: ['unit', 'olcubirimi', 'uom', 'unitofmeasure'] },
+      { key: 'uzunluk_cm', label: 'Uzunluk (cm)', aliases: ['uzunluk', 'length', 'boy', 'lengthcm'] },
+      { key: 'genislik_cm', label: 'Genişlik (cm)', aliases: ['genislik', 'width', 'en', 'widthcm'] },
+      { key: 'yukseklik_cm', label: 'Yükseklik (cm)', aliases: ['yukseklik', 'height', 'heightcm'] },
+      { key: 'agirlik_kg', label: 'Birim ağırlık (kg)', aliases: ['agirlik', 'weight', 'kg', 'weightkg', 'unitweight', 'unitweightkg'] },
+      { key: 'koli_ici_adet', label: 'Koli içi adet', aliases: ['koliici', 'koliiciadet', 'casequantity', 'caseqty', 'pack', 'innerpack', 'unitspercarton', 'casepack', 'unitspercase'] },
       { key: 'kategori', label: 'Kategori', aliases: ['category', 'grup', 'urungrubu'] }
     ]
   };
