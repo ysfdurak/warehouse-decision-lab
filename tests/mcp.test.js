@@ -1,0 +1,40 @@
+// WDL MCP sunucusu: gerçek süreç olarak başlatılır, stdio üzerinden JSON-RPC ile konuşulur (sentetik veri).
+const test = require('node:test'); const assert = require('node:assert/strict');
+const path = require('path'), fs = require('fs'), os = require('os'), { spawn } = require('child_process');
+['util', 'geometry', 'addressFormat', 'capacity', 'model', 'history', 'templates', 'validation', 'ops', 'addressing', 'stock', 'network', 'orders', 'slotting', 'picking', 'routing', 'timeModel', 'sample']
+  .forEach((f) => require(path.join(__dirname, '..', 'src', 'core', f + '.js')));
+const W = globalThis.WDL;
+
+function bundle() {
+  const st = W.sample.buildSamplePlan(), A = W.addressing; W.history.execute(st, A.prepare(st.plan, A.generate(st.plan, {}), 'keep').cmd);
+  const p = st.plan, set = W.stock.synthetic(p, { fill: 0.6, seed: 5 }), skus = [...new Set(Object.values(set.carriers).map((c) => c.lines[0].sku))];
+  const os2 = W.orders.synthetic(skus, { orders: 120, seed: 9 });
+  return { format: 'wdl-workspace-bundle', schemaVersion: 1, plans: [{ id: p.id, name: p.name, version: 1, status: 'draft', updatedAt: 'x', plan: p }], stock: [{ id: set.id, name: set.name, lineageId: p.lineageId, set }], orders: [os2], scenarios: [], assets: [], settings: [] };
+}
+
+test('MCP: initialize, tools/list, araç çağrıları ve hata durumu (stdio süreç)', async () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wdl-')), 'yedek.json');
+  fs.writeFileSync(file, JSON.stringify(bundle()));
+  const proc = spawn(process.execPath, [path.join(__dirname, '..', 'tools', 'mcp', 'wdl-mcp.js')], { stdio: ['pipe', 'pipe', 'inherit'] });
+  let buf = ''; const waiters = {};
+  proc.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); if (waiters[m.id]) waiters[m.id](m); } });
+  let n = 0; const call = (method, params) => new Promise((res) => { const id = ++n; waiters[id] = res; proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
+  const tool = async (name, args) => { const r = await call('tools/call', { name, arguments: args }); return { err: r.result.isError, data: r.result.isError ? r.result.content[0].text : JSON.parse(r.result.content[0].text) }; };
+  try {
+    const init = await call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+    assert.equal(init.result.serverInfo.name, 'wdl'); assert.ok(init.result.capabilities.tools);
+    proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+    const list = await call('tools/list', {});
+    assert.ok(list.result.tools.length >= 7 && list.result.tools.every((t) => t.inputSchema && t.description));
+    const early = await tool('wdl_list', {}); assert.ok(early.err && /wdl_open_workspace/.test(early.data));
+    const open = await tool('wdl_open_workspace', { path: file }); assert.equal(open.data.plans, 1);
+    const sum = await tool('wdl_plan_summary', {}); assert.ok(sum.data.addresses > 3000);
+    const sim = await tool('wdl_simulate_picking', { strategy: 'nearest2opt', batchSize: 4 }); assert.ok(sim.data.found > 0 && sim.data.hoursPerDay > 0);
+    const cmp = await tool('wdl_compare_strategies', { strategies: ['nearest', 'sshape'], batchSizes: [1, 4] }); assert.equal(cmp.data.length, 6); assert.equal(cmp.data[0].rank, 1);
+    const sl = await tool('wdl_slotting', { mode: 'incremental', maxMoves: 20 }); assert.ok(sl.data.moves <= 20 && sl.data.walkingChangePct <= 0);
+    const rp = await tool('wdl_replenishment', {}); assert.ok(rp.data.tasksPerDay > 0);
+    const bad = await tool('wdl_open_workspace', { path: '/etc/passwd' }); assert.ok(bad.err);
+    const unk = await call('tools/call', { name: 'yok', arguments: {} }); assert.ok(unk.error);
+    const meth = await call('foo/bar', {}); assert.equal(meth.error.code, -32601);
+  } finally { proc.kill(); }
+});

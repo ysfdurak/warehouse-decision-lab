@@ -1,0 +1,388 @@
+# 6. Kural Setleri — Adım Adım Gözden Geçirme Listesi
+
+Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayla netleştirmek için kullanılacak.
+
+**Durum işaretleri**
+- ✅ **Kararlaştırıldı**: sizin onayınızla sabitlendi.
+- 🟡 **Geçici varsayılan**: çalışıyor ve ekrandan değiştirilebiliyor, ama onay bekliyor.
+- ⬜ **Açık**: henüz uygulanmadı ya da karar gerekiyor.
+
+**Önerilen gözden geçirme sırası:** R2 → R3 → R4 → R10 → R5 → R6 → R7 → R12 → R1 → R8 → R11 → R9. Adres ve kapasite kuralları sonraki bütün simülasyon sonuçlarını etkilediği için önce gelir.
+
+---
+
+## Durum özeti (2026-12-07, belge kodla eşitlendi)
+
+Toplam **190** kural: ✅ 42 · 🟡 131 · ⬜ 17.
+
+**Etki sütunu** her kuralın neyi değiştirdiğini söyler:
+- **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
+- **Doğrulama**: neyin hata ya da uyarı sayılacağını belirler; sayıları değiştirmez.
+- **Kod/görünüm**: adres kodu, veri biçimi, saklama ya da ekran davranışı.
+
+| Etki | ✅ | 🟡 | ⬜ |
+|---|---|---|---|
+| Sonuç | 13 | 85 | 11 |
+| Doğrulama | 2 | 16 | 0 |
+| Kod/görünüm | 27 | 30 | 6 |
+
+**Değerler kullanıcıdan gelir (2026-12-07).** Hiçbir sayı bir depoya özgü kabul edilmez; koddaki sayılar yalnız örnek varsayılandır.
+- **⚙ Parametre**: değer *Parametreler* ekranından girilir, dosya olarak dışa/içe aktarılır (`core/params.js`). Onay gerekmez; her kullanıcı kendi değerini girer.
+- **⌨ Ekranda girilir**: değer ilgili ekranda plan ya da çalışma bazında girilir (toplama tipleri, bölgeler, kapasite, mal kabul kuralı vb.).
+- İşaretsiz 🟡 kural bir **davranıştır** (hesabın nasıl yapıldığı). Bunlar seçenek olarak sunulmadıkça kodda tek biçimde çalışır; karar gerektirenler yalnız bunlardır.
+
+Sonucu değiştiren 85 geçici kuralın dağılımı: ⚙ parametre **39** · ⌨ ekranda girilir **19** · davranış **27**.
+
+Davranış kuralları (seçenek ya da karar bekleyenler): R5.3, R6.6, R6.9, R6.11, R6.13, R6.17, R7.7, R7.8, R7.10, R7.12, R7.13, R7.17, R7.18, R7.20, R7.21, R7.28, R7.29, R8.2, R13.2, R14.1, R14.2, R16.2, R17.1, R21.7, R21.8, R12.6, R11.5
+
+**Onay sırası (sonucu değiştiren 🟡 kurallar, 85 adet):**
+
+| Blok | Kural sayısı | Kurallar |
+|---|---|---|
+| R10 | 9 | R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8, R10.10 |
+| R12 | 6 | R12.1, R12.2, R12.3, R12.4, R12.5, R12.6 |
+| R7 | 22 | R7.2, R7.7, R7.8, R7.9, R7.10, R7.12, R7.15, R7.16, R7.13, R7.17, R7.18, R7.19, R7.20, R7.21, R7.22, R7.23, R7.24, R7.25, R7.26, R7.27, R7.28, R7.29 |
+| R5 | 3 | R5.2, R5.3, R5.4 |
+| R6 | 12 | R6.1, R6.3, R6.6, R6.9, R6.10, R6.11, R6.12, R6.13, R6.14, R6.15, R6.16, R6.17 |
+| R3 | 3 | R3.3, R3.4, R3.6 |
+| R13 | 3 | R13.1, R13.2, R13.3 |
+| R14 | 3 | R14.1, R14.2, R14.3 |
+| R15 | 3 | R15.1, R15.2, R15.3 |
+| R16 | 4 | R16.1, R16.2, R16.3, R16.4 |
+| R19 | 4 | R19.1, R19.2, R19.3, R19.4 |
+| R20 | 5 | R20.1, R20.2, R20.3, R20.4, R20.5 |
+| R17 | 2 | R17.1, R17.2 |
+| R18 | 1 | R18.1 |
+| R21 | 3 | R21.4, R21.7, R21.8 |
+| R8 | 1 | R8.2 |
+| R11 | 1 | R11.5 |
+
+Sıra, bir bloğun çıktısının sonraki bloğun girdisi olmasına göredir: süre ve kaynak (R10, R12) → toplama (R7) → ABC ve slotting (R5, R6) → kapasite (R3) → ikmal, sıkışma, vardiya (R13–R15) → kalibrasyon (R16) → mal kabul, sevkiyat (R19, R20) → yatırım (R17–R18) → çok kat (R21).
+
+---
+
+## R1 — Fiziksel yerleşim ve doğrulama
+Kod: `src/core/validation.js`, `templates.js`
+
+| Kod | Kural | Şu anki davranış | Durum | Etki |
+|---|---|---|---|---|
+| R1.1 | Ölçü birimi | Metre; ekranda da metre | ✅ (prompt §4) | Kod/görünüm |
+| R1.2 | Çakışma toleransı | 1 cm altı örtüşme "temas" sayılır | 🟡 ⚙ | Doğrulama |
+| R1.3 | Koridor bağlantı toleransı | 5 cm'ye kadar boşluk bağlı sayılır | 🟡 ⚙ | Doğrulama |
+| R1.4 | Raf yüzü–koridor bitişikliği | Yüzden 25 cm dışarıdaki üç noktadan en az biri koridorda olmalı | 🟡 ⚙ | Doğrulama |
+| R1.5 | Ana koridor ağı | Kapıya değen bileşen; kapı yoksa en büyük bileşen | 🟡 | Doğrulama |
+| R1.6 | Koridoru daraltan kolon/engel/duvar | Uyarı (hata değil) | 🟡 | Doğrulama |
+| R1.7 | Raf operasyon alanı içinde | Uyarı | 🟡 | Doğrulama |
+| R1.8 | Güvenli koridor genişliği | Sabit değer yok; ekipman notu alanı var | ⬜ (prompt §19.4) | Sonuç |
+| R1.9 | Varsayılan şablon ölçüleri | 27 m raf, 1,1 m derinlik, 3,2 m koridor, 10 göz (yalnız form başlangıcı) | 🟡 (prompt §19.3) ⚙ | Kod/görünüm |
+| R1.10 | Depo sınırı biçimi | Yalnız dikdörtgen | ⬜ | Kod/görünüm |
+
+## R2 — Adres biçimi ve numaralandırma
+Kod: `addressFormat.js`, `addressing.js`
+
+| Kod | Kural | Şu anki davranış | Durum | Etki |
+|---|---|---|---|---|
+| R2.1 | Biçim | Adres kodu–Koridor–Sıra–Raf katı, `001-A01-500-01` | ✅ | Kod/görünüm |
+| R2.2 | Hane sayıları | Parametrik; varsayılan 3-3-3-2; koridor A1 → A01 | ✅ | Kod/görünüm |
+| R2.3 | Adres kodu anlamı | Depo veya depo içi fiziksel kat; plan başına bir kod | ✅ | Kod/görünüm |
+| R2.4 | Kat | Raf katı; palet rafında 01'den başlar | ✅ | Kod/görünüm |
+| R2.5 | Sıra | Palet pozisyonu | ✅ | Kod/görünüm |
+| R2.6 | Minirack | 3 kat, kat kodları 11/12/13; bir paletlik alanda 3 bölme, ardışık sıra numarası alır | ✅ | Kod/görünüm |
+| R2.7 | Model A (varsayılan) | Yürüme yönüne göre sol yüz tek, sağ yüz çift; 1'in karşısı 2 | ✅ | Kod/görünüm |
+| R2.8 | Model B | Her yüz ayrı kod (A01/A02, A03/A04 otomatik), paralel numara | ✅ | Kod/görünüm |
+| R2.9 | Model seçimi | Adres oluşturma sırasında seçilir | ✅ | Kod/görünüm |
+| R2.10 | Başlangıç ucu | Koridorun "adres başlangıcı" ayarı (çizim başlangıcından ayrı) | 🟡 ⌨ | Kod/görünüm |
+| R2.11 | Başlangıç numarası / yön / adım | 1 / artan / 1 | 🟡 ⌨ | Kod/görünüm |
+| R2.12 | Koridordan koridora devam | Her koridor baştan başlar | 🟡 | Kod/görünüm |
+| R2.13 | Blok bazında yılan düzeni | Yok | ⬜ | Kod/görünüm |
+| R2.14 | Kapalı göz | Numara ayrılır, adres pasif | 🟡 ⌨ | Kod/görünüm |
+| R2.15 | Aynı yüzde ardışık raflar | Numara devam eder | 🟡 ⌨ | Kod/görünüm |
+| R2.16 | Tek taraflı koridor (Model A) | Parite korunur (yalnız tek veya yalnız çift) | 🟡 | Kod/görünüm |
+| R2.17 | Sıra hanesi aşımı | Üretim engellenir | 🟡 | Doğrulama |
+| R2.18 | Model A eşleşmesi | Sıra indeksine göre; yuva sayıları farklıysa fiziksel karşılık kayabilir | 🟡 | Kod/görünüm |
+| R2.19 | Ara ve ana koridorlar | Adres taşımaz, hane kontrolüne girmez | 🟡 | Kod/görünüm |
+| R2.20 | Raf taşınınca | Adres kimliği ve kodu değişmez, konum raftan hesaplanır | ✅ (prompt §8.18) | Kod/görünüm |
+| R2.21 | Yeniden numaralandırma | Kimlik korunur, kod değişir; stok bağı kimlikle korunur | 🟡 | Kod/görünüm |
+| R2.22 | Kuralların uygulama alanı | **Kural profilleri**: her koridor grubunun kendi modeli ve numara kuralları; profili olmayan koridor "profillere göre" üretimde adreslenmez | ✅ (istek: "her yere uygulamaya gerek yok") | Kod/görünüm |
+| R2.23 | Profil çakışması | Bir koridor yalnız bir profilde olabilir | 🟡 | Doğrulama |
+| R2.24 | Minirack eki (palet pozisyonu içinde) | Palet rafında bir palet adresinin yerine minirack konabilir (göz, yüz, pozisyon, kat; varsayılan 3 bölme × 3 alt kat). Aynı sütundaki diğer palet katları kalır | ✅ (istek: "iki palet rafının arasına da konabilir") | Kod/görünüm |
+| R2.25 | Ek numaralandırma | Ek bölmeleri **ardışık sıra numarası** alır; ilk bölme sütunun numarasını, üst palet katları da bu numarayı kullanır; aynı yüzdeki sonraki sütunlar kayar | 🟡 | Kod/görünüm |
+| R2.26 | Ek kat kodu | Ev sahibi kat kodu × 10 + alt kat (kat 1 → 11, 12, 13; kat 2 → 21, 22, 23) | 🟡 | Kod/görünüm |
+| R2.27 | Ek ve Model A eşleşmesi | Ek yalnız bir yüzde ise o yüzün numaraları kayar; karşı yüzle 1↔2 eşleşmesi o noktadan sonra fiziksel olarak kayabilir | ⬜ karar bekliyor | Kod/görünüm |
+| R2.28 | Ek eklenince eski palet adresi | Geçersiz (ADDR_SLOT_MISSING) olarak raporlanır, sessizce silinmez. Yeniden numaralandırma + geçersizleri temizle ile güncellenir | ✅ | Doğrulama |
+
+## R3 — Kapasite
+Kod: `capacity.js`
+
+| Kod | Kural | Şu anki davranış | Durum | Etki |
+|---|---|---|---|---|
+| R3.1 | Hiyerarşi | depo → raf tipi → raf katı → adres; boş olan alan üstten devralınır | ✅ (prompt §9.2–3) | Sonuç |
+| R3.2 | Standart palet adresi | 1 taşıyıcı | ✅ (prompt §9.4) ⚙ | Sonuç |
+| R3.3 | Minirack adres kapasitesi | 1 taşıyıcı (kutu) | 🟡 ⌨ | Sonuç |
+| R3.4 | Ağırlık sınırı | Boş = sınırsız; adresteki taşıyıcıların toplamıyla karşılaştırılır | 🟡 ⌨ | Sonuç |
+| R3.5 | Göz/kiriş toplam yükü | Yok | ⬜ | Sonuç |
+| R3.6 | Yükseklik sınırı | Boş = raf kat yüksekliği (emniyet payı yok) | 🟡 ⌨ | Sonuç |
+| R3.7 | Fiziksel ≠ adres kapasitesi | Ayrı gösterilir | ✅ (prompt §9.1) | Kod/görünüm |
+
+## R4 — Stok
+Kod: `stock.js`
+
+| Kod | Kural | Şu anki davranış | Durum | Etki |
+|---|---|---|---|---|
+| R4.1 | Saklama | Plandan bağımsız stok seti; onaylı planda da güncellenebilir | 🟡 (prompt §9.10 yorumu) | Kod/görünüm |
+| R4.2 | Palet kimliği | Zorunlu; stok seti içinde benzersiz | 🟡 (setler arası benzersizlik?) | Kod/görünüm |
+| R4.3 | Palette birden çok SKU | Ayarlanabilir; varsayılan kapalı | ✅ (prompt §9.6) | Sonuç |
+| R4.4 | Sıfır stok ≠ boş adres | Taşıyıcısı olan adres miktar 0 olsa da dolu sayılır | ✅ (prompt §9.7) | Sonuç |
+| R4.5 | Minirack taşıyıcısı | "Kutu" tipi | 🟡 | Kod/görünüm |
+| R4.6 | Stok–adres bağı | Adres kimliğiyle; kimlik yoksa kodla | 🟡 | Kod/görünüm |
+| R4.7 | Kapasite / ağırlık aşımı | Stok hatası; plan onayını engellemez | 🟡 | Doğrulama |
+| R4.8 | Erişim engeli | Yüz bağlantısı yok / raf kullanım dışı / fiziksel hata → uyarı | 🟡 | Doğrulama |
+| R4.9 | Lot, son kullanma tarihi, rezervasyon | Yok | ⬜ | Sonuç |
+
+## R5 — ABC sınıflandırma
+Kod: `slotting.js` (`abc`)
+
+| Kod | Kural | Şu anki davranış | Durum | Etki |
+|---|---|---|---|---|
+| R5.1 | Aktivite ölçütü | Sipariş satır adedi | ✅ (prompt §12.2) | Sonuç |
+| R5.2 | Sınıf eşikleri | Kümülatif satır payı: A %80, A+B %95 | 🟡 (ekrandan değişir) ⚙ | Sonuç |
+| R5.3 | Hareketsiz SKU | Ayrı "-" sınıfı, en sona yerleşir | 🟡 | Sonuç |
+| R5.4 | Dönem / tarih filtresi | Başlangıç–bitiş tarihi seçilebilir; boşsa tüm sipariş seti. ABC, slotting ve toplama aynı dönemi kullanır | 🟡 ⌨ | Sonuç |
+| R5.5 | XYZ veya hacim ölçütü | Yok | ⬜ | Sonuç |
+
+## R6 — Adresleme (slotting) simülasyonu
+Kod: `slotting.js` (`run`)
+
+| Kod | Kural | Şu anki davranış | Durum | Etki |
+|---|---|---|---|---|
+| R6.1 | Adres skoru | Başlangıçtan yürüme mesafesi + kat cezası × kat sırası (2 m/kat) | 🟡 ⚙ | Sonuç |
+| R6.2 | Altın bölge / ergonomi | Yalnız kat cezası | ⬜ | Sonuç |
+| R6.3 | Tip uygunluğu | Palet → palet rafı, kutu → minirack | 🟡 (kapatılabilir) ⚙ | Sonuç |
+| R6.4 | Kapasite, ağırlık, yükseklik | Her zaman uygulanır | ✅ (prompt §12.3) | Sonuç |
+| R6.5 | Uygun adres yoksa | Taşıyıcı yerleştirilmez, raporlanır | ✅ (prompt §12.4, "engelle" seçeneği) | Sonuç |
+| R6.6 | Yerleştirme yöntemi | Açgözlü: en aktif SKU'nun taşıyıcıları en iyi adreslere | 🟡 | Sonuç |
+| R6.7 | Gerçek stoğa etkisi | Yok; senaryo ayrı saklanır | ✅ (prompt §12.7–8) | Kod/görünüm |
+| R6.8 | Aynı SKU'nun taşıyıcılarını yan yana tutma | Yok | ⬜ | Sonuç |
+| R6.9 | Yer değiştirme (hareket) maliyeti | Hareket başı süre (R10.7) × saatlik maliyet; geri dönüş = hareket emeği / günlük kazanç | 🟡 | Sonuç |
+| R6.10 | Artımlı slotting (varsayılan yöntem) | En çok kazandıran N hareket; yalnız boş uygun adrese; boşalan adres sonraki harekete açılır | 🟡 ⚙ | Sonuç |
+| R6.11 | Hareket kazancı | SKU satır sıklığı ÷ SKU'nun taşıyıcı sayısı × (eski skor − yeni skor) | 🟡 | Sonuç |
+| R6.12 | Asgari kazanç | Toplama başına 5 m altı kazançta hareket önerilmez | 🟡 ⚙ | Sonuç |
+| R6.13 | Takas iyileştirmesi | Başlangıç yerleşiminde iki taşıyıcı yer değiştirir; doluluk değişmez; iki yönde ağırlık/yükseklik/tip uygunluğu | 🟡 | Sonuç |
+| R6.14 | Takas amacı | Σ sıklık × adres skoru + λ × Σ birliktelik × mesafe (λ varsayılan 0,5; mesafe düz çizgi, yaklaşık) | 🟡 ⚙ | Sonuç |
+| R6.15 | Kabul | Yalnız amacı düşüren takas (açgözlü); 20.000 deneme; tohumlu rastgele | 🟡 ⚙ | Sonuç |
+| R6.16 | Birliktelik | Aynı siparişte geçen SKU çiftleri (sipariş başına en çok 30 SKU, en çok 60.000 çift); önerilerin yarısı en sık birlikte geçen SKU'nun yakınına | 🟡 ⚙ | Sonuç |
+| R6.17 | Kullanılmayan adres | Pasif adres ve koridor ağına bağlı olmayan (erişilemeyen) adres yerleşime alınmaz | 🟡 | Sonuç |
+
+## R7 — Toplama simülasyonu
+Kod: `network.js`, `picking.js`
+
+| Kod | Kural | Şu anki davranış | Durum | Etki |
+|---|---|---|---|---|
+| R7.1 | Mesafe | Koridor ağı orta hatları üzerinden en kısa yol | ✅ (prompt §7.12, §13.5) | Sonuç |
+| R7.2 | Yanal mesafe | Her durakta koridor genişliği kadar (ayarla açılıp kapanır) | 🟡 ⌨ | Sonuç |
+| R7.3 | Tek yön / geçiş kısıtı | Yok: koridorun "giriş" ayarı rotada kullanılmıyor. Toplama yolunda tek yön önerisi var (R7.15) ama ağ iki yönlü kalır | ⬜ | Sonuç |
+| R7.4 | Rota yöntemi | Varsayılan: en yakın sonraki lokasyon. Ekrandan başka yöntem seçilebilir (R7.16–R7.20); karar raporu seçilen yöntemi yazar | ✅ varsayılan (prompt §13.3) | Sonuç |
+| R7.6 | Başlangıç / bitiş | Kapı veya alan; varsayılan sevkiyat alanı | ✅ (prompt §13.4) | Sonuç |
+| R7.7 | SKU birden çok adreste | O an en yakın adres | 🟡 | Sonuç |
+| R7.8 | Sıfır stoklu adres | Toplama lokasyonu sayılmaz | 🟡 | Sonuç |
+| R7.9 | Parti toplama | Parti büyüklüğü ayarlanabilir (varsayılan 1) | 🟡 ⚙ | Sonuç |
+| R7.10 | Kat yüksekliği / alma süresi | Kat başı ek süre (R10.3) | 🟡 | Sonuç |
+| R7.12 | Toplama tipleri — adres ataması | Her adres, kapsamı (raf tipi, kat sırası aralığı, koridor listesi) uyan **ilk** tipe aittir; liste sırası öncelik. Minirack eki adresleri raf tipi "minirack" sayılır. Hiçbir tipe uymayan adres "tanımsız" olarak ayrıca raporlanır, genel parametrelerle hesaplanır | 🟡 | Sonuç |
+| R7.14 | Toplama yolu — lokasyon seçimi | Toplama yolu tanımlıysa SKU birden çok adreste (minirack / palet zemini) bulunduğunda **yolda önce gelen adresten** toplanır (tek lokasyon). Yolda adresi olmayan SKU yol dışı adreslerden en yakın kuralıyla toplanır ve sayısı uyarıyla gösterilir. Yol tanımsızsa R7.7 (en yakın) geçerli | ✅ (istek) | Sonuç |
+| R7.15 | Toplama yolu — tanım | Koridor sırası ve yönü: `A01>, A02<` (> başlangıç ucundan); aralık/joker; serpantin ve tek yön önerisi. Koridor içinde iki yüz konuma göre birlikte, sonra kat, alt kat, bölme | 🟡 ⌨ | Sonuç |
+| R7.16 | Toplama yolu sırası rotası | Rota yöntemi olarak seçilebilir: duraklar yol sırasıyla, aralar en kısa yol | 🟡 ⌨ | Sonuç |
+| R7.13 | Bölgesel toplama | Her toplama tipi kendi turlarını oluşturur; sipariş tiplere göre alt turlara bölünür; parti büyüklüğü tipe özel olabilir | 🟡 | Sonuç |
+| R7.17 | S-şekli | Toplamalı koridor baştan sona; tek sayıda koridorda sonuncusu geri dönüşlü | 🟡 | Sonuç |
+| R7.18 | En büyük boşluk | İlk ve son koridor tam; aradakilerde en büyük boşluk geçilmez (arka kısım arka, ön kısım ön ara koridordan) | 🟡 | Sonuç |
+| R7.19 | 2-opt | En yakın komşu sırası, kısalmadıkça iki kenar değişimiyle iyileştirilir (en çok 50 tur) | 🟡 ⚙ | Sonuç |
+| R7.20 | En iyisini seç | Her tur için en yakın+2-opt / S-şekli / en büyük boşluk denenir, en kısası; seçilen yöntem sayılır | 🟡 | Sonuç |
+| R7.21 | Paralel olmayan koridordaki duraklar | S-şekli ve en büyük boşlukta başta, en yakın komşu sırasıyla; çok lokasyonlu SKU'da başlangıca en yakın lokasyon | 🟡 | Sonuç |
+| R7.22 | Benzer sipariş partileme | Tohum sipariş + koridor kümesi en benzer (Jaccard) siparişler; arama sıradaki 400 siparişle sınırlı | 🟡 ⚙ | Sonuç |
+| R7.23 | Araç kapasitesi | Parti, araç ağırlık/hacim sınırını aşınca ek tura bölünür (genel veya tipe özel; boş = sınırsız). Tek satır sınırı aşarsa tek başına tur + uyarı | 🟡 ⚙ | Sonuç |
+| R7.24 | Ürün ölçüleri | Birim ağırlık, birim hacim (boy×en×yükseklik), koli içi adet; eksik ölçü kapasite hesabında 0 sayılır ve sayısı gösterilir | 🟡 ⌨ | Sonuç |
+| R7.25 | Bölgeler | İsteğe bağlı; bölge = koridor listesi ve/veya depo katı; adres listede önce gelen bölgeye ait; kapsamsız bölge adres almaz; hiçbir bölgeye girmeyen adres "Bölge dışı" (uyarı) | 🟡 ⌨ | Sonuç |
+| R7.26 | Tur oluşturma | Bölge × tip (varsayılan; aynı tip farklı bölgelerde ayrı tur) · yalnız bölge (süreler bölgenin tipinden; tip yoksa genel) · yalnız tip (bölgeler raporlanır) | 🟡 ⌨ | Sonuç |
+| R7.27 | Bölge ayarları | Başlangıç/bitiş (kapı, alan, kat geçişi), parti, toplamacı (bölge bazında yük) — boş = tipin/genel değer | 🟡 ⌨ | Sonuç |
+| R7.28 | SKU'nun bölgesi | Önce tip (R7.12), sonra o tipin adreslerinden listede önce gelen bölge; toplama yolu tanımlıysa tek adres (R7.14) | 🟡 GEÇİCİ | Sonuç |
+| R7.29 | Bulunamayan satır | Lokasyonu olmayan (stokta bulunmayan) satır "bulunamadı" sayılır; mesafeye ve süreye katılmaz, sayısı raporlanır | 🟡 | Sonuç |
+
+## R8 — Senaryo ve karşılaştırma
+Kod: `ui/simViews.js`
+
+| Kod | Kural | Şu anki davranış | Durum | Etki |
+|---|---|---|---|---|
+| R8.1 | Karşılaştırma tabanı | Aynı sipariş seti, başlangıç/bitiş ve yöntem | ✅ | Sonuç |
+| R8.2 | Referans | Mevcut stok yerleşimi | 🟡 | Sonuç |
+| R8.3 | Senaryo–stok bağı | Senaryo, üretildiği stok setine bağlı; başka sette kullanılamaz | 🟡 | Kod/görünüm |
+| R8.4 | Senaryoyu gerçeğe uygulama | Yok (bilinçli olarak) | ⬜ | Sonuç |
+| R8.5 | Ölçütler | Yürüme, sipariş başı süre, kişi-saat/gün, yıllık maliyet, hareket, geri dönüş, bulunamayan satır | 🟡 | Kod/görünüm |
+| R8.6 | Senaryo güncelliği | Parmak izi: yerleşim, adres, kapasite, stok seti/güncelleme, sipariş seti; değişince "güncel değil" | 🟡 | Doğrulama |
+| R8.7 | Karar raporu | Özet, karşılaştırma, plan görseli, varsayımlar, veri/doğrulama durumu (HTML → PDF) | 🟡 | Kod/görünüm |
+
+## R10 — Süre ve maliyet modeli
+Kod: `timeModel.js` — tüm değerler **birlikte değerlendirilecek**
+
+| Kod | Kural | Şu anki varsayılan | Durum | Etki |
+|---|---|---|---|---|
+| R10.1 | Ekipman profilleri ve hız | Yaya 1,0 · akülü transpalet 1,8 · forklift/reach 2,2 m/sn | 🟡 ⚙ | Sonuç |
+| R10.2 | Sabit süreler | Tur 60 sn · durak 8 sn · satır 10 sn · adet 2 sn | 🟡 ⚙ | Sonuç |
+| R10.3 | Kat başı ek süre | 6 sn × raf katı sırası (zemin 0) | 🟡 ⚙ | Sonuç |
+| R10.4 | Yanal mesafe | Durak başına koridor genişliği | 🟡 ⚙ | Sonuç |
+| R10.5 | Mesafe katsayısı | 1,0 — kalibrasyonla ayarlanır (Toplama → Model doğrulama) | 🟡 ⚙ | Sonuç |
+| R10.6 | Yıllıklaştırma | Günlük sipariş = veriden (tarihli siparişlerde gün ortalaması); 300 iş günü; 250 TL/saat | 🟡 ⚙ | Sonuç |
+| R10.7 | Palet hareketi süresi | 4 dk | 🟡 ⚙ | Sonuç |
+| R10.8 | Kaynak ve kapasite | Toplamacı sayısı (vardiya başı), vardiya 8 sa, 1 vardiya/gün, verimlilik %85. Kapasite = kişi × vardiya × vardiya sayısı × verimlilik; yük = model iş yükü / kapasite; gereken toplamacı = iş yükü / (vardiya × verimlilik × vardiya sayısı) | 🟡 ⚙ | Sonuç |
+| R10.9 | Gözlenen performans | Satır / kişi / vardiya (sahadan). Model performansıyla karşılaştırılır; fark > %15 ise uyarı. Parametreler kendiliğinden değiştirilmez | 🟡 ⚙ | Doğrulama |
+| R10.10 | Koli / adet | Koli içi adet tanımlıysa tam koliler koli süresiyle (6 sn), kalan adet adet süresiyle | 🟡 ⚙ | Sonuç |
+| R10.11 | Yorgunluk | Yok | ⬜ | Sonuç |
+
+## R13 — İkmal
+
+| # | Kural | Varsayılan | Durum | Etki |
+|---|---|---|---|---|
+| R13.1 | Toplama gözü | İlk 1 kat + tüm minirack (ek dahil) | 🟡 ⚙ | Sonuç |
+| R13.2 | Bir ikmal | Bir yedek taşıyıcının indirilmesi; birim = ortalama yedek taşıyıcı miktarı | 🟡 | Sonuç |
+| R13.3 | Görev süresi | Palet hareketi süresi (R10.7, 4 dk) | 🟡 ⚙ | Sonuç |
+| R13.4 | Uyarılar | Gözde yok · yedek yok ve karşılama < 2 gün · günlük talep gözü aşıyor | 🟡 ⚙ | Doğrulama |
+
+## R14 — Koridor sıkışması
+
+| # | Kural | Varsayılan | Durum | Etki |
+|---|---|---|---|---|
+| R14.1 | Tur dağıtımı | Sıradaki tur ilk boşalan toplamacıya | 🟡 | Sonuç |
+| R14.2 | Çakışma | Aynı koridorda aynı anda ≥ 2 toplamacı | 🟡 | Sonuç |
+| R14.3 | Bekleme | Dar koridorda (< 2,5 m) çakışma süresinin %50'si; geniş koridorda 0 | 🟡 saha verisiyle ayarlanmalı ⚙ | Sonuç |
+
+## R15 — Vardiya akışı
+
+| # | Kural | Varsayılan | Durum | Etki |
+|---|---|---|---|---|
+| R15.1 | Geliş profili | Düz / sabah yoğun / akşamdan biriken / özel 24 değer | 🟡 ⌨ | Sonuç |
+| R15.2 | Kapasite | Aktif toplamacı × 15 dk × verimlilik / sipariş başı süre | 🟡 ⚙ | Sonuç |
+| R15.3 | Sıra | İlk gelen ilk işlenir; kesim saatindeki birikim raporlanır | 🟡 ⚙ | Sonuç |
+
+## R16 — Kalibrasyon (toplama kaydından)
+
+| # | Kural | Varsayılan | Durum | Etki |
+|---|---|---|---|---|
+| R16.1 | Tur ayırma | Tur no varsa ona göre; yoksa aynı kullanıcıda > 10 dk boşluk | 🟡 ⚙ | Sonuç |
+| R16.2 | Model | süre = mesafe/hız + durak × d + satır × s + adet × a (ilk durak sonrası); negatif olmayan en küçük kareler | 🟡 | Sonuç |
+| R16.3 | Kullanım | En az 5 tur; > 240 dk turlar atılır; sonuç öneri, "uygula" ile genel profile yazılır | 🟡 ⚙ | Sonuç |
+| R16.4 | Doğrulama | En az 10 tur varsa her 3. tur öğrenmeye girmez; hata ayrılmış turlarda ölçülür; mevcut parametrelerin hatası da gösterilir | 🟡 ⚙ | Sonuç |
+| R16.5 | Model güveni | Kalibrasyon yok → "kalibre edilmedi"; sentetik kayıt → "sentetik"; gerçek kayıt: ayrılmış turlarda hata ≤ %15 güvenilir, ≤ %30 orta, üstü zayıf. Rapor ve panoda görünür | 🟡 ⚙ | Kod/görünüm |
+
+## R17–R18 — Yatırım ve büyüme
+
+| # | Kural | Varsayılan | Durum | Etki |
+|---|---|---|---|---|
+| R17.1 | Tasarruf | (taban − yeni kişi-saat/gün) × saatlik maliyet × iş günü; sipariş büyümesiyle artar | 🟡 | Sonuç |
+| R17.2 | Değerleme | NPV (%30 iskonto), IRR, geri ödeme; ömrü dolan kalem yenilenir; vergi/enflasyon yok | 🟡 ⚙ | Sonuç |
+| R18.1 | Büyüme | Sipariş ve stok yıllık % (ayrı); tepe günü katsayısı 1,3 | 🟡 ⚙ | Sonuç |
+| R18.2 | Uyarılar | Tepe günü toplamacı yetmezliği yılı; depolama %90 ve %100 yılı | 🟡 | Doğrulama |
+
+## R19 — Mal kabul
+
+| # | Kural | Varsayılan | Durum | Etki |
+|---|---|---|---|---|
+| R19.1 | Kapı kuyruğu | İlk gelen ilk; kapı sayısı = mal kabul alanına yakın kapılar (elle değişir) | 🟡 ⌨ | Sonuç |
+| R19.2 | Boşaltma | 2 dk/palet + 1 dk kontrol | 🟡 ⚙ | Sonuç |
+| R19.3 | Yerleştirme kuralı | En yakın boş / ABC / aynı SKU yanına; yalnız palet adresleri | 🟡 ⌨ | Sonuç |
+| R19.4 | Forklift | 2,2 m/sn; 40 sn alma+bırakma; kat başı 6 sn; 2 forklift | 🟡 ⚙ | Sonuç |
+| R19.5 | Yer yok | Boş adres yoksa palet "yer yok" sayılır | ✅ | Sonuç |
+
+## R20 — Sevkiyat
+
+| # | Kural | Varsayılan | Durum | Etki |
+|---|---|---|---|---|
+| R20.1 | Dalgalar | 12, 14, 16, 18; siparişler sırayla eşit dağıtılır | 🟡 ⚙ | Sonuç |
+| R20.2 | Palet sayısı | Hacim / (1,44 m³ × 0,8); hacim yoksa 40 satır/palet | 🟡 ⚙ | Sonuç |
+| R20.3 | Toplama | Dalga sırasıyla, toplamacı × 3600 / sipariş başı sn hızla | 🟡 ⚙ | Sonuç |
+| R20.4 | Yükleme ve gecikme | 3 dk/palet ÷ kapı; hazır + yükleme > çıkış = gecikme | 🟡 ⚙ | Sonuç |
+| R20.5 | Sevkiyat alanı | m² × 0,6 / 0,96 m² palet tabanı (elle değişir) | 🟡 ⚙ | Sonuç |
+
+## R21 — Çok katlı depo (tamamı isteğe bağlı)
+
+| # | Kural | Varsayılan | Durum | Etki |
+|---|---|---|---|---|
+| R21.1 | Kat listesi | Tek kat "Zemin kat"; bina katı veya asma kat eklenebilir; sıra yüksekliğe göre | ✅ | Kod/görünüm |
+| R21.2 | Görünüm | Tek planda katmanlar: yalnız etkin kat seçilir/çizilir, diğerleri soluk (kapatılabilir). Ayrı planlar da kullanılabilir | ✅ | Kod/görünüm |
+| R21.3 | Asma kat sınırı | İsteğe bağlı dikdörtgen; dışındaki nesne uyarı (MEZZ_OUTSIDE) | 🟡 | Doğrulama |
+| R21.4 | Kat geçişi | Asansör (60 sn bekleme + 20 sn/kat), rampa (45 sn/kat), VRC (40 + 15), konveyör/spiral ve merdiven (toplayıcı yüküyle geçemez) — süreler geçici | 🟡 ⚙ | Sonuç |
+| R21.5 | Denetimler | Çakışma ve koridor ağı kat bazında; toplayıcının geçemediği kat FLOOR_UNREACHABLE; tek kata bağlı geçiş uyarı | ✅ | Doğrulama |
+| R21.6 | Adres kodunda kat | Yok (kodlar katlar arası tekil olmalı) / kat başına adres kodu / ayrı kat hanesi (001-K1-A01-003-01) | ✅ seçilebilir | Kod/görünüm |
+| R21.7 | Dikey süre | Yol seçiminde 1 sn = 1 m; raporlanan mesafe yalnız yatay; dikey süre yürüme süresine ayrıca eklenir; kat değişimi sayılır | 🟡 | Sonuç |
+| R21.8 | Kat bazında bölge | Toplama tipine kat ve başlangıç/bitiş (kat geçişi noktası) verilebilir: o katın toplayıcısı katından çıkmaz, ürün konveyör/asansörle iner | 🟡 | Sonuç |
+| R21.9 | Ekipman kısıtı | Yalnız "toplayıcı geçebilir mi" (evet/hayır); ekipman bazında (forklift rampa evet, asansör hayır) ayrım yok | ⬜ sonraki adım | Sonuç |
+| R21.10 | Asansör kapasitesi ve kuyruk | Kapasite alanı var, kuyruk/bekleme birikimi modellenmiyor | ⬜ sonraki adım | Sonuç |
+
+## R22 — 3B görünüm
+| Kod | Kural | Şu anki davranış | Durum | Etki |
+|---|---|---|---|---|
+| R22.1 | Plan nesnelerinin yeri | 3B'de taşınamaz; yalnız Depo Yerleşimi'nde değişir | ✅ | Kod/görünüm |
+| R22.2 | Koordinat dönüşümü | Bina merkezi 0,0; dönüş = −plan açısı | ✅ | Kod/görünüm |
+| R22.3 | Raf hücreleri | Adres katmanından; adresi olmayan raf boş iskelet | ✅ | Kod/görünüm |
+| R22.4 | Palet çizimi | Taşıyıcı varsa palet; sıfır stok = boş palet | 🟡 | Kod/görünüm |
+| R22.5 | Koli ölçüsü | Sabit 32 desi DEĞİL: koli içi adet × birim hacim; yoksa hacim 96 L'lik varsayılan koliye bölünür; ölçü yoksa "ölçüsüz". Koli biçimi hacimden 3:2:2 türetilir | 🟡 (koli ölçüsü alanı birlikte değerlendirilecek) ⚙ | Kod/görünüm |
+| R22.6 | Araba doluluğu | Toplanan hacim / araç hacim kapasitesi; kapasite yoksa tur hacmine oran | ✅ (istek) | Kod/görünüm |
+| R22.7 | 3B'de eklenen paketler | Plana yazılmaz; plan soyuna bağlı ayarda saklanır, tam yedekle taşınır | 🟡 | Kod/görünüm |
+| R22.8 | 16 koli sınırı | 16'dan çok ya da palete sığmayan yük tek blok çizilir | 🟡 ⚙ | Kod/görünüm |
+| R22.9 | Etiket sınırı | 12.000 adresten çoksa etiket çizilmez | 🟡 ⚙ | Kod/görünüm |
+| R22.10 | Görünüm rengi | Normal · doluluk (gri sıfır stok, açık mavi stoklu, koyu mavi dolu, kırmızı aşım) · ısı (toplanan sipariş satırı, 2B ile aynı ölçek) | ✅ | Kod/görünüm |
+| R22.11 | Çok katlı çizim | Etkin kat ya da tüm katlar; üst kat kendi kotunda, yarı saydam döşemeyle | 🟡 | Kod/görünüm |
+| R22.12 | Durak hareketi | Toplayıcı adresin raf yüzüne döner; uzanma adresin raf katına göre (zeminde eğilir, üstte kol kalkar) | 🟡 (2. kattan yukarısı elle toplanmaz; ekipmanla toplama canlandırılmıyor) | Kod/görünüm |
+| R22.13 | Vardiya oynatma | Turlar sırayla en erken boşalan toplayıcıya; toplayıcılar birbirini beklemez; yalnız saklanan turlar (ilk 40) | 🟡 (atama kuralı birlikte değerlendirilecek) ⚙ | Kod/görünüm |
+
+## R12 — Toplama tipleri
+
+Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** tablosunda tanımlanır. Boş hücre genel değeri kullanır.
+
+| # | Alan | Anlamı | Durum | Etki |
+|---|---|---|---|---|
+| R12.1 | Ad, ekipman profili, hız | Profil hızı; hız girilirse o tip için profilin yerine geçer | 🟡 ⌨ | Sonuç |
+| R12.2 | Süreler | Tur / durak / satır / adet / kat süresi (sn) — tipe özel | 🟡 ⌨ | Sonuç |
+| R12.3 | Parti | Bu tipte bir turda toplanan sipariş sayısı | 🟡 ⌨ | Sonuç |
+| R12.4 | Kapsam | Raf tipi · kat sırası aralığı (1 = zemin) · koridorlar ("A01..A04, B*") | 🟡 ⌨ | Sonuç |
+| R12.5 | Toplamacı | Tipe ayrılmış kişi sayısı (isteğe bağlı) → tip bazında yük | 🟡 ⌨ | Sonuç |
+| R12.6 | Örnek tipler | Palet zemin (transpalet) · palet üst katlar (forklift) · minirack adet (yaya, parti 4) — değerler geçici | 🟡 | Sonuç |
+
+**Birlikte karar verilecekler:** tiplerin gerçek listesi ve kapsamı, tip başına süreler (zaman etüdü ile), aynı SKU'nun hem palet hem minirackte durduğu durumda hangi tipten toplanacağı (şu an: listede önce gelen).
+
+## R11 — Veri girişi ve içe aktarma
+| Kod | Kural | Şu anki davranış | Durum | Etki |
+|---|---|---|---|---|
+| R11.1 | Dosya türleri | CSV/TXT ve .xlsx (yerleşik okuyucu); .xls desteklenmez | 🟡 | Kod/görünüm |
+| R11.2 | Sütun eşleştirme | Başlıktan otomatik tahmin + elle seçim; zorunlu alan eşleşmeden devam edilmez | ✅ | Kod/görünüm |
+| R11.3 | Tarih biçimleri | YYYY-AA-GG, GG.AA.YYYY, GG/AA/YYYY, Excel seri günü | 🟡 | Kod/görünüm |
+| R11.4 | Elle veri girişi | Veri atölyesi: SKU ana verisi, sipariş satırları; Excel'den yapıştırma | ✅ (istek) | Kod/görünüm |
+| R11.5 | SKU ana verisi kullanımı | Birim ölçü ve ağırlık: araç kapasitesi (R7.23–24), sevkiyat palet sayısı (R20.2), 3B koli ve araba doluluğu (R22.5–6). Slotting SKU ölçüsünü kullanmaz; taşıyıcının ağırlık ve yüksekliğine bakar (R6.4) | 🟡 (slotting'de kullanımı birlikte değerlendirilecek) | Sonuç |
+
+## R9 — Sürüm, onay, yetki, veri
+| Kod | Kural | Şu anki davranış | Durum | Etki |
+|---|---|---|---|---|
+| R9.1 | Onay koşulu | Fiziksel hata yoksa onaylanır; stok hataları engellemez | 🟡 | Doğrulama |
+| R9.2 | Senaryo planı onayı | Hatasızsa onaylanabilir | ✅ | Kod/görünüm |
+| R9.3 | Onay yetkisi | Herkes | ⬜ (prompt §19.6) | Kod/görünüm |
+| R9.4 | Onaylı planı değiştirme | Yalnız taslak kopyayla | ✅ (prompt §10.8–9) | Kod/görünüm |
+| R9.5 | Şifreleme / kullanıcı | Yok | ⬜ (prompt §19.7) | Kod/görünüm |
+| R9.6 | Python motoru entegrasyonu | JSON → SQLite dönüştürücü var; canlı entegrasyon yok | ⬜ (prompt §19.8) | Kod/görünüm |
+
+---
+
+### Belge–kod eşitleme kaydı
+
+| Tarih | Ne düzeltildi |
+|---|---|
+| 2026-12-07 | Eskimiş satırlar kaldırıldı: R7.5 (gelişmiş rota yöntemleri → R7.17–R7.20 olarak kodlanmıştı), R7.11 (araç kapasitesi → R7.23), yinelenen R6.13 (takas kodlanmıştı). |
+| 2026-12-07 | Durumu güncellenenler: R5.4 dönem filtresi kodlanmış (⬜ → 🟡); R11.5 SKU ölçüleri kullanılıyor (⬜ → 🟡); R14.3 ve R1.9 çalışan varsayılan olduğu için ⬜ → 🟡. |
+| 2026-12-07 | Kodda olup belgede olmayan iki kural eklendi: R6.17 (pasif/erişilemeyen adres), R7.29 (bulunamayan satır). |
+| 2026-12-07 | `picking.js` ve `slotting.js` başlık yorumlarındaki eski numaralar belge numaralarına çevrildi. |
+| 2026-12-07 | Hata düzeltildi: karar raporu rota yöntemini hep "en yakın sonraki lokasyon" yazıyordu; artık karşılaştırmada kullanılan yöntemi yazar. |
+| 2026-12-07 | Kural değerleri parametreye taşındı: 96 parametre, *Parametreler* ekranı, dışa/içe aktarım. Sabit yazılmış değerler (2-opt sınırı, benzer sipariş penceresi, takas ve birliktelik sınırları, ikmal/sıkışma/vardiya eşikleri, kalibrasyon ve güven eşikleri, doğrulama toleransları, varsayılan koli, etiket ve koli sınırı) varsayılan nesnelerine alındı. |
+| 2026-12-07 | Tutarsızlık düzeltildi: iskonto oranı belgede ve ekranda %30, çekirdekte 0,25'ti; çekirdek %30'a eşitlendi. |
+| 2026-12-07 | Her kurala **Etki** sütunu eklendi. `tests/unit.test.js` belgeyi denetler: yinelenen kod, durumsuz ya da etkisiz satır, kodda geçip belgede olmayan kural testi kırar. |
+
+### Bir kuralı değiştirmek için
+1. Bu tabloda kuralı ve yeni davranışı belirleyin.
+2. Kodda ilgili dosyanın başındaki kural yorumunu ve fonksiyonu güncelleyin.
+3. `tests/unit.test.js` içine kuralı doğrulayan bir test ekleyin.
+4. Kuralın durumunu ✅ yapın, `docs/04` içindeki kararlar tablosuna tarihini yazın.

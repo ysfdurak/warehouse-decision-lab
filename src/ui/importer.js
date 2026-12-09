@@ -1,0 +1,123 @@
+/*
+ * WDL — İçe aktarma sihirbazı (P2.6): CSV / Excel dosyası → sütun eşleştirme → önizleme
+ * Hangi sütunun hangi alana karşılık geldiğini kullanıcı seçer; başlık adları otomatik tahmin edilir.
+ * Sonuç, ilgili içe aktarıcıya kanonik başlıklarla (ör. siparis_no;sku;miktar;tarih) verilir.
+ */
+(function (WDL) {
+  'use strict';
+  function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function norm(s) { return String(s || '').toLowerCase().replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[^a-z0-9]/g, ''); }
+
+  var FIELDS = {
+    orders: [
+      { key: 'siparis_no', label: 'Sipariş no', required: true, aliases: ['siparis', 'siparisno', 'order', 'orderid', 'orderno', 'belgeno'] },
+      { key: 'sku', label: 'SKU / ürün kodu', required: true, aliases: ['urun', 'urunkodu', 'malzeme', 'malzemekodu', 'item', 'stokkodu'] },
+      { key: 'miktar', label: 'Miktar', aliases: ['adet', 'qty', 'quantity', 'siparismiktari'] },
+      { key: 'tarih', label: 'Tarih', aliases: ['date', 'siparistarihi', 'belgetarihi'] }
+    ],
+    stock: [
+      { key: 'palet_id', label: 'Palet / taşıyıcı kimliği', required: true, aliases: ['palet', 'paletno', 'lpn', 'sscc', 'tasiyici', 'tasiyiciid', 'hu'] },
+      { key: 'adres', label: 'Adres kodu', aliases: ['lokasyon', 'location', 'raf', 'adreskodu'] },
+      { key: 'sku', label: 'SKU / ürün kodu', aliases: ['urun', 'urunkodu', 'malzeme', 'item', 'stokkodu'] },
+      { key: 'miktar', label: 'Miktar', aliases: ['adet', 'qty', 'quantity', 'stok'] },
+      { key: 'tip', label: 'Taşıyıcı tipi (palet/kutu)', aliases: ['type', 'tasiyicitipi'] },
+      { key: 'agirlik_kg', label: 'Birim ağırlık (kg)', aliases: ['agirlik', 'weight', 'kg'] },
+      { key: 'koli_ici_adet', label: 'Koli içi adet', aliases: ['koliici', 'koliiciadet', 'casequantity', 'caseqty', 'pack', 'innerpack'] },
+      { key: 'yukseklik_m', label: 'Yükseklik (m)', aliases: ['yukseklik', 'height'] }
+    ],
+    addresses: [
+      { key: 'adres', label: 'Adres kodu', required: true, aliases: ['lokasyon', 'location', 'adreskodu', 'kod', 'code'] }
+    ],
+    skus: [
+      { key: 'sku', label: 'SKU / ürün kodu', required: true, aliases: ['urun', 'urunkodu', 'malzeme', 'item', 'stokkodu'] },
+      { key: 'ad', label: 'Ürün adı', aliases: ['urunadi', 'name', 'tanim', 'aciklama'] },
+      { key: 'birim', label: 'Birim', aliases: ['unit', 'olcubirimi'] },
+      { key: 'uzunluk_cm', label: 'Uzunluk (cm)', aliases: ['uzunluk', 'length', 'boy'] },
+      { key: 'genislik_cm', label: 'Genişlik (cm)', aliases: ['genislik', 'width', 'en'] },
+      { key: 'yukseklik_cm', label: 'Yükseklik (cm)', aliases: ['yukseklik', 'height'] },
+      { key: 'agirlik_kg', label: 'Birim ağırlık (kg)', aliases: ['agirlik', 'weight', 'kg'] },
+      { key: 'koli_ici_adet', label: 'Koli içi adet', aliases: ['koliici', 'koliiciadet', 'casequantity', 'caseqty', 'pack', 'innerpack'] },
+      { key: 'kategori', label: 'Kategori', aliases: ['category', 'grup', 'urungrubu'] }
+    ]
+  };
+
+  /** Başlığa göre alan tahmini: { alanAnahtarı: sütunIndeksi } */
+  function guess(header, fields) {
+    var h = header.map(norm), map = {};
+    fields.forEach(function (f) {
+      var names = [norm(f.key), norm(f.label)].concat(f.aliases.map(norm));
+      var idx = h.findIndex(function (x) { return names.indexOf(x) >= 0; });
+      if (idx < 0) idx = h.findIndex(function (x) { return x && names.some(function (n) { return n.length > 3 && x.indexOf(n) >= 0; }); });
+      map[f.key] = idx;
+    });
+    return map;
+  }
+
+  function mapRows(rows, fields, map, hasHeader) {
+    var data = hasHeader ? rows.slice(1) : rows;
+    return [fields.map(function (f) { return f.key; })].concat(data.map(function (r) { return fields.map(function (f) { return map[f.key] >= 0 ? (r[map[f.key]] === undefined ? '' : r[map[f.key]]) : ''; }); }));
+  }
+
+  function readFileRows(file) {
+    if (/\.xlsx$/i.test(file.name)) return file.arrayBuffer().then(function (b) { return WDL.xlsx.open(b); }).then(function (wb) { return { workbook: wb }; });
+    if (/\.xls$/i.test(file.name)) return Promise.reject(new Error('Eski .xls biçimi desteklenmiyor; Excel\'de .xlsx veya CSV olarak kaydedin.'));
+    return file.text().then(function (t) { return { rows: WDL.addressing.parseCsv(t) }; });
+  }
+
+  var dlg;
+  function ensureDialog() {
+    dlg = document.getElementById('dlgImport');
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'dlgImport'; document.body.appendChild(dlg); }
+    return dlg;
+  }
+
+  /** opts: { title, fields, onDone(rows, fileName) } */
+  function open(opts) {
+    var d = ensureDialog(), rows = null, wb = null, fname = '', map = {};
+    d.innerHTML = '<div class="dlg"><header><h2>' + esc(opts.title) + '</h2><button class="btn" data-x>✕</button></header><div class="body single">' +
+      '<div class="form" style="grid-template-columns:2fr 1fr 1fr"><div class="field"><label>Dosya (.csv, .txt veya .xlsx)</label><input type="file" id="imFile" accept=".csv,.txt,.tsv,.xlsx,text/csv"></div>' +
+      '<div class="field"><label>Sayfa</label><select id="imSheet" disabled><option>—</option></select></div>' +
+      '<div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" id="imHead" checked> İlk satır başlık</label></div></div>' +
+      '<div id="imMap"></div><div id="imPrev"></div></div>' +
+      '<footer><span class="msg" id="imMsg">Dosya seçin. Veriler bilgisayarınızdan çıkmaz.</span><button class="btn" data-x>Vazgeç</button><button class="btn primary" id="imOk" disabled>Devam</button></footer></div>';
+    d.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { d.close(); }; });
+    if (!d.open) d.showModal();
+    var root = d.firstChild;
+    function draw() {
+      if (!rows) return;
+      var hasHead = root.querySelector('#imHead').checked, header = hasHead ? rows[0] : rows[0].map(function (_, i) { return 'Sütun ' + (i + 1); });
+      if (!Object.keys(map).length) map = hasHead ? guess(rows[0], opts.fields) : {};
+      var colOpts = function (sel) { return '<option value="-1">— yok —</option>' + header.map(function (h, i) { return '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(h || 'Sütun ' + (i + 1)) + '</option>'; }).join(''); };
+      root.querySelector('#imMap').innerHTML = '<div class="sec">Sütun eşleştirme</div><div class="form" style="grid-template-columns:repeat(2,1fr)">' + opts.fields.map(function (f) {
+        return '<div class="field"><label>' + esc(f.label) + (f.required ? ' *' : '') + '</label><select data-map="' + f.key + '">' + colOpts(map[f.key] === undefined ? -1 : map[f.key]) + '</select></div>'; }).join('') + '</div>';
+      var missing = opts.fields.filter(function (f) { return f.required && !(map[f.key] >= 0); });
+      var out = mapRows(rows, opts.fields, map, hasHead);
+      root.querySelector('#imPrev').innerHTML = '<div class="sec">Önizleme (ilk 5 satır / toplam ' + (out.length - 1) + ')</div><table class="simple"><tr>' + opts.fields.map(function (f) { return '<th>' + esc(f.label) + '</th>'; }).join('') + '</tr>' +
+        out.slice(1, 6).map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+      root.querySelector('#imOk').disabled = !!missing.length || out.length < 2;
+      root.querySelector('#imMsg').textContent = missing.length ? 'Zorunlu alan eşleştirilmedi: ' + missing.map(function (f) { return f.label; }).join(', ') : (out.length - 1) + ' satır aktarılmaya hazır.';
+    }
+    function loadSheet(name) { return wb.read(name).then(function (r) { rows = r; map = {}; draw(); }); }
+    root.querySelector('#imFile').addEventListener('change', function () {
+      var f = this.files[0]; if (!f) return; fname = f.name;
+      readFileRows(f).then(function (res) {
+        if (res.workbook) {
+          wb = res.workbook; var s = root.querySelector('#imSheet');
+          s.innerHTML = wb.sheets.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join(''); s.disabled = false;
+          return loadSheet(wb.sheets[0]);
+        }
+        wb = null; rows = res.rows; map = {}; draw();
+      }).catch(function (e) { root.querySelector('#imMsg').textContent = 'Okunamadı: ' + e.message; });
+    });
+    root.querySelector('#imSheet').addEventListener('change', function () { if (wb) loadSheet(this.value); });
+    root.querySelector('#imHead').addEventListener('change', function () { map = {}; draw(); });
+    root.addEventListener('change', function (e) { var k = e.target.getAttribute('data-map'); if (k) { map[k] = +e.target.value; draw(); } });
+    root.querySelector('#imOk').addEventListener('click', function () {
+      var out = mapRows(rows, opts.fields, map, root.querySelector('#imHead').checked);
+      d.close(); opts.onDone(out, fname);
+    });
+    return { loadRows: function (r, name) { rows = r; fname = name || 'veri'; map = {}; draw(); } };
+  }
+
+  WDL.importer = { FIELDS: FIELDS, open: open, guess: guess, mapRows: mapRows, norm: norm };
+})(globalThis.WDL = globalThis.WDL || {});

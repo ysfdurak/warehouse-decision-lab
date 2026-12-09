@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wdl/workspace-bundle.schema.json",
+  "title": "WDL tam çalışma alanı yedeği (wdl-workspace-bundle)",
+  "type": "object",
+  "required": ["format", "schemaVersion", "plans", "stock", "orders", "scenarios", "assets", "settings"],
+  "properties": {
+    "format": { "enum": ["wdl-workspace-bundle"] }, "schemaVersion": { "type": "integer" },
+    "plans": { "type": "array", "items": { "type": "object", "required": ["id", "plan"] } },
+    "stock": { "type": "array", "items": { "type": "object", "required": ["id", "set"] } },
+    "orders": { "type": "array", "items": { "type": "object", "required": ["id", "lines"] } },
+    "scenarios": { "type": "array", "items": { "type": "object", "required": ["id", "assignment"] } },
+    "assets": { "type": "array" }, "settings": { "type": "array" }
+  }
+}

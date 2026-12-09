@@ -1,0 +1,152 @@
+# 5. Proje Rehberi — Kodu Anlamak ve Soruları Yanıtlamak
+
+Bu belge, kodu kendiniz yazmamış olsanız da projeye hâkim olmanız ve "bu nasıl çalışıyor?" sorularına cevap verebilmeniz için hazırlandı.
+
+## 5.1 Önce bu sırayla okuyun (≈1 saat)
+
+1. `src/core/model.js` — plan ve nesneler neye benziyor? (60 satırlık şema)
+2. `src/core/history.js` — geri al/yinele nasıl çalışıyor? (`execute`, `undo`, `jumpTo`)
+3. `src/core/ops.js` — `duplicate` ve `deleteObjects` fonksiyonları: iş kuralları komuta nasıl dönüşüyor?
+4. `src/ui/store.js` — `exec` fonksiyonu: arayüz ile çekirdek arasındaki tek kapı.
+5. `src/core/templates.js` — `sequence` fonksiyonu: R K R | R K R dizisi nasıl üretiliyor?
+6. `src/core/validation.js` — kural listesi dosyanın başında.
+7. `src/core/addressing.js` — kurallar dosyanın başında; `generate` (üret), `prepare` (mevcutla karşılaştır), `planImport` (CSV eşleştir).
+8. `src/core/capacity.js` — `effective` fonksiyonu: 4 seviyeli devralma tek döngüde.
+9. `src/core/stock.js` — `occupancy` (adres durumu) ve `validate` (stok kuralları).
+10. `src/core/network.js` → `slotting.js` → `picking.js` — simülasyon zinciri. Kurallar her dosyanın başında R5–R7 numaralarıyla yazılı.
+11. `docs/06-kural-setleri.md` — bütün kuralların tek listesi.
+
+## 5.2 Bir tıklamanın yolculuğu: "rafı sürükledim"
+
+```
+interaction.onDown      → nesne bulunur, seçilir, önceki hali (snapshot) saklanır
+interaction.onMove      → doMove: fare farkı + yapışma → nesne x/y geçici değişir → renderer.updateObjects
+interaction.onUp        → ops.fromSnapshots: önce/sonra farkından komut
+store.exec(komut)       → history.execute (geçmişe düğüm) → validation.validatePlan → 600 ms sonra db.savePlan
+store.emit('change')    → renderer.render, panels (Özellikler/Adımlar/Doğrulama), araç çubuğu güncellenir
+```
+Ctrl+Z → `store.undo` → `history.undo` yamaları `before` değerleriyle geri yazar → aynı `change` döngüsü.
+
+## 5.3 Sık sorulabilecek sorular ve kısa cevapları
+
+**Neden React/Vue gibi bir kütüphane yok?**
+Prompt çevrimdışı çalışma, CDN yasağı ve gereksiz bağımlılık eklememe istiyor. Saf JavaScript + SVG ile tek dosyaya paketlenebilen, kurulumsuz bir uygulama oldu. Çekirdek DOM'dan bağımsız olduğu için ileride arayüz değişse de iş kuralları korunur.
+
+**Neden Canvas değil SVG?**
+Nesne seçimi (hangi şekle tıklandı) SVG'de doğrudan; ölçekli çizim `viewBox` ile kolay. Performans için görünüm dışı nesneler çizilmiyor ve yakınlaştırmaya göre detay azaltılıyor. Çok daha büyük depolarda Canvas'a geçiş yalnızca `renderer.js`'i etkiler.
+
+**Raf ile adres neden ayrı?**
+Raf taşındığında adres kimliği değişmemeli (§8.18). Fiziksel nesne yalnızca konum ve yapı tutar; adres ileride rafa `rackId` ile bağlanır.
+
+**Sırt sırta iki raf farklı koridorlardan nasıl erişiliyor?**
+Her rafın A ve B yüzü var; her yüz ayrı bir `aisleId` tutar. Şablon, rafın hangi yüzünün koridora baktığını geometriyle hesaplar (`geometry.sideToward`). Doğrulama da bağlı yüzün gerçekten koridora bitişik olduğunu yüzden 25 cm dışarıdaki üç noktayı yoklayarak kontrol eder.
+
+**Çakışma nasıl hesaplanıyor?**
+Döndürülmüş dikdörtgenler için Ayırıcı Eksen Teoremi (SAT): iki dikdörtgenin 4 eksene izdüşümü örtüşüyorsa çakışırlar. 1 cm altındaki örtüşme "temas" sayılır. Binlerce nesnede hız için 10 m'lik uzamsal ızgara kullanılır; yalnızca aynı hücredeki nesneler karşılaştırılır.
+
+**"Kopuk koridor" nasıl bulunuyor?**
+Birbirine değen (5 cm tolerans) koridorlar birleştirilir (union-find). Birden fazla küme çıkarsa kapıya değen ya da en büyük küme "ana ağ" sayılır, diğerleri uyarı olur.
+
+**Geri al neden toplu oluşturmayı tek adımda geri alıyor?**
+Şablon 30 nesne üretse bile tek komut olarak (`ops.addObjects`) gönderiliyor; komutun içinde 30 yama var. Geri alma komut düzeyinde çalışır.
+
+**Geçmişte geri gidip yeni işlem yapınca ne oluyor?**
+Geçmiş bir ağaçtır. Yeni işlem, bulunduğunuz düğümün yeni çocuğu olur (dal). Eski dal silinmez; İşlem Adımları'ndan tıklanarak geri dönülebilir (`history.jumpTo`).
+
+**Onaylı plan neden düzenlenemiyor?**
+§10.8–9: onaylı plan korunmalı, sessizce değişmemeli. `store.exec` kilitli planda komutu reddeder. Değişiklik için yeni sürüm (taslak kopya) açılır, nesne kimlikleri korunur.
+
+**Veriler nerede, kim görebilir?**
+Tarayıcının IndexedDB'sinde, yalnızca o bilgisayarda. Şifreli değil. Uygulama hiçbir ağ isteği yapmıyor; `index.html` içindeki güvenlik kuralı (`connect-src 'none'`) tarayıcıya ağ isteğini yasaklatıyor.
+
+**Adres sayısı nasıl hesaplanıyor?**
+Her aktif göz için: raf katı × gözdeki palet pozisyonu × palet alanı başına bölme. Palet rafında bölme 1, minirack'te 3. Örnek planda A bloğu 16 × 10 × 5 × 3 = 2.400, minirack B bloğu 3 × 10 × 4 × 3 × 3 = 1.080 → 3.480.
+
+**Eski kayıtlarım yeni sürümde bozulur mu?**
+Hayır. Plan şema sürümü taşır (şu an 2). Eski yedek veya tarayıcı kaydı açılırken `model.migratePlan` eksik alanları ekler. Yeni bir alan eklerken: `SCHEMA_VERSION`'ı artır, `migratePlan`'a bir adım yaz, `tests/unit.test.js`'e geçiş testi ekle.
+
+**Sol yüz / sağ yüz nasıl belirleniyor?**
+Koridorun adres başlangıç ucundan diğer ucuna giden yön vektörü `d` alınır. Raf yüzünün orta noktasından koridor merkezine vektör `v` ile `d.x·v.y − d.y·v.x` hesaplanır. Ekran koordinatlarında (Y aşağı) sonuç pozitifse yüz sağda, negatifse solda. Koridorun "adres numaralandırma başlangıcı" ucunu değiştirmek sol ile sağı da değiştirir.
+
+**Raf taşınınca adres neden değişmiyor?**
+Adres kaydı konum tutmaz; yalnızca `rackId` + yuva indisleri (yüz, göz, palet pozisyonu, bölme, kat) tutar. Konum her ihtiyaçta raftan hesaplanır. Kodun değişmesi için kullanıcının bilinçli olarak "yeniden numaralandır" çalıştırması gerekir; o da kimliği korur.
+
+**CSV içe aktarım nasıl eşleştiriyor?**
+Seçilen kurallarla tüm fiziksel yuvaların olması gereken kodu hesaplanır (`generate`), dosyadaki her kod bu listede aranır. Bulunursa o yuvaya bağlanır. Kurallar dosyadaki düzenle uyuşmazsa hiç eşleşme çıkmaz; ekran bunu söyler.
+
+**Stok neden planın içinde değil?**
+Plan onaylanınca kilitlenir ve sürümlenir; stok ise her gün değişir. Stok plana gömülseydi her stok hareketi yeni plan sürümü gerektirirdi. Bu yüzden stok ayrı bir "stok setinde", ayrı geçmişle tutulur ve plana adres kimliğiyle bağlanır (§9.10).
+
+**Sıfır stok ile boş adres farkı kodda nerede?**
+`stock.occupancy`: adreste taşıyıcı yoksa `empty`; taşıyıcı var ama satır miktarları toplamı 0 ise `zero`. `zero` kapasiteden düşer (taşıyıcı fiziksel olarak orada).
+
+**Kapasite değeri nereden geliyor, nasıl anlarım?**
+`capacity.effective(plan, adres).sources` her alan için seviyeyi verir ("depo", "raf tipi", "raf katı", "adres" veya "raf kat yüksekliği"). Kapasite ekranındaki yer tutucular da devralınan değeri gösterir.
+
+**Stok hataları neden plan onayını engellemiyor?**
+Onay fiziksel planın geçerliliği içindir (§9.9). Stok hataları `layer: 'stock'` ile işaretlenir; `store.physicalIssues()` bunları dışarıda bırakır.
+
+**Yürüme mesafesi nasıl hesaplanıyor?**
+Koridorların orta hatları bir grafa çevrilir. Değen iki koridor, orta hatlarının en yakın noktalarından bağlanır. Her adresin erişim noktası, yuvasının koridor orta hattına izdüşümüdür. İki nokta arasındaki mesafe grafta Dijkstra ile bulunan en kısa yoldur. Bu yüzden rota hiçbir zaman rafın içinden geçmez.
+
+**Slotting nasıl çalışıyor?**
+1. SKU'lar sipariş satır adedine göre sıralanır ve A/B/C sınıfına ayrılır.
+2. Her adrese bir skor verilir: başlangıçtan yürüme mesafesi + kat cezası.
+3. En aktif SKU'nun taşıyıcıları, en düşük skorlu ve kapasitesi/tipi/ağırlığı uygun boş adreslere sırayla yerleştirilir.
+
+Sonuç ayrı bir senaryo olarak saklanır; gerçek stok değişmez.
+
+**En yakın sonraki lokasyon nedir?**
+Toplayıcı bulunduğu noktadan, henüz toplamadığı ürünlerin bulunduğu en yakın adrese gider. Tüm ürünleri topladıktan sonra bitiş noktasına döner. Hesaplaması basit ve hızlıdır, ama her zaman en kısa turu vermez. Daha gelişmiş yöntemler `picking.STRATEGIES` içine eklenebilir.
+
+**Süre nasıl hesaplanıyor?**
+Sipariş başı süre iki parçanın toplamıdır:
+- **Yürüme:** (model mesafesi × kalibrasyon katsayısı + yanal mesafe) ÷ ekipman hızı.
+- **Elleçleme:** tur, durak, satır ve adet başına sabit süreler, artı kat sırası × kat başı ek süre.
+
+Günlük kişi-saat = sipariş başı süre × günlük sipariş ÷ 3600. Bütün katsayılar `timeModel.js` dosyasının başında R10 numaralarıyla yazılıdır.
+
+**Artımlı slotting neden tam yerleşimden daha gerçekçi?**
+Tam yerleşim binlerce hareket önerir. Artımlı yöntem mevcut yerleşimden başlar ve her adımda en çok kazandıran tek hareketi seçer; bunu N kez tekrarlar. Böylece "50 hareketle günde X kişi-saat" gibi uygulanabilir bir öneri çıkar. Hareket emeği ve geri dönüş süresi de hesaplanır.
+
+**Senaryonun eskidiğini nasıl anlıyor?**
+Senaryo kaydedilirken plan yerleşiminin, adreslerin ve kapasitenin özet değerleri (hash), stok setinin güncellenme zamanı ve sipariş seti kimliği saklanır. Sonradan bunlardan biri değişirse senaryo "güncel değil" olarak işaretlenir (`slotting.staleReasons`).
+
+**Excel dosyası kütüphanesiz nasıl okunuyor?**
+.xlsx aslında bir ZIP dosyasıdır. `xlsx.js` ZIP dizinini okur, sıkıştırmayı tarayıcının yerleşik `DecompressionStream` özelliğiyle açar, sayfa XML'indeki hücreleri ayrıştırır. İnternete veya ek pakete gerek yoktur.
+
+**JS ve Python aynı veriyi nasıl doğruluyor?**
+`schemas/` klasöründeki JSON şemaları veri sözleşmesidir. `tests/fixtures/contract.json` dosyasındaki plan ve beklenen adres kodları hem Node testinde hem Python testinde kontrol edilir. Biri değişirse iki taraftan biri hata verir.
+
+**Python'a nasıl geçilir?**
+`src/core` dosyaları saf fonksiyon; aynı yapıda Python modüllerine çevrilir. Veri, JSON paketi (`wdl-plan-bundle`) ile taşınır; SQLite tablo önerisi `01-mimari-ve-veri-modeli.md` §1.8'de.
+
+## 5.4 Kendi başınıza deneyebileceğiniz küçük değişiklikler
+
+| Görev | Dokunulacak yer |
+|---|---|
+| Yeni nesne tipi ekle (ör. "şarj istasyonu") | `model.js` TYPES → `renderer.js` objectSvg → `app.js` TOOLS → `validation.js` çakışma kuralı |
+| Yeni doğrulama kuralı (ör. koridor < 2 m uyarısı) | `validation.js` → `validatePlan` içine `add('warning', 'AISLE_NARROW', …)` + `tests/unit.test.js`'e test |
+| Şablona yeni düzen ekle | `templates.js` → `sequence` fonksiyonu + `dialogs.js` layouts listesi |
+| Yapışma mesafesini değiştir | `interaction.js` → `doMove` içindeki `8 / R.view.scale` |
+
+Her değişiklikten sonra: `node --test tests/unit.test.js tests/mcp.test.js` ve `python3 tests/ui_smoke.py`, sonra `node tools/build.js`.
+
+## 5.5 Sözlük
+
+| Terim | Anlam |
+|---|---|
+| Raf sırası (rack) | Bir koridor boyunca uzanan raf bloğu nesnesi |
+| Göz (bay) | Raf sırasının uzunluk boyunca bölümü |
+| Raf katı (level) | Gözün dikey bölümü; 01 zemin |
+| Palet pozisyonu | Gözdeki bir paletlik alan; adresteki "sıra" |
+| Adres birimi | Palet pozisyonu × raf katı × bölme (palet rafı 1, minirack 3) |
+| Adres kodu | Depo / depo içi kat kodu (001) |
+| Yüz (face) | Rafın uzun kenarı; A üst, B alt (yerel) |
+| Sırt boşluğu (flue) | Sırt sırta iki raf arasındaki boşluk |
+| Ara koridor | Blok başı/sonunda koridorları birbirine bağlayan çapraz koridor |
+| Komut / yama | Geri alınabilir değişiklik birimi / tek nesnenin önce–sonra hali |
+| Taşıyıcı | Palet veya kutu; kimliği zorunlu ve benzersiz |
+| Stok seti | Plandan bağımsız, adreslere kimlikle bağlı taşıyıcı/SKU kümesi |
+| Plan soyu (lineage) | Bir planın tüm sürümlerinin ortak kimliği |
+| Dal (branch) | Geçmişte geri gidip yeni işlem yapınca açılan alternatif yol |

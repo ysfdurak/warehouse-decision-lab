@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wdl/order-set.schema.json",
+  "title": "WDL sipariş seti (wdl-order-set)",
+  "type": "object",
+  "required": ["format", "id", "lines"],
+  "properties": {
+    "format": { "enum": ["wdl-order-set"] }, "id": { "type": "string" },
+    "lines": { "type": "array", "items": { "type": "object", "required": ["orderId", "sku", "qty"], "properties": { "orderId": { "type": "string" }, "sku": { "type": "string" }, "qty": { "type": "number", "exclusiveMinimum": 0 }, "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } } } }
+  }
+}

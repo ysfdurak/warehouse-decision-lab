@@ -1,0 +1,121 @@
+/*
+ * WDL — Kapasite hiyerarşisi (Aşama 3)
+ *
+ * Fiziksel raf kapasitesi ≠ adres kapasitesi:
+ *   - Fiziksel kapasite: rafın yapısından gelir (göz × palet pozisyonu × bölme × kat = yuva sayısı).
+ *   - Adres kapasitesi : bir adrese konabilecek taşıyıcı (palet/kutu) sayısı ve sınırları. Yapılandırılır.
+ *
+ * Adres kapasitesi şu sırayla çözülür; alt seviye boş bırakılırsa üstten devralır:
+ *   depo (plan.capacity.default) → raf tipi (rackTypes[tip]) → raf katı (levels["tip:katKodu"]) → adres (address.capacity)
+ *
+ * Alanlar: carriers (taşıyıcı adedi, varsayılan 1), maxWeightKg (boş = sınırsız), maxHeightM (boş = raf kat yüksekliği).
+ */
+(function (WDL) {
+  'use strict';
+  var U = WDL.util;
+
+  var FIELDS = ['carriers', 'maxWeightKg', 'maxHeightM'];
+  var LEVEL_NAMES = ['depo', 'raf tipi', 'raf katı', 'adres'];
+
+  var BASE = { carriers: 1 };   // yeni planın depo düzeyi adres kapasitesi (parametre: params.js)
+  function defaults() {
+    return { default: { carriers: BASE.carriers, maxWeightKg: null, maxHeightM: null }, rackTypes: {}, levels: {} };
+  }
+
+  function levelKey(rackType, levelCode) { return (rackType || 'pallet') + ':' + levelCode; }
+
+  function isSet(v) { return v !== null && v !== undefined && v !== ''; }
+
+  /** Adres için geçerli kapasite + her alanın hangi seviyeden geldiği. */
+  function effective(plan, address) {
+    var cap = plan.capacity || defaults();
+    var rack = address && address.rackId ? plan.objects[address.rackId] : null;
+    var type = rack ? WDL.model.addrRackType(plan, address) : null;
+    var chain = [cap.default || {}, type ? (cap.rackTypes || {})[type] || {} : {}, type ? (cap.levels || {})[levelKey(type, address.level)] || {} : {}, (address && address.capacity) || {}];
+    var out = { sources: {} };
+    FIELDS.forEach(function (f) {
+      out[f] = null; out.sources[f] = null;
+      chain.forEach(function (lvl, i) { if (isSet(lvl[f])) { out[f] = lvl[f]; out.sources[f] = LEVEL_NAMES[i]; } });
+    });
+    if (!isSet(out.carriers)) { out.carriers = 1; out.sources.carriers = 'sistem'; }
+    if (!isSet(out.maxHeightM) && rack && rack.levelHeight) { out.maxHeightM = rack.levelHeight; out.sources.maxHeightM = 'raf kat yüksekliği'; }
+    return out;
+  }
+
+  /**
+   * Hızlı çözücü (performans): aynı raf tipi + raf katı + kat yüksekliği için sonucu önbelleğe alır.
+   * Adres istisnası olan adresler her zaman ayrıca hesaplanır. Plan değişince yeni çözücü oluşturulmalı.
+   */
+  function resolver(plan) {
+    var cache = {};
+    return function (address) {
+      if (address.capacity) return effective(plan, address);
+      var r = address.rackId ? plan.objects[address.rackId] : null;
+      var k = r ? WDL.model.addrRackType(plan, address) + '|' + address.level + '|' + r.levelHeight : '-';
+      return cache[k] || (cache[k] = effective(plan, address));
+    };
+  }
+
+  /** Kapasite girdisi kontrolü: { carriers, maxWeightKg, maxHeightM } (boş = devral). */
+  function check(entry) {
+    var errs = [];
+    if (isSet(entry.carriers) && !(Number(entry.carriers) >= 0 && Math.round(entry.carriers) === Number(entry.carriers))) errs.push('Taşıyıcı adedi 0 veya pozitif tam sayı olmalı.');
+    if (isSet(entry.maxWeightKg) && !(Number(entry.maxWeightKg) > 0)) errs.push('Azami ağırlık 0\'dan büyük olmalı.');
+    if (isSet(entry.maxHeightM) && !(Number(entry.maxHeightM) > 0)) errs.push('Azami yükseklik 0\'dan büyük olmalı.');
+    return errs;
+  }
+
+  function clean(entry) {
+    var o = {};
+    FIELDS.forEach(function (f) { if (isSet(entry[f])) o[f] = Number(entry[f]); });
+    return o;
+  }
+
+  /** Plan kapasite ayarını değiştiren komut. path: ['default'] | ['rackTypes', tip] | ['levels', anahtar] */
+  function setLevelCommand(plan, path, entry, label) {
+    var cap = U.clone(plan.capacity || defaults());
+    var c = clean(entry);
+    if (path[0] === 'default') cap.default = Object.assign({ carriers: 1, maxWeightKg: null, maxHeightM: null }, c);
+    else {
+      cap[path[0]] = cap[path[0]] || {};
+      if (Object.keys(c).length) cap[path[0]][path[1]] = c; else delete cap[path[0]][path[1]];
+    }
+    return WDL.ops.updatePlanMeta(plan, { capacity: cap }, label || 'Kapasite ayarı değiştirildi');
+  }
+
+  /** Adres bazında istisna (boş entry → istisnayı kaldırır). */
+  function setAddressCommand(plan, addressIds, entry) {
+    var c = clean(entry), patches = [];
+    addressIds.forEach(function (id) {
+      var a = plan.addresses[id]; if (!a) return;
+      var n = U.clone(a);
+      if (Object.keys(c).length) n.capacity = c; else delete n.capacity;
+      if (JSON.stringify(n) !== JSON.stringify(a)) patches.push({ coll: 'addresses', id: id, before: U.clone(a), after: n });
+    });
+    return { type: 'capacity', label: Object.keys(c).length ? addressIds.length + ' adrese kapasite istisnası' : addressIds.length + ' adresin kapasite istisnası kaldırıldı', patches: patches };
+  }
+
+  /** Özet: fiziksel yuva sayısı ve toplam adres kapasitesi. */
+  function totals(plan) {
+    var physical = 0;
+    Object.values(plan.objects).forEach(function (o) { if (o.type === 'rack') physical += WDL.model.rackPositions(o); });
+    var addrCap = 0, active = 0, eff = resolver(plan);
+    Object.values(plan.addresses || {}).forEach(function (a) { if (a.status === 'inactive') return; active++; addrCap += eff(a).carriers; });
+    return { physicalSlots: physical, addresses: active, addressCapacity: addrCap };
+  }
+
+  /** Planda kullanılan (raf tipi, raf katı) çiftleri — Kapasite ekranındaki satırlar için. */
+  function levelRows(plan) {
+    var seen = {};
+    Object.values(plan.addresses || {}).forEach(function (a) {
+      var r = a.rackId && plan.objects[a.rackId]; if (!r) return;
+      var t = WDL.model.addrRackType(plan, a), k = levelKey(t, a.level);
+      seen[k] = seen[k] || { key: k, rackType: t, level: a.level, count: 0 };
+      seen[k].count++;
+    });
+    return Object.values(seen).sort(function (x, y) { return x.rackType.localeCompare(y.rackType) || x.level - y.level; });
+  }
+
+  WDL.capacity = { BASE: BASE, resolver: resolver, FIELDS: FIELDS, defaults: defaults, levelKey: levelKey, effective: effective, check: check, clean: clean,
+    setLevelCommand: setLevelCommand, setAddressCommand: setAddressCommand, totals: totals, levelRows: levelRows };
+})(globalThis.WDL = globalThis.WDL || {});

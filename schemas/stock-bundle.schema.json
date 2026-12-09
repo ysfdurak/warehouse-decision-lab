@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wdl/stock-bundle.schema.json",
+  "title": "WDL stok yedeği (wdl-stock-bundle)",
+  "type": "object",
+  "required": ["format", "set"],
+  "properties": {
+    "format": { "enum": ["wdl-stock-bundle"] },
+    "set": {
+      "type": "object",
+      "required": ["format", "id", "carriers", "skus", "settings"],
+      "properties": {
+        "format": { "enum": ["wdl-stock-set"] }, "id": { "type": "string" }, "lineageId": { "type": ["string", "null"] },
+        "settings": { "type": "object", "properties": { "multiSkuPerCarrier": { "type": "boolean" } } },
+        "skus": { "type": "object", "additionalProperties": { "type": "object", "required": ["code"], "properties": { "code": { "type": "string" }, "weightKg": { "type": ["number", "null"] } } } },
+        "carriers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object", "required": ["id", "type", "lines"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 }, "type": { "enum": ["pallet", "box"] },
+              "addressId": { "type": ["string", "null"] }, "addressCode": { "type": ["string", "null"] },
+              "lines": { "type": "array", "items": { "type": "object", "required": ["sku", "qty"], "properties": { "sku": { "type": "string" }, "qty": { "type": "number", "minimum": 0 } } } },
+              "weightKg": { "type": ["number", "null"] }, "heightM": { "type": ["number", "null"] }
+            }
+          }
+        }
+      }
+    }
+  }
+}

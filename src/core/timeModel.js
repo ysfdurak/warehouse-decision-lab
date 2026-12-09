@@ -1,0 +1,190 @@
+/*
+ * WDL — Süre ve maliyet katmanı (P1.1)
+ * Toplama simülasyonunun mesafe çıktısını dakika, kişi-saat ve TL'ye çevirir.
+ *
+ * KURAL SETİ R10 (tüm değerler GEÇİCİ varsayılan — birlikte değerlendirilecek, ekrandan değişir):
+ *  R10.1 Ekipman profili → yürüme/sürüş hızı (m/sn)
+ *  R10.2 Tur başı hazırlık (sn), durak başı konumlanma (sn), satır başı alma (sn), adet başı (sn)
+ *  R10.3 Kat başı ek süre: adresin raf katı sırası × sn (zemin = 0)
+ *  R10.4 Yanal mesafe: her durakta koridor genişliği kadar ek yürüme (orta hat → raf yüzü → orta hat)
+ *  R10.5 Mesafe katsayısı (kalibrasyonla ayarlanır): model mesafesi × katsayı
+ *  R10.6 Günlük sipariş adedi (boşsa sipariş setinin günlük ortalaması), yıllık iş günü, saatlik maliyet (TL)
+ *  R10.7 Palet/taşıyıcı hareketi süresi (dk) — artımlı slotting maliyeti için
+ *  R10.8 Kaynak: toplamacı sayısı, vardiya süresi (sa), günlük vardiya sayısı, verimlilik (%) —
+ *        kapasite = kişi × vardiya süresi × vardiya sayısı × verimlilik; yük = model iş yükü / kapasite
+ *  R10.9 Gözlenen performans: kişi başı vardiyada toplanan satır (sahadan). Model performansıyla
+ *        karşılaştırılır; fark büyükse uyarı verilir, parametreler kendiliğinden DEĞİŞTİRİLMEZ.
+ *  R10.10 Koli/adet: koli içi adet tanımlı SKU'da tam koliler koli süresiyle (6 sn), kalan adet adet süresiyle
+ *  R12  Toplama tipleri: her tipin adı, ekipman profili, (isteğe bağlı) hızı, süreleri, parti büyüklüğü,
+ *        kapsamı (raf tipi, kat aralığı, koridorlar) ve (isteğe bağlı) toplamacı sayısı. Boş alan = genel değer.
+ */
+(function (WDL) {
+  'use strict';
+
+  var DEFAULTS = {
+    profile: 'yaya',
+    profiles: {
+      yaya: { label: 'Yaya toplayıcı', speedMps: 1.0 },
+      transpalet: { label: 'Akülü transpalet', speedMps: 1.8 },
+      forklift: { label: 'Forklift / reach truck', speedMps: 2.2 }
+    },
+    perTourSec: 60, perStopSec: 8, perLineSec: 10, perUnitSec: 2, perLevelSec: 6,
+    lateral: true, distanceFactor: 1.0,
+    ordersPerDay: null, workDays: 300, hourlyCost: 250, moveMin: 4,
+    pickers: null, shiftHours: 8, shiftsPerDay: 1, utilization: 85, obsLinesPerShift: null,
+    pickTypes: [], zones: [], split: 'zoneType',
+    perCaseSec: 6, capWeightKg: null, capVolumeL: null, calibration: null
+  };
+
+  /** Uyarı eşikleri (parametre: params.js) */
+  var LIMITS = { obsGap: 0.15 };
+  var TYPE_FIELDS = ['profile', 'speedMps', 'perTourSec', 'perStopSec', 'perLineSec', 'perUnitSec', 'perLevelSec', 'batchSize', 'pickers', 'perCaseSec', 'capWeightKg', 'capVolumeL'];
+
+  /** Hazır örnek tipler (ekrandaki "örnek tipler" düğmesi) — GEÇİCİ değerler */
+  var TYPE_PRESETS = [
+    { id: 'pt-palet-zemin', label: 'Tip 1 — palet zemin kat', profile: 'transpalet', perLineSec: 25, perUnitSec: 1, scope: { rackType: 'pallet', levelFrom: 1, levelTo: 1 } },
+    { id: 'pt-palet-ust', label: 'Tip 2 — palet üst katlar', profile: 'forklift', perStopSec: 45, perLineSec: 40, perLevelSec: 0, scope: { rackType: 'pallet', levelFrom: 2 } },
+    { id: 'pt-minirack', label: 'Tip 3 — minirack (ayrı raf veya palet içi ek)', profile: 'yaya', perLineSec: 12, perUnitSec: 3, batchSize: 4, scope: { rackType: 'minirack' } }
+  ];
+
+  function normalize(p) {
+    var q = JSON.parse(JSON.stringify(DEFAULTS));
+    Object.keys(p || {}).forEach(function (k) { if (p[k] !== undefined && p[k] !== '') q[k] = JSON.parse(JSON.stringify(p[k])); });
+    if (!q.profiles[q.profile]) q.profile = Object.keys(q.profiles)[0];
+    if (!Array.isArray(q.pickTypes)) q.pickTypes = [];
+    if (!Array.isArray(q.zones)) q.zones = [];
+    return q;
+  }
+
+  /** R7.23: tip bazında araç kapasitesi (simülasyon seçeneği) */
+  function capByType(params) {
+    var p = normalize(params), out = { _default: { weightKg: p.capWeightKg, volumeL: p.capVolumeL } };
+    p.pickTypes.forEach(function (t) { var q = forType(p, t.id); out[t.id] = { weightKg: q.capWeightKg, volumeL: q.capVolumeL }; });
+    out._all = out._default; out._none = out._default; return out;
+  }
+
+  /** Toplama tipine özel etkin parametreler (boş alan → genel değer). '_all' / '_none' / bilinmeyen → genel. */
+  function forType(params, typeId) {
+    var p = normalize(params), t = p.pickTypes.filter(function (x) { return x.id === typeId; })[0], q = Object.assign({}, p);
+    if (t) TYPE_FIELDS.forEach(function (k) { if (t[k] !== undefined && t[k] !== null && t[k] !== '') q[k] = t[k]; });
+    if (!q.profiles[q.profile]) q.profile = p.profile;
+    q.speedMps = t && Number(t.speedMps) > 0 ? Number(t.speedMps) : q.profiles[q.profile].speedMps;
+    q.typeLabel = t ? t.label : typeId === '_none' ? 'Tanımsız (hiçbir tipe uymayan adresler)' : 'Tüm adresler';
+    return q;
+  }
+
+  function check(p) {
+    var e = [], q = normalize(p);
+    if (!(q.profiles[q.profile].speedMps > 0)) e.push('Hız 0\'dan büyük olmalı.');
+    ['perTourSec', 'perStopSec', 'perLineSec', 'perUnitSec', 'perLevelSec', 'moveMin'].forEach(function (k) { if (!(Number(q[k]) >= 0)) e.push(k + ' 0 veya pozitif olmalı.'); });
+    if (!(q.distanceFactor > 0)) e.push('Mesafe katsayısı 0\'dan büyük olmalı.');
+    if (!(q.workDays > 0 && q.workDays <= 366)) e.push('Yıllık iş günü 1–366 olmalı.');
+    if (!(q.hourlyCost >= 0)) e.push('Saatlik maliyet negatif olamaz.');
+    if (q.pickers !== null && !(q.pickers >= 0)) e.push('Toplamacı sayısı 0 veya pozitif olmalı.');
+    if (!(q.shiftHours > 0 && q.shiftHours <= 24)) e.push('Vardiya süresi 0–24 saat olmalı.');
+    if (!(q.shiftsPerDay >= 1 && q.shiftsPerDay <= 4)) e.push('Günlük vardiya sayısı 1–4 olmalı.');
+    if (!(q.utilization > 0 && q.utilization <= 100)) e.push('Verimlilik %1–100 olmalı.');
+    var ids = {};
+    q.pickTypes.forEach(function (t, i) {
+      var n = 'Toplama tipi ' + (i + 1) + ' (' + (t.label || 'adsız') + '): ';
+      if (!t.label || !String(t.label).trim()) e.push(n + 'ad boş olamaz.');
+      if (ids[t.id]) e.push(n + 'kimlik tekrar ediyor.'); ids[t.id] = 1;
+      if (t.profile && !q.profiles[t.profile]) e.push(n + 'ekipman profili bilinmiyor.');
+      ['speedMps', 'perTourSec', 'perStopSec', 'perLineSec', 'perUnitSec', 'perLevelSec', 'batchSize', 'pickers', 'perCaseSec', 'capWeightKg', 'capVolumeL'].forEach(function (k) { if (t[k] !== undefined && t[k] !== null && t[k] !== '' && !(Number(t[k]) >= 0)) e.push(n + k + ' 0 veya pozitif olmalı.'); });
+      var sc = t.scope || {};
+      if (sc.levelFrom && sc.levelTo && Number(sc.levelFrom) > Number(sc.levelTo)) e.push(n + 'kat aralığı ters (başlangıç > bitiş).');
+    });
+    var zids = {};
+    q.zones.forEach(function (z, i) {
+      var n = 'Bölge ' + (i + 1) + ' (' + (z.name || 'adsız') + '): ';
+      if (!z.name || !String(z.name).trim()) e.push(n + 'ad boş olamaz.');
+      if (zids[z.id]) e.push(n + 'kimlik tekrar ediyor.'); zids[z.id] = 1;
+      if (!(z.aisles && String(z.aisles).trim()) && !z.floorId) e.push(n + 'kapsam yok (koridor listesi veya depo katı girin).');
+      if (z.typeId && !q.pickTypes.some(function (t) { return t.id === z.typeId; })) e.push(n + 'bağlı toplama tipi bulunamadı.');
+      ['batchSize', 'pickers'].forEach(function (k) { if (z[k] !== undefined && z[k] !== null && z[k] !== '' && !(Number(z[k]) >= 0)) e.push(n + k + ' 0 veya pozitif olmalı.'); });
+    });
+    return e;
+  }
+
+  function partSeconds(t, q) {
+    var travelM = t.distance * q.distanceFactor + (q.lateral ? t.lateralM || 0 : 0);
+    var travelSec = travelM / q.speedMps + (t.verticalSec || 0);   // R21.7 dikey geçiş süresi ayrıca
+    // R10.10 Koli/adet: tam koli olarak alınan miktar koli süresiyle, kalan adet adet süresiyle
+    var handlingSec = t.tours * q.perTourSec + (t.stops || 0) * q.perStopSec + t.found * q.perLineSec + ((t.units || 0) - (t.caseUnits || 0)) * q.perUnitSec + (t.cases || 0) * q.perCaseSec + (t.levelSum || 0) * q.perLevelSec;
+    return { travelM: travelM, travelSec: travelSec, handlingSec: handlingSec, totalSec: travelSec + handlingSec };
+  }
+
+  /**
+   * totals: picking.simulate().totals; daysInData: sipariş setinin gün sayısı (tarih varsa).
+   * totals.byType varsa her toplama tipi kendi parametreleriyle hesaplanır ve toplanır.
+   */
+  function compute(totals, params, daysInData) {
+    var p = normalize(params), parts = [];
+    // R7.25 Bölge kırılımı: bölge (veya bölge × tip) gruplarının her biri kendi tipinin parametreleriyle
+    var groups = totals.byGroup && totals.split && totals.split !== 'type' ? totals.byGroup : null;
+    if (groups) Object.keys(groups).forEach(function (k) {
+      var t = groups[k]; if (!t.tours && !t.found) return;
+      var q = forType(p, t.type), sec = partSeconds(t, q);
+      parts.push(Object.assign({ id: k, zone: t.zone, type: t.type, label: t.zoneName + (t.type !== '_all' ? ' · ' + q.typeLabel : ''), profile: q.profiles[q.profile].label, speedMps: q.speedMps, totals: t, pickers: t.pickers || ((p.zones.filter(function (z) { return z.id === t.zone; })[0] || {}).pickers) || q.pickers }, sec));
+    });
+    var byType = groups ? {} : totals.byType && Object.keys(totals.byType).length ? totals.byType : { _all: totals };
+    Object.keys(byType).forEach(function (id) {
+      var t = byType[id]; if (!t.tours && !t.found) return;
+      var q = forType(p, id), sec = partSeconds(t, q);
+      parts.push(Object.assign({ id: id, label: q.typeLabel, profile: q.profiles[q.profile].label, speedMps: q.speedMps, totals: t, pickers: q.pickers }, sec));
+    });
+    var travelM = 0, travelSec = 0, handlingSec = 0;
+    parts.forEach(function (x) { travelM += x.travelM; travelSec += x.travelSec; handlingSec += x.handlingSec; });
+    var totalSec = travelSec + handlingSec;
+    var perOrderSec = totals.orders ? totalSec / totals.orders : 0;
+    var dailyOrders = p.ordersPerDay ? Number(p.ordersPerDay) : (daysInData ? totals.orders / daysInData : totals.orders);
+    var scale = totals.orders ? dailyOrders / totals.orders : 0;
+    var hoursPerDay = totalSec * scale / 3600;
+    parts.forEach(function (x) { x.hoursPerDay = x.totalSec * scale / 3600; x.share = totalSec ? x.totalSec / totalSec : 0; x.linesPerHour = x.totalSec ? x.totals.found / (x.totalSec / 3600) : 0; });
+    var res = {
+      travelM: travelM, travelSec: travelSec, handlingSec: handlingSec, totalSec: totalSec, perOrderSec: perOrderSec,
+      travelShare: totalSec ? travelSec / totalSec : 0, dailyOrders: dailyOrders, hoursPerDay: hoursPerDay,
+      costPerDay: hoursPerDay * p.hourlyCost, costPerYear: hoursPerDay * p.hourlyCost * p.workDays, params: p, parts: parts
+    };
+    res.resources = resources(res, totals, p, scale);
+    return res;
+  }
+
+  /** R10.8–R10.9: kapasite, gereken toplamacı, gözlenen performans karşılaştırması */
+  function resources(res, totals, p, scale) {
+    var util = p.utilization / 100, perShiftH = p.shiftHours * util;
+    var dailyLines = totals.found * scale;
+    var modelLph = res.totalSec ? totals.found / (res.totalSec / 3600) : 0;
+    var r = {
+      dailyLines: dailyLines, productiveHoursPerPerson: perShiftH,
+      neededPerShift: perShiftH ? res.hoursPerDay / (perShiftH * p.shiftsPerDay) : null,
+      modelLinesPerHour: modelLph, modelLinesPerShift: modelLph * perShiftH,
+      capacityH: p.pickers ? p.pickers * perShiftH * p.shiftsPerDay : null
+    };
+    r.load = r.capacityH ? res.hoursPerDay / r.capacityH : null;
+    if (p.obsLinesPerShift) {
+      r.obsLinesPerShift = Number(p.obsLinesPerShift);
+      r.obsGap = r.modelLinesPerShift ? r.obsLinesPerShift / r.modelLinesPerShift - 1 : null;
+      r.neededPerShiftObs = dailyLines / (r.obsLinesPerShift * p.shiftsPerDay);
+      r.obsWarning = r.obsGap !== null && Math.abs(r.obsGap) > LIMITS.obsGap;
+    }
+    // Tipe özel toplamacı tanımlıysa tip bazında yük
+    res.parts.forEach(function (x) { x.neededPerShift = perShiftH ? x.hoursPerDay / (perShiftH * p.shiftsPerDay) : null; x.load = x.pickers ? x.hoursPerDay / (x.pickers * perShiftH * p.shiftsPerDay) : null; });
+    return r;
+  }
+
+  /** Hareket maliyeti ve geri dönüş süresi (gün). savingPerDayH: günlük kişi-saat kazancı */
+  function moveEconomics(moves, savingPerDayH, params) {
+    var p = normalize(params), hours = moves * p.moveMin / 60, cost = hours * p.hourlyCost;
+    return { hours: hours, cost: cost, paybackDays: savingPerDayH > 0 ? hours / savingPerDayH : null };
+  }
+
+  function fmtDuration(sec) {
+    if (!isFinite(sec)) return '—';
+    if (sec < 90) return Math.round(sec) + ' sn';
+    if (sec < 5400) return (sec / 60).toFixed(1).replace('.', ',') + ' dk';
+    return (sec / 3600).toFixed(1).replace('.', ',') + ' sa';
+  }
+
+  WDL.timeModel = { LIMITS: LIMITS, capByType: capByType, DEFAULTS: DEFAULTS, TYPE_PRESETS: TYPE_PRESETS, forType: forType, normalize: normalize, check: check, compute: compute, moveEconomics: moveEconomics, fmtDuration: fmtDuration };
+})(globalThis.WDL = globalThis.WDL || {});

@@ -1,0 +1,43 @@
+name: Testler
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Çekirdek ve MCP testleri (bağımlılıksız)
+        run: node --test tests/unit.test.js tests/mcp.test.js
+      - name: Python + SQLite testleri
+        run: python3 -m unittest tests/test_python_sqlite.py
+      - name: Tek dosya sürümünü derle (dist/wdl.html + dist/3b)
+        run: node tools/build.js
+      - name: Tarayıcı testleri için Playwright
+        run: pip install playwright==1.*
+      - name: Tarayıcı testleri (kaynak sürüm, çevrimdışı)
+        run: python3 tests/ui_smoke.py --chrome "$(command -v google-chrome)"
+      - name: Tarayıcı testleri (tek dosya sürümü, çift tıklama koşulu)
+        run: python3 tests/ui_smoke.py --chrome "$(command -v google-chrome)" --file dist/wdl.html
+      - name: Dağıtım paketi (wdl.html + 3b klasörü)
+        uses: actions/upload-artifact@v4
+        with:
+          name: wdl-dagitim
+          path: |
+            dist/wdl.html
+            dist/3b
+          retention-days: 30

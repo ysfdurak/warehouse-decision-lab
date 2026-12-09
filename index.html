@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<!-- Çevrimdışı: dış kaynak yüklenmez, veri dışarı gönderilmez -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; font-src 'self'; object-src 'none'">
+<title>Warehouse Decision Lab — Fiziksel Depo Editörü</title>
+<link rel="stylesheet" href="src/styles/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">WDL <small>Warehouse Decision Lab</small></div>
+  <nav class="mainnav" id="mainNav"></nav>
+  <div class="planinfo">
+    <span class="pname" id="planName"></span>
+    <span class="badge" id="planKind"></span>
+    <span class="badge" id="planStatus"></span>
+    <span class="savestate" id="saveState"></span>
+  </div>
+</header>
+
+<main id="main">
+  <section class="view" id="view-overview"></section>
+
+  <section class="view" id="view-layout">
+    <div class="toolbar" id="toolbar"></div>
+    <div class="lockbar hidden" id="lockbar"></div>
+    <div class="workspace">
+      <div class="canvas-wrap" id="canvasWrap">
+        <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="hatch" width="0.6" height="0.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="0.6" height="0.6" fill="#fde2df"/><line x1="0" y1="0" x2="0" y2="0.6" stroke="#e5786d" stroke-width="0.15"/>
+            </pattern>
+          </defs>
+          <g id="layerGrid"></g>
+          <g id="layerObjects"></g>
+          <g id="layerOverlay"></g>
+        </svg>
+        <div class="hud" id="hud"></div>
+        <div class="heat-legend hidden" id="heatLegend"></div>
+        <div class="anim-ctl hidden" id="animCtl"></div>
+        <div class="zoomctl">
+          <button id="zoomIn" title="Yakınlaştır">+</button>
+          <button id="zoomOut" title="Uzaklaştır">−</button>
+          <button id="zoomFit" title="Tümünü göster">⤢</button>
+        </div>
+        <div class="welcome hidden" id="welcome"></div>
+      </div>
+      <aside class="side" id="side">
+        <div class="sheet-handle" id="sheetHandle"></div>
+        <div class="tabs" id="tabs">
+          <button data-tab="props" class="active">Özellikler</button>
+          <button data-tab="history">İşlem Adımları</button>
+          <button data-tab="issues">Doğrulama <span class="count hidden" id="issueCount"></span></button>
+        </div>
+        <div class="tabbody" id="tab-props"></div>
+        <div class="tabbody hidden" id="tab-history"></div>
+        <div class="tabbody hidden" id="tab-issues"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="view" id="view-data"></section>
+  <section class="view" id="view-module"></section>
+  <section class="view" id="view-3d"></section>
+</main>
+
+<dialog id="dlg"></dialog>
+<input type="file" id="fileInput" accept=".json,application/json" class="hidden">
+<div id="toastHost"></div>
+
+<!-- Çekirdek (DOM bağımsız, Node testleriyle aynı kod) -->
+<script src="src/core/util.js"></script>
+<script src="src/core/geometry.js"></script>
+<script src="src/core/addressFormat.js"></script>
+<script src="src/core/capacity.js"></script>
+<script src="src/core/model.js"></script>
+<script src="src/core/history.js"></script>
+<script src="src/core/templates.js"></script>
+<script src="src/core/validation.js"></script>
+<script src="src/core/ops.js"></script>
+<script src="src/core/addressing.js"></script>
+<script src="src/core/xlsx.js"></script>
+<script src="src/core/stock.js"></script>
+<script src="src/core/network.js"></script>
+<script src="src/core/orders.js"></script>
+<script src="src/core/slotting.js"></script>
+<script src="src/core/picking.js"></script>
+<script src="src/core/routing.js"></script>
+<script src="src/core/heat.js"></script>
+<script src="src/core/pickPath.js"></script>
+<script src="src/core/timeModel.js"></script>
+<script src="src/core/analysis.js"></script>
+<script src="src/core/opsAnalysis.js"></script>
+<script src="src/core/toolsKit.js"></script>
+<script src="src/core/finance.js"></script>
+<script src="src/core/flows.js"></script>
+<script src="src/core/scene3d.js"></script>
+<script src="src/core/serialization.js"></script>
+<script src="src/core/params.js"></script>
+<script src="src/core/sample.js"></script>
+<!-- Depolama -->
+<script src="src/storage/db.js"></script>
+<!-- Arayüz -->
+<script src="src/ui/store.js"></script>
+<script src="src/ui/renderer.js"></script>
+<script src="src/ui/interaction.js"></script>
+<script src="src/ui/panels.js"></script>
+<script src="src/ui/dialogs.js"></script>
+<script src="src/ui/views.js"></script>
+<script src="src/ui/stockViews.js"></script>
+<script src="src/ui/profileViews.js"></script>
+<script src="src/ui/importer.js"></script>
+<script src="src/ui/anim.js"></script>
+<script src="src/ui/rackView.js"></script>
+<script src="src/ui/simViews.js"></script>
+<script src="src/ui/labViews.js"></script>
+<script src="src/ui/flowViews.js"></script>
+<script src="src/ui/dashboard.js"></script>
+<script src="src/ui/report.js"></script>
+<script src="src/ui/workspace.js"></script>
+<script src="src/ui/dataLab.js"></script>
+<script src="src/ui/view3d.js"></script>
+<script src="src/ui/paramViews.js"></script>
+<script src="src/ui/app.js"></script>
+</body>
+</html>

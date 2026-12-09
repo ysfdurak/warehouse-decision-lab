@@ -1,0 +1,148 @@
+/*
+ * WDL — Mal kabul ve sevkiyat akışları (R19–R20)
+ *
+ * R19 MAL KABUL
+ *  R19.1 Gelen araçlar kapı sırasına geliş saatine göre girer (ilk gelen ilk); boş kapı yoksa bekler.
+ *  R19.2 Boşaltma süresi = palet × (boşaltma + kontrol) dk. Palet, boşaltılınca yerleştirmeye hazırdır.
+ *  R19.3 Yerleştirme kuralı: 'nearest' (mal kabul noktasına en yakın boş palet adresi), 'abc' (A sınıfı ürün
+ *        en iyi skorlu boş adrese, C en kötüye), 'consolidate' (aynı SKU'nun mevcut adresine en yakın boş adres;
+ *        SKU yoksa en yakın). Uygun adres: aktif, palet tipi (minirack hariç), boş (taşıyıcı yok).
+ *  R19.4 Forklift görevi = gidiş-dönüş koridor ağı mesafesi / hız + alma/bırakma + kat başı kaldırma süresi.
+ *        Görevler hazır olma sırasıyla ilk boşalan forklifte verilir.
+ *  R19.5 Boş adres kalmazsa palet "yer yok" sayılır — sessizce yerleştirilmez.
+ * R20 SEVKİYAT
+ *  R20.1 Siparişler sipariş no sırasıyla dalgalara (çıkış saatlerine) eşit dağıtılır (GEÇİCİ).
+ *  R20.2 Palet sayısı = sipariş hacmi / (palet hacmi × doluluk); hacim yoksa satır / (palet başına satır).
+ *  R20.3 Toplama, dalga sırasıyla vardiya başından itibaren kapasiteyle ilerler (sipariş başı süre, toplamacı).
+ *  R20.4 Dalga hazır = son siparişi toplandığında; yükleme = palet × yükleme dk / kapı sayısı;
+ *        gecikme = hazır + yükleme > çıkış saati. Sevkiyat alanında palet, toplandığı andan yüklenene kadar durur.
+ *  R20.5 Alan kapasitesi = sevkiyat alanı m² × kullanım payı / palet taban alanı (1,2 × 0,8 m) veya elle.
+ */
+(function (WDL) {
+  'use strict';
+  var N = WDL.network, M = WDL.model, ST = WDL.stock, SL = WDL.slotting, PK = WDL.picking;
+
+  function areaOf(plan, subtype) { return Object.values(plan.objects).filter(function (o) { return o.type === 'area' && o.subtype === subtype; }); }
+  function doorsNear(plan, area) {
+    if (!area) return 0;
+    var bb = WDL.geometry.aabb(area);
+    return Object.values(plan.objects).filter(function (o) { if (o.type !== 'door') return false; var c = WDL.geometry.center(o); return c.x >= bb.minX - 2 && c.x <= bb.maxX + 2 && c.y >= bb.minY - 2 && c.y <= bb.maxY + 2; }).length;
+  }
+
+  // ---------------- Mal kabul ----------------
+  /** Varsayılanlar (parametre: params.js) */
+  var DEFAULTS = {
+    inbound: { unloadMin: 2, checkMin: 1, forklifts: 2, speedMps: 2.2, handleSec: 40, liftSecPerLevel: 6 },
+    outbound: { waves: [12, 14, 16, 18], palletM3: 1.44, palletFill: 0.8, linesPerPallet: 40, loadMin: 3, usable: 0.6, palletFootM2: 0.96, shiftStart: 8, pickers: 4, perOrderSec: 90 }
+  };
+
+  function syntheticInbound(stockSet, opts) {
+    opts = Object.assign({ trucks: 12, palletsMin: 6, palletsMax: 26, from: 7, to: 17, seed: 5 }, opts || {});
+    var x = opts.seed; function rnd() { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }
+    var skus = Object.keys(stockSet.skus || {}); if (!skus.length) skus = Array.from(new Set(Object.values(stockSet.carriers).map(function (c) { return c.lines[0].sku; })));
+    var rows = [];
+    for (var t = 0; t < opts.trucks; t++) {
+      var hour = opts.from + (opts.to - opts.from) * (t + rnd() * 0.8) / opts.trucks, n = opts.palletsMin + Math.floor(rnd() * (opts.palletsMax - opts.palletsMin + 1));
+      var hh = Math.floor(hour), mm = Math.floor((hour - hh) * 60);
+      for (var k = 0; k < n; k++) rows.push({ truck: 'ARC-' + String(t + 1).padStart(3, '0'), time: String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'), sku: skus[Math.floor(Math.pow(rnd(), 2) * skus.length)], qty: 20 + Math.floor(rnd() * 100), pallets: 1 });
+    }
+    return rows;
+  }
+
+  function hourOf(v) {
+    var s = String(v || '').trim(), m = s.match(/(\d{1,2}):(\d{2})/);
+    if (m) return +m[1] + +m[2] / 60;
+    var n = Number(s.replace(',', '.')); return isFinite(n) ? n : NaN;
+  }
+
+  /** rows: [{truck, time, sku, qty, pallets}] · ctx: { plan, stockSet, orderSet?, graph?, startPoint } */
+  function inbound(ctx, rows, p) {
+    p = Object.assign({ docks: null, rule: 'nearest' }, DEFAULTS.inbound, p || {});
+    var plan = ctx.plan, set = ctx.stockSet, recv = areaOf(plan, 'receiving')[0];
+    var docks = p.docks || Math.max(1, doorsNear(plan, recv));
+    var start = ctx.startPoint || (recv ? { key: 'recv', x: WDL.geometry.center(recv).x, y: WDL.geometry.center(recv).y, label: recv.name } : null);
+    if (!start) throw new Error('Mal kabul alanı yok: planda "Mal kabul alanı" türünde alan tanımlayın veya başlangıç noktası seçin.');
+    var g = ctx.graph || N.build(plan, [start]), src = g.keyNode[start.key];
+    if (src === undefined) { g = N.build(plan, [start]); src = g.keyNode[start.key]; }
+    var dist = N.dijkstra(g, src).dist;
+    // Araçlar
+    var trucks = {}, badTime = 0;
+    rows.forEach(function (r) { var h = hourOf(r.time); if (!isFinite(h)) { badTime++; return; } var t = trucks[r.truck] = trucks[r.truck] || { id: r.truck, arrive: h, pallets: [] }; t.arrive = Math.min(t.arrive, h); for (var k = 0; k < Math.max(1, Math.round(Number(r.pallets) || 1)); k++) t.pallets.push({ sku: r.sku, qty: Number(r.qty) || 0 }); });
+    var list = Object.values(trucks).sort(function (a, b) { return a.arrive - b.arrive; });
+    var dockFree = []; for (var d = 0; d < docks; d++) dockFree.push(0);
+    var tasks = [], waits = [];
+    list.forEach(function (t) {
+      var k = 0; for (var j = 1; j < docks; j++) if (dockFree[j] < dockFree[k]) k = j;
+      var st = Math.max(t.arrive, dockFree[k]), per = (p.unloadMin + p.checkMin) / 60;
+      t.dock = k + 1; t.start = st; t.wait = st - t.arrive; t.end = st + t.pallets.length * per; dockFree[k] = t.end; waits.push(t.wait);
+      t.pallets.forEach(function (pl, i) { tasks.push({ truck: t.id, sku: pl.sku, qty: pl.qty, ready: st + (i + 1) * per }); });
+    });
+    // Boş uygun adresler
+    var occ = ST.occupancy(plan, set), cand = [];
+    Object.values(plan.addresses).forEach(function (a) {
+      if (a.status === 'inactive' || !a.rackId || M.addrRackType(plan, a) !== 'pallet') return;
+      var o = occ.byAddress[a.id]; if (o && o.carriers.length) return;
+      var n = g.addrNode[a.id]; if (n === undefined || !isFinite(dist[n])) return;
+      cand.push({ id: a.id, d: dist[n], lv: a.levelIndex || 0, node: n });
+    });
+    var used = {};
+    var A = ctx.orderSet ? SL.abc(ctx.orderSet, {}) : null;
+    var byD = cand.slice().sort(function (a, b) { return (a.d + 2 * a.lv) - (b.d + 2 * b.lv); });
+    var skuLoc = {}; Object.values(set.carriers).forEach(function (c) { var a = ST.resolve(plan, c); if (a && g.addrNode[a.id] !== undefined) (skuLoc[c.lines[0] && c.lines[0].sku] = skuLoc[c.lines[0] && c.lines[0].sku] || []).push(g.addrNode[a.id]); });
+    function pick(t) {
+      var list2 = byD;
+      if (p.rule === 'abc' && A) { var cls = A.bySku[t.sku] ? A.bySku[t.sku].cls : 'C'; if (cls === 'C') list2 = byD.slice().reverse(); else if (cls === 'B') { var mid = Math.floor(byD.length / 3); list2 = byD.slice(mid).concat(byD.slice(0, mid)); } }
+      if (p.rule === 'consolidate' && skuLoc[t.sku]) {
+        var ref = skuLoc[t.sku][0], dd = N.dijkstra(g, ref).dist, best = null;
+        cand.forEach(function (c) { if (!used[c.id] && isFinite(dd[c.node]) && (!best || dd[c.node] < dd[best.node])) best = c; });
+        if (best) return best;
+      }
+      for (var i = 0; i < list2.length; i++) if (!used[list2[i].id]) return list2[i];
+      return null;
+    }
+    var fl = []; for (var f = 0; f < p.forklifts; f++) fl.push(0);
+    var noSpace = 0, distSum = 0, busy = 0, done = 0, end = 0;
+    tasks.sort(function (a, b) { return a.ready - b.ready; }).forEach(function (t) {
+      var c = pick(t); if (!c) { noSpace++; return; }
+      used[c.id] = 1;
+      var dur = (2 * c.d / p.speedMps + p.handleSec + c.lv * p.liftSecPerLevel) / 3600;
+      var k = 0; for (var j = 1; j < fl.length; j++) if (fl[j] < fl[k]) k = j;
+      var st = Math.max(t.ready, fl[k]); fl[k] = st + dur; end = Math.max(end, fl[k]);
+      distSum += 2 * c.d; busy += dur; done++;
+    });
+    var hours = []; for (var h = 0; h < 24; h++) { var occD = 0; list.forEach(function (t) { occD += Math.max(0, Math.min(h + 1, t.end) - Math.max(h, t.start)); }); hours.push({ hour: h, dockUse: occD / docks, arrivals: list.filter(function (t) { return Math.floor(t.arrive) === h; }).length }); }
+    return { trucks: list.length, pallets: tasks.length, docks: docks, avgWaitH: waits.length ? waits.reduce(function (a, b) { return a + b; }, 0) / waits.length : 0, maxWaitH: waits.length ? Math.max.apply(null, waits) : 0,
+      putaway: done, noSpace: noSpace, emptyBefore: cand.length, avgDistM: done ? distSum / done : 0, forkliftHours: busy, finishHour: end, lastUnload: Math.max.apply(null, dockFree), hours: hours, truckList: list, badTime: badTime, params: p };
+  }
+
+  // ---------------- Sevkiyat ----------------
+  function outbound(ctx, p) {
+    p = Object.assign({ docks: null, stagingPallets: null }, DEFAULTS.outbound, p || {});
+    var plan = ctx.plan, set = ctx.stockSet, ship = areaOf(plan, 'shipping')[0];
+    var docks = p.docks || Math.max(1, doorsNear(plan, ship));
+    var cap = p.stagingPallets || (ship ? Math.floor(ship.length * ship.width * p.usable / p.palletFootM2) : null);
+    var by = WDL.orders.byOrder(ctx.orderSet), ids = Object.keys(by).sort(), W = p.waves.slice().sort(function (a, b) { return a - b; });
+    if (!W.length) throw new Error('En az bir çıkış saati (dalga) girin.');
+    var per = Math.ceil(ids.length / W.length), waves = W.map(function (h) { return { departure: h, orders: [], pallets: 0, lines: 0, volM3: 0, unknownVol: 0 }; });
+    ids.forEach(function (oid, i) {
+      var w = waves[Math.min(W.length - 1, Math.floor(i / per))], vol = 0, unk = 0;
+      by[oid].forEach(function (l) { var m = PK.skuMetrics((set.skus || {})[l.sku]); if (m.volumeL === null) unk++; else vol += m.volumeL * (Number(l.qty) || 0) / 1000; });
+      var pal = unk ? Math.max(1, Math.ceil(by[oid].length / p.linesPerPallet)) : Math.max(1, Math.ceil(vol / (p.palletM3 * p.palletFill)));
+      w.orders.push({ id: oid, pallets: pal }); w.pallets += pal; w.lines += by[oid].length; w.volM3 += vol; w.unknownVol += unk;
+    });
+    // Toplama: dalga sırasıyla, kapasiteyle (saat başına sipariş = toplamacı × 3600 / sipariş başı sn)
+    var rate = p.pickers * 3600 / p.perOrderSec, t = p.shiftStart, stagingEvents = [], late = 0;
+    waves.forEach(function (w) {
+      w.orders.forEach(function (o) { t += 1 / rate; o.done = t; stagingEvents.push([t, o.pallets]); });
+      w.ready = t; w.loadH = w.pallets * p.loadMin / 60 / docks;
+      w.loadStart = Math.max(w.ready, w.departure - w.loadH); w.loadEnd = w.loadStart + w.loadH;
+      w.late = w.loadEnd > w.departure + 1e-9; w.lateH = Math.max(0, w.loadEnd - w.departure); if (w.late) late++;
+      stagingEvents.push([w.loadEnd, -w.pallets]);
+    });
+    stagingEvents.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    var cur = 0, peak = 0, peakAt = null; stagingEvents.forEach(function (e) { cur += e[1]; if (cur > peak) { peak = cur; peakAt = e[0]; } });
+    return { waves: waves, docks: docks, stagingCapacity: cap, stagingPeak: peak, stagingPeakAt: peakAt, overStaging: cap !== null && peak > cap, lateWaves: late, pallets: waves.reduce(function (s, w) { return s + w.pallets; }, 0), unknownVolLines: waves.reduce(function (s, w) { return s + w.unknownVol; }, 0), params: p };
+  }
+
+  WDL.flows = { DEFAULTS: DEFAULTS, inbound: inbound, outbound: outbound, syntheticInbound: syntheticInbound, hourOf: hourOf, areaOf: areaOf, doorsNear: doorsNear };
+})(globalThis.WDL = globalThis.WDL || {});

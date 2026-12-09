@@ -1,0 +1,265 @@
+/*
+ * WDL — Parametre seti (kural değerlerinin tek kaynağı)
+ *
+ * İLKE: Kural = davranış (kodda), değer = parametre (kullanıcıda). Hız, süre, eşik, oran gibi hiçbir sayı bir depoya özgü
+ * kabul edilmez. Koddaki sayılar yalnız "fabrika varsayılanı"dır (örnek değer); her kullanıcı kendi değerini girer,
+ * dosya olarak dışa aktarır ya da başka bir kurulumdan içe aktarır.
+ *
+ * İKİ DÜZEY
+ *  1. Parametre seti (bu modül): kurulum düzeyi. Yeni planlar ve ekranlardaki formlar bu değerlerle başlar; plan düzeyinde
+ *     ayrı ekranı olmayan değerler (tolerans, sınır, eşik) doğrudan buradan okunur.
+ *  2. Plan ayarı: Toplama/Adresleme Simülasyonu ekranında bir plan için değiştirilen süre ve kural değerleri o plana özeldir
+ *     (ayar: sim:<plan soyu>). "Bu plana uygula" plan ayarını parametre setine geri döndürür.
+ *
+ * NASIL ÇALIŞIR
+ *  Her parametre, bir ya da birkaç hedefe bağlanır (bind): çekirdek modülün varsayılan nesnesi (ör. timeModel.DEFAULTS.perStopSec)
+ *  ve/veya bir ekranın başlangıç durumu (ör. flowViews.state.inb.unloadMin). apply() değerleri bu hedeflere yazar.
+ *  Bağ biçimi: 'yol' | ['yol', çarpan] | ['yol', 'list'] (virgüllü metin → sayı dizisi).
+ *  Bu dosya DOM'a bağımlı değildir; Node testlerinde ve MCP sunucusunda aynı kod çalışır.
+ *
+ * Yeni parametre eklemek: aşağıdaki listeye bir satır ekleyin; koddaki sabiti bir varsayılan nesnesine taşıyıp bağlayın;
+ * docs/06'daki kural satırına ⚙ işaretini koyun. Test (unit.test.js "parametreler") bağların çözüldüğünü denetler.
+ */
+(function (WDL) {
+  'use strict';
+
+  var FORMAT = 'wdl-parametre-seti', SCHEMA = 1;
+
+  var GROUPS = [
+    ['time', 'Süre ve kaynak', 'Toplama süre modeli, vardiya ve maliyet. Plan düzeyinde Toplama Simülasyonu ekranından da değişir.'],
+    ['pick', 'Toplama', 'Parti, araç kapasitesi ve rota hesap sınırları.'],
+    ['slot', 'ABC ve adresleme (slotting)', 'Sınıf eşikleri, adres skoru, artımlı öneri ve takas iyileştirmesi.'],
+    ['ops', 'İkmal, koridor sıkışması, vardiya akışı', ''],
+    ['calib', 'Kalibrasyon ve model güveni', 'Toplama kaydından süre parametresi çıkarma.'],
+    ['fin', 'Yatırım ve büyüme', ''],
+    ['inb', 'Mal kabul', ''],
+    ['out', 'Sevkiyat', ''],
+    ['lift', 'Kat geçişi süreleri', 'Yeni eklenen kat geçişi nesnesinin başlangıç süreleri; nesnenin kendi özelliklerinden de değişir.'],
+    ['valid', 'Doğrulama toleransları', 'Neyin çakışma, neyin bağlı koridor sayılacağı.'],
+    ['tpl', 'Şablon ve kapasite başlangıç değerleri', 'Raf–koridor şablonu formunun ve yeni planın başlangıç değerleri.'],
+    ['view', '3B görünüm', '']
+  ];
+
+  // [anahtar, kural, ad, birim, varsayılan, en az, en çok, bağlar, seçenekler]
+  var T = 'timeModel.DEFAULTS.', TP = 'timeModel.DEFAULTS.profiles.', SL = 'slotting.', OA = 'opsAnalysis.DEFAULTS.', FL = 'flows.DEFAULTS.',
+    FI = 'flowViews.state.inb.', FO = 'flowViews.state.out.', LV = 'labViews.state.', SV = 'simViews.state.', LK = 'model.LIFT_KINDS.', TD = 'templates.DEFAULTS.';
+  var RAW = [
+    // --- Süre ve kaynak (R10)
+    ['time.speedWalk', 'R10.1', 'Yaya toplayıcı hızı', 'm/sn', 1.0, 0.1, 5, [TP + 'yaya.speedMps']],
+    ['time.speedPalletTruck', 'R10.1', 'Akülü transpalet hızı', 'm/sn', 1.8, 0.1, 8, [TP + 'transpalet.speedMps']],
+    ['time.speedForklift', 'R10.1', 'Forklift / reach truck hızı', 'm/sn', 2.2, 0.1, 8, [TP + 'forklift.speedMps']],
+    ['time.perTourSec', 'R10.2', 'Tur başı hazırlık', 'sn', 60, 0, 3600, [T + 'perTourSec']],
+    ['time.perStopSec', 'R10.2', 'Durak başı konumlanma', 'sn', 8, 0, 600, [T + 'perStopSec']],
+    ['time.perLineSec', 'R10.2', 'Satır başı alma', 'sn', 10, 0, 600, [T + 'perLineSec']],
+    ['time.perUnitSec', 'R10.2', 'Adet başı', 'sn', 2, 0, 600, [T + 'perUnitSec']],
+    ['time.perLevelSec', 'R10.3', 'Raf katı başı ek süre (zemin 0)', 'sn', 6, 0, 600, [T + 'perLevelSec']],
+    ['time.lateral', 'R10.4', 'Durakta yanal yürüme (koridor genişliği kadar) sayılsın', '', true, null, null, [T + 'lateral']],
+    ['time.distanceFactor', 'R10.5', 'Mesafe katsayısı (kalibrasyonla ayarlanır)', '×', 1.0, 0.1, 5, [T + 'distanceFactor']],
+    ['time.workDays', 'R10.6', 'Yıllık iş günü', 'gün', 300, 1, 366, [T + 'workDays']],
+    ['time.hourlyCost', 'R10.6', 'Saatlik işçilik maliyeti', 'TL/sa', 250, 0, 1e6, [T + 'hourlyCost']],
+    ['time.moveMin', 'R10.7', 'Palet/taşıyıcı hareketi süresi', 'dk', 4, 0, 240, [T + 'moveMin']],
+    ['time.shiftHours', 'R10.8', 'Vardiya süresi', 'sa', 8, 0.5, 24, [T + 'shiftHours', OA + 'shift.shiftHours']],
+    ['time.shiftsPerDay', 'R10.8', 'Günlük vardiya sayısı', 'adet', 1, 1, 4, [T + 'shiftsPerDay', OA + 'shift.shiftsPerDay']],
+    ['time.utilization', 'R10.8', 'Verimlilik (fiilen toplamaya ayrılan süre payı)', '%', 85, 1, 100, [T + 'utilization', OA + 'shift.utilization']],
+    ['time.obsGap', 'R10.9', 'Model ile gözlenen performans farkı uyarı eşiği', '%', 15, 1, 100, [['timeModel.LIMITS.obsGap', 0.01]]],
+    ['time.perCaseSec', 'R10.10', 'Tam koli alma süresi', 'sn', 6, 0, 600, [T + 'perCaseSec']],
+    // --- Toplama (R7)
+    ['pick.batchSize', 'R7.9', 'Parti büyüklüğü (bir turda sipariş)', 'sipariş', 1, 1, 500, ['picking.DEFAULTS.batchSize', SV + 'batchSize']],
+    ['pick.capWeightKg', 'R7.23', 'Araç ağırlık kapasitesi (boş = sınırsız)', 'kg', null, 0, 1e5, [T + 'capWeightKg']],
+    ['pick.capVolumeL', 'R7.23', 'Araç hacim kapasitesi (boş = sınırsız)', 'L', null, 0, 1e6, [T + 'capVolumeL']],
+    ['pick.twoOptIters', 'R7.19', '2-opt iyileştirme tur sınırı', 'tur', 50, 1, 1000, ['routing.DEFAULTS.twoOptIters']],
+    ['pick.similarWindow', 'R7.22', 'Benzer sipariş partilemede bakılan sipariş sayısı', 'sipariş', 400, 10, 20000, ['picking.DEFAULTS.similarWindow']],
+    ['pick.keepRoutes', 'R22.13', 'Saklanan (listelenen ve oynatılan) tur sayısı', 'tur', 40, 1, 2000, ['picking.DEFAULTS.keepRoutes']],
+    ['pick.maxOrders', 'R7.9', 'Bir simülasyonda işlenen en çok sipariş', 'sipariş', 5000, 10, 200000, ['picking.DEFAULTS.maxOrders']],
+    // --- ABC ve slotting (R5, R6)
+    ['slot.aShare', 'R5.2', 'A sınıfı eşiği (kümülatif satır payı)', '%', 80, 1, 99, [[SL + 'DEFAULTS.aShare', 0.01]]],
+    ['slot.bShare', 'R5.2', 'B sınıfı eşiği (A+B kümülatif satır payı)', '%', 95, 2, 100, [[SL + 'DEFAULTS.bShare', 0.01]]],
+    ['slot.levelPenalty', 'R6.1', 'Adres skorunda kat cezası', 'm/kat', 2, 0, 100, [SL + 'DEFAULTS.levelPenalty']],
+    ['slot.typeMatch', 'R6.3', 'Taşıyıcı tipi raf tipine uymalı (palet → palet rafı, kutu → minirack)', '', true, null, null, [SL + 'DEFAULTS.typeMatch']],
+    ['slot.maxMoves', 'R6.10', 'Artımlı slotting: önerilen en çok hareket', 'hareket', 50, 1, 5000, [SL + 'INC_DEFAULTS.maxMoves', SV + 'maxMoves']],
+    ['slot.minGain', 'R6.12', 'Asgari kazanç (altındaki hareket önerilmez)', 'm', 5, 0, 1000, [SL + 'INC_DEFAULTS.minGain', SV + 'minGain']],
+    ['slot.lambda', 'R6.14', 'Takas amacında birliktelik ağırlığı (λ)', '', 0.5, 0, 100, [SL + 'IMPROVE_DEFAULTS.lambda', SV + 'lambda']],
+    ['slot.iters', 'R6.15', 'Takas deneme sayısı', 'deneme', 20000, 100, 2000000, [SL + 'IMPROVE_DEFAULTS.iters', SV + 'iters']],
+    ['slot.maxSkusPerOrder', 'R6.16', 'Birliktelikte sipariş başına bakılan en çok SKU', 'SKU', 30, 2, 500, [SL + 'IMPROVE_DEFAULTS.maxSkusPerOrder']],
+    ['slot.maxPairs', 'R6.16', 'Birliktelikte tutulan en çok SKU çifti', 'çift', 60000, 100, 5000000, [SL + 'IMPROVE_DEFAULTS.maxPairs']],
+    // --- İkmal, sıkışma, vardiya (R13–R15)
+    ['ops.pickLevels', 'R13.1', 'Toplama gözü sayılan raf katı sayısı (zeminden)', 'kat', 1, 1, 20, [OA + 'replenishment.pickLevels', LV + 'rep.pickLevels']],
+    ['ops.taskMin', 'R13.3', 'İkmal görevi süresi', 'dk', 4, 0, 240, [OA + 'replenishment.taskMin']],
+    ['ops.riskDays', 'R13.4', 'Yedeksiz SKU için karşılama uyarı eşiği', 'gün', 2, 0, 365, [OA + 'replenishment.riskDays']],
+    ['ops.narrowWidth', 'R14.3', 'Dar koridor sayılan genişlik (altı)', 'm', 2.5, 0, 20, [OA + 'congestion.narrowWidth', LV + 'cong.narrow']],
+    ['ops.blockFactor', 'R14.3', 'Dar koridorda çakışma süresinin beklemeye dönen payı', '%', 50, 0, 100, [[OA + 'congestion.blockFactor', 0.01], [LV + 'cong.factor', 0.01]]],
+    ['ops.shiftStart', 'R15.2', 'Vardiya başlangıç saati', 'saat', 8, 0, 23, [OA + 'shift.shiftStart', LV + 'shift.start', FL + 'outbound.shiftStart', FO + 'shiftStart']],
+    ['ops.cutoffHour', 'R15.3', 'Kesim saati (birikim bu saatte raporlanır)', 'saat', 16, 0, 24, [OA + 'shift.cutoffHour', LV + 'shift.cutoff']],
+    ['ops.stepMin', 'R15.2', 'Vardiya akışı hesap adımı', 'dk', 15, 1, 60, [OA + 'shift.stepMin']],
+    // --- Kalibrasyon (R16)
+    ['calib.gapMin', 'R16.1', 'Tur ayırma boşluğu (aynı kullanıcıda bu kadar ara = yeni tur)', 'dk', 10, 1, 240, ['toolsKit.CALIB.gapMin', LV + 'calib.gap']],
+    ['calib.maxTourMin', 'R16.3', 'Bundan uzun tur kalibrasyona alınmaz', 'dk', 240, 5, 1440, ['toolsKit.CALIB.maxTourMin']],
+    ['calib.minTours', 'R16.3', 'Kalibrasyon için en az tur', 'tur', 5, 3, 1000, ['toolsKit.CALIB.minTours']],
+    ['calib.holdoutMin', 'R16.4', 'Sınama için tur ayırmaya başlanan tur sayısı', 'tur', 10, 4, 10000, ['toolsKit.CALIB.holdoutMin']],
+    ['calib.holdoutEvery', 'R16.4', 'Her kaçıncı tur sınamaya ayrılır', '. tur', 3, 2, 20, ['toolsKit.CALIB.holdoutEvery']],
+    ['calib.good', 'R16.5', 'Model güveni "güvenilir" hata eşiği', '%', 15, 1, 100, [['toolsKit.CALIB.good', 0.01]]],
+    ['calib.fair', 'R16.5', 'Model güveni "orta" hata eşiği', '%', 30, 1, 100, [['toolsKit.CALIB.fair', 0.01]]],
+    // --- Yatırım ve büyüme (R17–R18)
+    ['fin.rate', 'R17.2', 'İskonto oranı', '%', 30, 0, 500, [['finance.DEFAULTS.invest.rate', 0.01], LV + 'fin.rate']],
+    ['fin.horizon', 'R17.2', 'Değerleme ufku', 'yıl', 5, 1, 20, ['finance.DEFAULTS.invest.horizon', LV + 'fin.horizon', 'finance.DEFAULTS.growth.years']],
+    ['fin.growth', 'R18.1', 'Yıllık sipariş büyümesi', '%', 10, -50, 500, [['finance.DEFAULTS.growth.growth', 0.01], LV + 'fin.growth']],
+    ['fin.stockGrowth', 'R18.1', 'Yıllık stok büyümesi', '%', 10, -50, 500, [LV + 'fin.stockGrowth']],
+    ['fin.peakFactor', 'R18.1', 'Tepe günü katsayısı', '×', 1.3, 1, 10, ['finance.DEFAULTS.growth.peakFactor', LV + 'fin.peak']],
+    // --- Mal kabul (R19)
+    ['inb.unloadMin', 'R19.2', 'Palet başı boşaltma', 'dk', 2, 0, 120, [FL + 'inbound.unloadMin', FI + 'unloadMin']],
+    ['inb.checkMin', 'R19.2', 'Palet başı kontrol', 'dk', 1, 0, 120, [FL + 'inbound.checkMin', FI + 'checkMin']],
+    ['inb.forklifts', 'R19.4', 'Yerleştirme forklifti sayısı', 'adet', 2, 1, 100, [FL + 'inbound.forklifts', FI + 'forklifts']],
+    ['inb.speedMps', 'R19.4', 'Yerleştirme forklifti hızı', 'm/sn', 2.2, 0.1, 8, [FL + 'inbound.speedMps', FI + 'speedMps']],
+    ['inb.handleSec', 'R19.4', 'Alma + bırakma süresi', 'sn', 40, 0, 1800, [FL + 'inbound.handleSec', FI + 'handleSec']],
+    ['inb.liftSecPerLevel', 'R19.4', 'Kat başı kaldırma süresi', 'sn', 6, 0, 600, [FL + 'inbound.liftSecPerLevel', FI + 'liftSecPerLevel']],
+    // --- Sevkiyat (R20)
+    ['out.waves', 'R20.1', 'Dalga çıkış saatleri (virgülle)', 'saat', '12, 14, 16, 18', null, null, [[FL + 'outbound.waves', 'list'], FO + 'waves']],
+    ['out.palletM3', 'R20.2', 'Sevk paleti hacmi', 'm³', 1.44, 0.1, 10, [FL + 'outbound.palletM3']],
+    ['out.palletFill', 'R20.2', 'Sevk paleti doluluk payı', '%', 80, 1, 100, [[FL + 'outbound.palletFill', 0.01], [FO + 'palletFill', 0.01]]],
+    ['out.linesPerPallet', 'R20.2', 'Hacim bilinmiyorsa palet başına satır', 'satır', 40, 1, 10000, [FL + 'outbound.linesPerPallet', FO + 'linesPerPallet']],
+    ['out.loadMin', 'R20.4', 'Palet başı yükleme', 'dk', 3, 0, 120, [FL + 'outbound.loadMin', FO + 'loadMin']],
+    ['out.usable', 'R20.5', 'Sevkiyat alanının palet konabilen payı', '%', 60, 1, 100, [[FL + 'outbound.usable', 0.01]]],
+    ['out.palletFootM2', 'R20.5', 'Palet taban alanı', 'm²', 0.96, 0.1, 10, [FL + 'outbound.palletFootM2']],
+    ['out.pickers', 'R20.3', 'Toplamacı sayısı (ekranda ve plan ayarında boşsa)', 'kişi', 4, 1, 1000, [FL + 'outbound.pickers']],
+    ['out.perOrderSec', 'R20.3', 'Sipariş başı süre (simülasyon sonucu yoksa)', 'sn', 90, 1, 36000, [FL + 'outbound.perOrderSec']],
+    // --- Kat geçişi (R21.4)
+    ['lift.elevatorWait', 'R21.4', 'Yük asansörü bekleme', 'sn', 60, 0, 3600, [LK + 'elevator.waitSec']],
+    ['lift.elevatorTravel', 'R21.4', 'Yük asansörü kat başı süre', 'sn', 20, 0, 3600, [LK + 'elevator.travelSecPerFloor']],
+    ['lift.rampTravel', 'R21.4', 'Rampa kat başı süre', 'sn', 45, 0, 3600, [LK + 'ramp.travelSecPerFloor']],
+    ['lift.stairsTravel', 'R21.4', 'Merdiven kat başı süre', 'sn', 25, 0, 3600, [LK + 'stairs.travelSecPerFloor']],
+    ['lift.conveyorTravel', 'R21.4', 'Konveyör / spiral kat başı süre', 'sn', 30, 0, 3600, [LK + 'conveyor.travelSecPerFloor']],
+    ['lift.vliftWait', 'R21.4', 'Dikey kaldırıcı (VRC) bekleme', 'sn', 40, 0, 3600, [LK + 'vlift.waitSec']],
+    ['lift.vliftTravel', 'R21.4', 'Dikey kaldırıcı (VRC) kat başı süre', 'sn', 15, 0, 3600, [LK + 'vlift.travelSecPerFloor']],
+    // --- Doğrulama (R1)
+    ['valid.overlap', 'R1.2', 'Çakışma toleransı (altı temas sayılır)', 'm', 0.01, 0, 1, ['validation.TOL.overlap']],
+    ['valid.connect', 'R1.3', 'Koridor bağlantı toleransı (bu kadar boşluk bağlı sayılır)', 'm', 0.05, 0, 2, ['validation.TOL.connect', 'network.TOL.touch']],
+    ['valid.faceProbe', 'R1.4', 'Raf yüzü–koridor yoklama mesafesi', 'm', 0.25, 0.01, 3, ['validation.TOL.faceProbe']],
+    // --- Şablon ve kapasite (R1.9, R3.2)
+    ['tpl.rackLength', 'R1.9', 'Raf sırası uzunluğu', 'm', 27, 0.5, 500, [TD + 'rackLength']],
+    ['tpl.rackDepth', 'R1.9', 'Raf derinliği', 'm', 1.1, 0.2, 10, [TD + 'rackDepth']],
+    ['tpl.rackHeight', 'R1.9', 'Raf yüksekliği', 'm', 6, 0.5, 60, [TD + 'rackHeight']],
+    ['tpl.bayCount', 'R1.9', 'Göz sayısı', 'göz', 10, 1, 500, [TD + 'bayCount']],
+    ['tpl.levels', 'R1.9', 'Raf katı sayısı', 'kat', 4, 1, 40, [TD + 'levels']],
+    ['tpl.levelHeight', 'R1.9', 'Raf katı yüksekliği', 'm', 1.5, 0.1, 10, [TD + 'levelHeight']],
+    ['tpl.positionsPerBay', 'R1.9', 'Gözde palet pozisyonu', 'pozisyon', 3, 1, 20, [TD + 'positionsPerBay']],
+    ['tpl.aisleWidth', 'R1.9', 'Koridor genişliği', 'm', 3.2, 0.5, 30, [TD + 'aisleWidth']],
+    ['tpl.crossAisleWidth', 'R1.9', 'Ara koridor genişliği', 'm', 4, 0.5, 30, [TD + 'crossAisleWidth']],
+    ['tpl.flueGap', 'R1.9', 'Sırt sırta raflar arası boşluk', 'm', 0.2, 0, 5, [TD + 'flueGap']],
+    ['tpl.carriers', 'R3.2', 'Yeni planda adres kapasitesi (taşıyıcı)', 'taşıyıcı', 1, 1, 100, ['capacity.BASE.carriers']],
+    // --- 3B görünüm (R22)
+    ['view.cartonLengthCm', 'R22.5', 'Varsayılan koli boyu (ürün ölçüsü ya da koli içi adet yokken)', 'cm', 60, 1, 300, ['scene3d.CFG.cartonLengthCm']],
+    ['view.cartonWidthCm', 'R22.5', 'Varsayılan koli eni', 'cm', 40, 1, 300, ['scene3d.CFG.cartonWidthCm']],
+    ['view.cartonHeightCm', 'R22.5', 'Varsayılan koli yüksekliği', 'cm', 40, 1, 300, ['scene3d.CFG.cartonHeightCm']],
+    ['view.maxCartons', 'R22.8', 'Palette tek tek çizilen en çok koli (fazlası tek blok)', 'koli', 16, 1, 200, ['scene3d.CFG.maxCartons']],
+    ['view.labelLimit', 'R22.9', 'Bu sayıdan çok adres varsa etiket çizilmez', 'adres', 12000, 0, 200000, ['scene3d.CFG.labelLimit']]
+  ];
+
+  var DEFS = RAW.map(function (r) {
+    var d = { key: r[0], group: r[0].split('.')[0], rule: r[1], label: r[2], unit: r[3], def: r[4], min: r[5], max: r[6], binds: r[7] };
+    d.type = typeof r[4] === 'boolean' ? 'bool' : typeof r[4] === 'string' ? 'text' : 'number';
+    d.nullable = r[4] === null;
+    return d;
+  });
+  var BY = {}; DEFS.forEach(function (d) { BY[d.key] = d; });
+
+  var values = {};   // yalnız varsayılandan farklı olanlar
+
+  function resolve(path) {
+    var parts = path.split('.'), o = WDL;
+    for (var i = 0; i < parts.length - 1; i++) { o = o && o[parts[i]]; if (o === undefined || o === null) return null; }
+    return { obj: o, key: parts[parts.length - 1] };
+  }
+  function parseList(s) { return String(s).split(/[,;\s]+/).map(Number).filter(function (x) { return isFinite(x) && String(x) !== ''; }); }
+
+  /** Değer denetimi. Dönüş: { ok, value, error } — value normalleştirilmiş değer */
+  function check(key, v) {
+    var d = BY[key]; if (!d) return { ok: false, error: 'Bilinmeyen parametre: ' + key };
+    if (d.type === 'bool') { if (typeof v !== 'boolean') return { ok: false, error: d.label + ': evet/hayır olmalı' }; return { ok: true, value: v }; }
+    if (d.type === 'text') {
+      var l = parseList(v); if (!l.length || l.some(function (x) { return x < 0 || x > 24; })) return { ok: false, error: d.label + ': 0–24 arası saatler, virgülle (ör. 12, 14, 16)' };
+      return { ok: true, value: l.join(', ') };
+    }
+    if (v === null || v === undefined || v === '') { if (d.nullable) return { ok: true, value: null }; return { ok: false, error: d.label + ': boş bırakılamaz' }; }
+    var n = Number(v); if (!isFinite(n)) return { ok: false, error: d.label + ': sayı olmalı' };
+    if (d.min !== null && n < d.min) return { ok: false, error: d.label + ': en az ' + d.min + ' ' + d.unit };
+    if (d.max !== null && n > d.max) return { ok: false, error: d.label + ': en çok ' + d.max + ' ' + d.unit };
+    return { ok: true, value: n };
+  }
+
+  function get(key) { var d = BY[key]; if (!d) return undefined; return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : d.def; }
+  function isDefault(key) { return !Object.prototype.hasOwnProperty.call(values, key); }
+
+  /** Tüm değerleri hedeflerine yazar. Yüklü olmayan modül/ekran hedefi atlanır (Node'da ekran hedefleri yoktur). */
+  function apply() {
+    var written = 0;
+    DEFS.forEach(function (d) {
+      var v = get(d.key);
+      d.binds.forEach(function (b) {
+        var path = typeof b === 'string' ? b : b[0], mod = typeof b === 'string' ? null : b[1], t = resolve(path); if (!t) return;
+        t.obj[t.key] = mod === 'list' ? parseList(v) : typeof mod === 'number' && v !== null ? Math.round(v * mod * 1e9) / 1e9 : v; written++;
+      });
+    });
+    return written;
+  }
+
+  function set(key, v) {
+    var c = check(key, v); if (!c.ok) throw new Error(c.error);
+    var d = BY[key];
+    if (c.value === d.def) delete values[key]; else values[key] = c.value;
+    if (key === 'slot.aShare' || key === 'slot.bShare') { if (get('slot.aShare') >= get('slot.bShare')) { delete values[key]; throw new Error('A eşiği B eşiğinden küçük olmalı.'); } }
+    if (key === 'calib.good' || key === 'calib.fair') { if (get('calib.good') >= get('calib.fair')) { delete values[key]; throw new Error('"Güvenilir" eşiği "orta" eşiğinden küçük olmalı.'); } }
+    apply(); return c.value;
+  }
+  function reset(key) { if (key) delete values[key]; else values = {}; apply(); }
+
+  /**
+   * Değer kümesini yükler (kayıtlı ayar ya da içe aktarılan dosya). Geçersiz ve bilinmeyen anahtarlar atlanır, raporlanır.
+   * Dönüş: { applied, skipped: [{ key, error }] }
+   */
+  function load(obj, replace) {
+    var skipped = [], n = 0, next = replace === false ? Object.assign({}, values) : {};
+    Object.keys(obj || {}).forEach(function (k) {
+      var c = check(k, obj[k]); if (!c.ok) { skipped.push({ key: k, error: c.error }); return; }
+      if (c.value === BY[k].def) delete next[k]; else next[k] = c.value; n++;
+    });
+    var a = next['slot.aShare'] !== undefined ? next['slot.aShare'] : BY['slot.aShare'].def, b = next['slot.bShare'] !== undefined ? next['slot.bShare'] : BY['slot.bShare'].def;
+    if (a >= b) { delete next['slot.aShare']; delete next['slot.bShare']; skipped.push({ key: 'slot.aShare', error: 'A eşiği B eşiğinden küçük olmalı; ikisi de varsayılana döndü' }); }
+    var g = next['calib.good'] !== undefined ? next['calib.good'] : BY['calib.good'].def, f = next['calib.fair'] !== undefined ? next['calib.fair'] : BY['calib.fair'].def;
+    if (g >= f) { delete next['calib.good']; delete next['calib.fair']; skipped.push({ key: 'calib.good', error: '"Güvenilir" eşiği "orta" eşiğinden küçük olmalı; ikisi de varsayılana döndü' }); }
+    values = next; apply();
+    return { applied: n, skipped: skipped };
+  }
+
+  /** Varsayılandan farklı değerler (saklama için) */
+  function overrides() { return Object.assign({}, values); }
+
+  /** Paylaşılabilir parametre seti dosyası: TÜM değerler (varsayılanlar dahil), okunur olsun diye ad ve birimle */
+  function exportSet(name) {
+    var all = {}; DEFS.forEach(function (d) { all[d.key] = get(d.key); });
+    return { format: FORMAT, schemaVersion: SCHEMA, name: name || 'Parametre seti', exportedAt: new Date().toISOString(), app: 'Warehouse Decision Lab', values: all,
+      legend: DEFS.map(function (d) { return { key: d.key, rule: d.rule, label: d.label, unit: d.unit, default: d.def }; }) };
+  }
+  /** Dosya metnini doğrular ve yükler. Dönüş: load() sonucu + name */
+  function importSet(text) {
+    var b; try { b = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { throw new Error('Dosya okunamadı: geçerli JSON değil.'); }
+    if (!b || b.format !== FORMAT || typeof b.values !== 'object' || !b.values) throw new Error('Dosya bir WDL parametre seti değil (format ' + FORMAT + ' olmalı).');
+    if (b.schemaVersion > SCHEMA) throw new Error('Parametre seti daha yeni bir sürümle üretilmiş (şema ' + b.schemaVersion + ').');
+    var r = load(b.values, true); r.name = String(b.name || '').slice(0, 120); return r;
+  }
+
+  /**
+   * Plan düzeyindeki süre ayarını (simViews.state.time) parametre setine döndürür; toplama tipleri, bölgeler ve kalibrasyon kaydı korunur.
+   * Dönüş: yeni time nesnesi.
+   */
+  function planTime(current) {
+    var TM = WDL.timeModel, fresh = TM.normalize({}), cur = current || {};
+    fresh.pickTypes = cur.pickTypes || []; fresh.zones = cur.zones || []; fresh.split = cur.split || fresh.split;
+    fresh.profile = cur.profile && fresh.profiles[cur.profile] ? cur.profile : fresh.profile;
+    fresh.ordersPerDay = cur.ordersPerDay === undefined ? fresh.ordersPerDay : cur.ordersPerDay; fresh.pickers = cur.pickers === undefined ? fresh.pickers : cur.pickers;
+    fresh.obsLinesPerShift = cur.obsLinesPerShift === undefined ? fresh.obsLinesPerShift : cur.obsLinesPerShift;
+    return fresh;
+  }
+
+  WDL.params = { FORMAT: FORMAT, GROUPS: GROUPS, DEFS: DEFS, byKey: BY, get: get, set: set, reset: reset, isDefault: isDefault, check: check, load: load, apply: apply,
+    overrides: overrides, exportSet: exportSet, importSet: importSet, planTime: planTime, resolve: resolve };
+})(globalThis.WDL = globalThis.WDL || {});

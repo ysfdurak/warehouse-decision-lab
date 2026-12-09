@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wdl/plan-bundle.schema.json",
+  "title": "WDL plan yedeği (wdl-plan-bundle)",
+  "type": "object",
+  "required": ["format", "schemaVersion", "plan"],
+  "properties": {
+    "format": { "enum": ["wdl-plan-bundle"] },
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "exportedAt": { "type": "string" },
+    "app": { "type": "string" },
+    "history": { "type": ["object", "null"] },
+    "assets": { "type": "array", "items": { "type": "object", "required": ["id", "dataUrl"], "properties": { "id": { "type": "string" }, "dataUrl": { "type": "string" } } } },
+    "plan": {
+      "type": "object",
+      "required": ["id", "schemaVersion", "name", "kind", "status", "version", "site", "objects"],
+      "properties": {
+        "id": { "type": "string" }, "lineageId": { "type": "string" }, "schemaVersion": { "type": "integer" },
+        "name": { "type": "string" }, "kind": { "enum": ["operational", "scenario"] }, "status": { "enum": ["draft", "approved"] },
+        "version": { "type": "integer", "minimum": 1 },
+        "site": { "type": "object", "required": ["width", "depth"], "properties": { "width": { "type": "number", "exclusiveMinimum": 0 }, "depth": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number" } } },
+        "objects": { "type": "object", "additionalProperties": { "$ref": "#/$defs/object" } },
+        "groups": { "type": "object" },
+        "addresses": { "type": "object", "additionalProperties": { "$ref": "#/$defs/address" } },
+        "capacity": { "type": ["object", "null"] },
+        "addressProfiles": { "type": "array", "items": { "type": "object", "required": ["id", "name", "aisleIds", "options"], "properties": { "aisleIds": { "type": "array", "items": { "type": "string" } } } } },
+        "underlay": { "type": ["object", "null"] },
+        "settings": { "type": "object" }
+      }
+    }
+  },
+  "$defs": {
+    "object": {
+      "type": "object",
+      "required": ["id", "type", "x", "y", "length", "width"],
+      "properties": {
+        "id": { "type": "string" }, "type": { "enum": ["rack", "aisle", "wall", "column", "door", "area", "obstacle", "lift"] }, "floorId": { "type": "string" },
+        "x": { "type": "number" }, "y": { "type": "number" }, "length": { "type": "number" }, "width": { "type": "number" },
+        "height": { "type": ["number", "null"] }, "rotation": { "type": "number" }, "groupId": { "type": ["string", "null"] },
+        "rackType": { "enum": ["pallet", "minirack"] }, "bayCount": { "type": "integer", "minimum": 1 }, "levels": { "type": "integer", "minimum": 1 },
+        "levelStart": { "type": "integer", "minimum": 0 }, "positionsPerBay": { "type": "integer", "minimum": 1 }, "slotsPerPosition": { "type": "integer", "minimum": 1 },
+        "faces": { "type": "object" }, "code": { "type": "string" }
+      }
+    },
+    "address": {
+      "type": "object",
+      "required": ["id", "code", "aisleCode", "position", "level", "status"],
+      "properties": {
+        "id": { "type": "string" }, "code": { "type": "string" }, "aisleCode": { "type": "string" },
+        "position": { "type": "integer", "minimum": 0 }, "level": { "type": "integer", "minimum": 0 },
+        "rackId": { "type": ["string", "null"] }, "face": { "enum": ["A", "B", null] },
+        "status": { "enum": ["active", "inactive"] }, "source": { "enum": ["generated", "imported"] },
+        "sub": { "type": "integer", "minimum": 0 }, "insSlots": { "type": "integer", "minimum": 1 }, "insertType": { "enum": ["minirack"] }
+      }
+    }
+  }
+}

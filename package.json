@@ -1,0 +1,13 @@
+{
+  "name": "warehouse-decision-lab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "WDL (Warehouse Decision Lab): çevrimdışı depo yerleşimi, adresleme, slotting, toplama simülasyonu ve 3B görünüm",
+  "scripts": {
+    "test": "node --test tests/unit.test.js tests/mcp.test.js",
+    "test:ui": "python3 tests/ui_smoke.py",
+    "build": "node tools/build.js",
+    "test:py": "python3 -m unittest tests/test_python_sqlite.py"
+  },
+  "license": "SEE LICENSE IN LICENSE.md"
+}

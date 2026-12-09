@@ -1,0 +1,2885 @@
+{
+ "format": "wdl-plan-bundle",
+ "schemaVersion": 5,
+ "exportedAt": "2026-11-10T12:05:05.083Z",
+ "app": "WDL 0.1.0",
+ "plan": {
+  "schemaVersion": 5,
+  "id": "plan_mwan7ved1_ryucwlslx",
+  "name": "Örnek Depo (sentetik)",
+  "kind": "operational",
+  "status": "draft",
+  "version": 1,
+  "parentPlanId": null,
+  "site": {
+   "width": 80,
+   "depth": 50,
+   "height": 10
+  },
+  "objects": {
+   "wall_mwan7vee2_u580z11p3": {
+    "id": "wall_mwan7vee2_u580z11p3",
+    "type": "wall",
+    "name": "Kuzey duvar",
+    "x": 0,
+    "y": 0,
+    "length": 80,
+    "width": 0.3,
+    "height": 8,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "wall_mwan7vee3_13temcfwi1": {
+    "id": "wall_mwan7vee3_13temcfwi1",
+    "type": "wall",
+    "name": "Güney duvar",
+    "x": 0,
+    "y": 49.7,
+    "length": 80,
+    "width": 0.3,
+    "height": 8,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "wall_mwan7vee4_qdehss1hr": {
+    "id": "wall_mwan7vee4_qdehss1hr",
+    "type": "wall",
+    "name": "Batı duvar",
+    "x": 0,
+    "y": 0,
+    "length": 0.3,
+    "width": 50,
+    "height": 8,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "wall_mwan7vee5_1v4rllbh8h": {
+    "id": "wall_mwan7vee5_1v4rllbh8h",
+    "type": "wall",
+    "name": "Doğu duvar",
+    "x": 79.7,
+    "y": 0,
+    "length": 0.3,
+    "width": 50,
+    "height": 8,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "door_mwan7vee6_s8i0sc1ni": {
+    "id": "door_mwan7vee6_s8i0sc1ni",
+    "type": "door",
+    "name": "Mal kabul kapısı 1",
+    "x": 10,
+    "y": 49.6,
+    "length": 4,
+    "width": 0.4,
+    "height": 4.5,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "door_mwan7vee7_10d7w9ik9g": {
+    "id": "door_mwan7vee7_10d7w9ik9g",
+    "type": "door",
+    "name": "Mal kabul kapısı 2",
+    "x": 18,
+    "y": 49.6,
+    "length": 4,
+    "width": 0.4,
+    "height": 4.5,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "door_mwan7vee8_1atgnnn18f": {
+    "id": "door_mwan7vee8_1atgnnn18f",
+    "type": "door",
+    "name": "Sevkiyat kapısı 1",
+    "x": 58,
+    "y": 49.6,
+    "length": 4,
+    "width": 0.4,
+    "height": 4.5,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "door_mwan7vee9_132bq03vco": {
+    "id": "door_mwan7vee9_132bq03vco",
+    "type": "door",
+    "name": "Sevkiyat kapısı 2",
+    "x": 66,
+    "y": 49.6,
+    "length": 4,
+    "width": 0.4,
+    "height": 4.5,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "col_mwan7veea_khw9e9cnc": {
+    "id": "col_mwan7veea_khw9e9cnc",
+    "type": "column",
+    "name": "K1",
+    "x": 0.3,
+    "y": 12,
+    "length": 0.6,
+    "width": 0.6,
+    "height": 8,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "col_mwan7veeb_iewkzb14m": {
+    "id": "col_mwan7veeb_iewkzb14m",
+    "type": "column",
+    "name": "K2",
+    "x": 0.3,
+    "y": 24,
+    "length": 0.6,
+    "width": 0.6,
+    "height": 8,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "col_mwan7veec_1gj7i0qqpp": {
+    "id": "col_mwan7veec_1gj7i0qqpp",
+    "type": "column",
+    "name": "K3",
+    "x": 0.3,
+    "y": 36,
+    "length": 0.6,
+    "width": 0.6,
+    "height": 8,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "col_mwan7veed_lge8t1euh": {
+    "id": "col_mwan7veed_lge8t1euh",
+    "type": "column",
+    "name": "K4",
+    "x": 79.1,
+    "y": 12,
+    "length": 0.6,
+    "width": 0.6,
+    "height": 8,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "col_mwan7veee_1hqec4yejt": {
+    "id": "col_mwan7veee_1hqec4yejt",
+    "type": "column",
+    "name": "K5",
+    "x": 79.1,
+    "y": 24,
+    "length": 0.6,
+    "width": 0.6,
+    "height": 8,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "col_mwan7veef_mytv2t1xd": {
+    "id": "col_mwan7veef_mytv2t1xd",
+    "type": "column",
+    "name": "K6",
+    "x": 79.1,
+    "y": 36,
+    "length": 0.6,
+    "width": 0.6,
+    "height": 8,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.078Z"
+   },
+   "rack_mwan7vefh_krrc4tu0h": {
+    "id": "rack_mwan7vefh_krrc4tu0h",
+    "type": "rack",
+    "name": "A01 raf (A yüzü)",
+    "x": -8.95,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.079Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": "aisle_mwan7vegi_1pyptmycay"
+     },
+     "B": {
+      "aisleId": null
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "aisle_mwan7vegi_1pyptmycay": {
+    "id": "aisle_mwan7vegi_1pyptmycay",
+    "type": "aisle",
+    "name": "",
+    "x": -6.8,
+    "y": 19.9,
+    "length": 27,
+    "width": 3.2,
+    "height": 0,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "code": "A01",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": true,
+    "equipment": ""
+   },
+   "rack_mwan7vegj_1sc21nj6wa": {
+    "id": "rack_mwan7vegj_1sc21nj6wa",
+    "type": "rack",
+    "name": "A01 raf (B yüzü)",
+    "x": -4.65,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": null
+     },
+     "B": {
+      "aisleId": "aisle_mwan7vegi_1pyptmycay"
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "rack_mwan7vegk_7k928xhqf": {
+    "id": "rack_mwan7vegk_7k928xhqf",
+    "type": "rack",
+    "name": "A02 raf (A yüzü)",
+    "x": -3.35,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": "aisle_mwan7vegl_12reicx1cd"
+     },
+     "B": {
+      "aisleId": null
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "aisle_mwan7vegl_12reicx1cd": {
+    "id": "aisle_mwan7vegl_12reicx1cd",
+    "type": "aisle",
+    "name": "",
+    "x": -1.2,
+    "y": 19.9,
+    "length": 27,
+    "width": 3.2,
+    "height": 0,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "code": "A02",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": true,
+    "equipment": ""
+   },
+   "rack_mwan7vegm_1uhwmas1sw": {
+    "id": "rack_mwan7vegm_1uhwmas1sw",
+    "type": "rack",
+    "name": "A02 raf (B yüzü)",
+    "x": 0.95,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": null
+     },
+     "B": {
+      "aisleId": "aisle_mwan7vegl_12reicx1cd"
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "rack_mwan7vegn_1ld2bnvo2j": {
+    "id": "rack_mwan7vegn_1ld2bnvo2j",
+    "type": "rack",
+    "name": "A03 raf (A yüzü)",
+    "x": 2.25,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": "aisle_mwan7vego_177l6kv144"
+     },
+     "B": {
+      "aisleId": null
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "aisle_mwan7vego_177l6kv144": {
+    "id": "aisle_mwan7vego_177l6kv144",
+    "type": "aisle",
+    "name": "",
+    "x": 4.4,
+    "y": 19.9,
+    "length": 27,
+    "width": 3.2,
+    "height": 0,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "code": "A03",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": true,
+    "equipment": ""
+   },
+   "rack_mwan7vegp_1o11awq1xk": {
+    "id": "rack_mwan7vegp_1o11awq1xk",
+    "type": "rack",
+    "name": "A03 raf (B yüzü)",
+    "x": 6.55,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": null
+     },
+     "B": {
+      "aisleId": "aisle_mwan7vego_177l6kv144"
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "rack_mwan7vegq_12fh2fqnep": {
+    "id": "rack_mwan7vegq_12fh2fqnep",
+    "type": "rack",
+    "name": "A04 raf (A yüzü)",
+    "x": 7.85,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": "aisle_mwan7vegr_o7cowtg8e"
+     },
+     "B": {
+      "aisleId": null
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "aisle_mwan7vegr_o7cowtg8e": {
+    "id": "aisle_mwan7vegr_o7cowtg8e",
+    "type": "aisle",
+    "name": "",
+    "x": 10,
+    "y": 19.9,
+    "length": 27,
+    "width": 3.2,
+    "height": 0,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "code": "A04",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": true,
+    "equipment": ""
+   },
+   "rack_mwan7vegs_s6c6g8wnx": {
+    "id": "rack_mwan7vegs_s6c6g8wnx",
+    "type": "rack",
+    "name": "A04 raf (B yüzü)",
+    "x": 12.15,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": null
+     },
+     "B": {
+      "aisleId": "aisle_mwan7vegr_o7cowtg8e"
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "rack_mwan7vegt_c9asesjt4": {
+    "id": "rack_mwan7vegt_c9asesjt4",
+    "type": "rack",
+    "name": "A05 raf (A yüzü)",
+    "x": 13.45,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": "aisle_mwan7vegu_p2siesyjk"
+     },
+     "B": {
+      "aisleId": null
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "aisle_mwan7vegu_p2siesyjk": {
+    "id": "aisle_mwan7vegu_p2siesyjk",
+    "type": "aisle",
+    "name": "",
+    "x": 15.6,
+    "y": 19.9,
+    "length": 27,
+    "width": 3.2,
+    "height": 0,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "code": "A05",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": true,
+    "equipment": ""
+   },
+   "rack_mwan7vegv_1overv61h8": {
+    "id": "rack_mwan7vegv_1overv61h8",
+    "type": "rack",
+    "name": "A05 raf (B yüzü)",
+    "x": 17.75,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": null
+     },
+     "B": {
+      "aisleId": "aisle_mwan7vegu_p2siesyjk"
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "rack_mwan7vegw_efgb9c1lu": {
+    "id": "rack_mwan7vegw_efgb9c1lu",
+    "type": "rack",
+    "name": "A06 raf (A yüzü)",
+    "x": 19.05,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": "aisle_mwan7vegx_gx2bprbc5"
+     },
+     "B": {
+      "aisleId": null
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "aisle_mwan7vegx_gx2bprbc5": {
+    "id": "aisle_mwan7vegx_gx2bprbc5",
+    "type": "aisle",
+    "name": "",
+    "x": 21.2,
+    "y": 19.9,
+    "length": 27,
+    "width": 3.2,
+    "height": 0,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "code": "A06",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": true,
+    "equipment": ""
+   },
+   "rack_mwan7vegy_1tb8oj11p9": {
+    "id": "rack_mwan7vegy_1tb8oj11p9",
+    "type": "rack",
+    "name": "A06 raf (B yüzü)",
+    "x": 23.35,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": null
+     },
+     "B": {
+      "aisleId": "aisle_mwan7vegx_gx2bprbc5"
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "rack_mwan7vegz_kbz1xduvm": {
+    "id": "rack_mwan7vegz_kbz1xduvm",
+    "type": "rack",
+    "name": "A07 raf (A yüzü)",
+    "x": 24.65,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": "aisle_mwan7veg10_cbroc5wzb"
+     },
+     "B": {
+      "aisleId": null
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "aisle_mwan7veg10_cbroc5wzb": {
+    "id": "aisle_mwan7veg10_cbroc5wzb",
+    "type": "aisle",
+    "name": "",
+    "x": 26.8,
+    "y": 19.9,
+    "length": 27,
+    "width": 3.2,
+    "height": 0,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "code": "A07",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": true,
+    "equipment": ""
+   },
+   "rack_mwan7veg11_tz137p1qq": {
+    "id": "rack_mwan7veg11_tz137p1qq",
+    "type": "rack",
+    "name": "A07 raf (B yüzü)",
+    "x": 28.95,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": null
+     },
+     "B": {
+      "aisleId": "aisle_mwan7veg10_cbroc5wzb"
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "rack_mwan7veg12_pdbayj1r0": {
+    "id": "rack_mwan7veg12_pdbayj1r0",
+    "type": "rack",
+    "name": "A08 raf (A yüzü)",
+    "x": 30.25,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": "aisle_mwan7veg13_131fr1d1ey"
+     },
+     "B": {
+      "aisleId": null
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "aisle_mwan7veg13_131fr1d1ey": {
+    "id": "aisle_mwan7veg13_131fr1d1ey",
+    "type": "aisle",
+    "name": "",
+    "x": 32.4,
+    "y": 19.9,
+    "length": 27,
+    "width": 3.2,
+    "height": 0,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "code": "A08",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": true,
+    "equipment": ""
+   },
+   "rack_mwan7veg14_2c8rkk4lh": {
+    "id": "rack_mwan7veg14_2c8rkk4lh",
+    "type": "rack",
+    "name": "A08 raf (B yüzü)",
+    "x": 34.55,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 6,
+    "rotation": 90,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "levels": 5,
+    "levelHeight": 1.2,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": null
+     },
+     "B": {
+      "aisleId": "aisle_mwan7veg13_131fr1d1ey"
+     }
+    },
+    "rackType": "pallet",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 1,
+    "levelStart": 1
+   },
+   "aisle_mwan7veg15_q35mbtugx": {
+    "id": "aisle_mwan7veg15_q35mbtugx",
+    "type": "aisle",
+    "name": "Ara koridor (baş)",
+    "x": 4,
+    "y": 4,
+    "length": 44.6,
+    "width": 4,
+    "height": 0,
+    "rotation": 0,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "code": "A01-BAŞ",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": false,
+    "equipment": ""
+   },
+   "aisle_mwan7veg16_n996sy18z": {
+    "id": "aisle_mwan7veg16_n996sy18z",
+    "type": "aisle",
+    "name": "Ara koridor (son)",
+    "x": 4,
+    "y": 35,
+    "length": 44.6,
+    "width": 4,
+    "height": 0,
+    "rotation": 0,
+    "groupId": "grp_mwan7vefg_1r7muji1c8",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.080Z",
+    "code": "A01-SON",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": false,
+    "equipment": ""
+   },
+   "rack_mwan7vei18_3w5i61af": {
+    "id": "rack_mwan7vei18_3w5i61af",
+    "type": "rack",
+    "name": "B01 raf (A yüzü)",
+    "x": 35.85,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 3,
+    "rotation": 90,
+    "groupId": "grp_mwan7vei17_uz4ijg1sr",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z",
+    "levels": 3,
+    "levelHeight": 0.9,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": "aisle_mwan7vei19_f2hcpjnwy"
+     },
+     "B": {
+      "aisleId": null
+     }
+    },
+    "rackType": "minirack",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 3,
+    "levelStart": 11
+   },
+   "aisle_mwan7vei19_f2hcpjnwy": {
+    "id": "aisle_mwan7vei19_f2hcpjnwy",
+    "type": "aisle",
+    "name": "",
+    "x": 38,
+    "y": 19.9,
+    "length": 27,
+    "width": 3.2,
+    "height": 0,
+    "rotation": 90,
+    "groupId": "grp_mwan7vei17_uz4ijg1sr",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z",
+    "code": "B01",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": true,
+    "equipment": ""
+   },
+   "rack_mwan7vei1a_17jsyjv5uj": {
+    "id": "rack_mwan7vei1a_17jsyjv5uj",
+    "type": "rack",
+    "name": "B02 raf (A yüzü)",
+    "x": 40.15,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 3,
+    "rotation": 90,
+    "groupId": "grp_mwan7vei17_uz4ijg1sr",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z",
+    "levels": 3,
+    "levelHeight": 0.9,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": "aisle_mwan7vei1b_8sck6e1p8"
+     },
+     "B": {
+      "aisleId": null
+     }
+    },
+    "rackType": "minirack",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 3,
+    "levelStart": 11
+   },
+   "aisle_mwan7vei1b_8sck6e1p8": {
+    "id": "aisle_mwan7vei1b_8sck6e1p8",
+    "type": "aisle",
+    "name": "",
+    "x": 42.3,
+    "y": 19.9,
+    "length": 27,
+    "width": 3.2,
+    "height": 0,
+    "rotation": 90,
+    "groupId": "grp_mwan7vei17_uz4ijg1sr",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z",
+    "code": "B02",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": true,
+    "equipment": ""
+   },
+   "rack_mwan7vei1c_y4bj6119b": {
+    "id": "rack_mwan7vei1c_y4bj6119b",
+    "type": "rack",
+    "name": "B03 raf (A yüzü)",
+    "x": 44.45,
+    "y": 20.95,
+    "length": 27,
+    "width": 1.1,
+    "height": 3,
+    "rotation": 90,
+    "groupId": "grp_mwan7vei17_uz4ijg1sr",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z",
+    "levels": 3,
+    "levelHeight": 0.9,
+    "bayCount": 10,
+    "bayOverrides": {},
+    "faces": {
+     "A": {
+      "aisleId": "aisle_mwan7vei1d_ybd0v7hud"
+     },
+     "B": {
+      "aisleId": null
+     }
+    },
+    "rackType": "minirack",
+    "positionsPerBay": 3,
+    "slotsPerPosition": 3,
+    "levelStart": 11
+   },
+   "aisle_mwan7vei1d_ybd0v7hud": {
+    "id": "aisle_mwan7vei1d_ybd0v7hud",
+    "type": "aisle",
+    "name": "",
+    "x": 46.6,
+    "y": 19.9,
+    "length": 27,
+    "width": 3.2,
+    "height": 0,
+    "rotation": 90,
+    "groupId": "grp_mwan7vei17_uz4ijg1sr",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z",
+    "code": "B03",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": true,
+    "equipment": ""
+   },
+   "aisle_mwan7vei1e_1urqomyci4": {
+    "id": "aisle_mwan7vei1e_1urqomyci4",
+    "type": "aisle",
+    "name": "Ara koridor (baş)",
+    "x": 48.8,
+    "y": 4,
+    "length": 12.9,
+    "width": 4,
+    "height": 0,
+    "rotation": 0,
+    "groupId": "grp_mwan7vei17_uz4ijg1sr",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z",
+    "code": "B01-BAŞ",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": false,
+    "equipment": ""
+   },
+   "aisle_mwan7vei1f_1mvv6oah61": {
+    "id": "aisle_mwan7vei1f_1mvv6oah61",
+    "type": "aisle",
+    "name": "Ara koridor (son)",
+    "x": 48.8,
+    "y": 35,
+    "length": 12.9,
+    "width": 4,
+    "height": 0,
+    "rotation": 0,
+    "groupId": "grp_mwan7vei17_uz4ijg1sr",
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z",
+    "code": "B01-SON",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": false,
+    "equipment": ""
+   },
+   "aisle_mwan7vei1g_1okclbkm4x": {
+    "id": "aisle_mwan7vei1g_1okclbkm4x",
+    "type": "aisle",
+    "name": "Ana yürüyüş/forklift koridoru",
+    "x": 4,
+    "y": 39,
+    "length": 72,
+    "width": 4,
+    "height": 0,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z",
+    "code": "ANA",
+    "entry": "both",
+    "addressStartAt": "start",
+    "addressable": false,
+    "equipment": ""
+   },
+   "area_mwan7vei1h_z4nse32pm": {
+    "id": "area_mwan7vei1h_z4nse32pm",
+    "type": "area",
+    "name": "Mal kabul",
+    "x": 4,
+    "y": 43.5,
+    "length": 26,
+    "width": 6,
+    "height": 0,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z",
+    "subtype": "receiving"
+   },
+   "area_mwan7vei1i_eqkzg11b1": {
+    "id": "area_mwan7vei1i_eqkzg11b1",
+    "type": "area",
+    "name": "Sevkiyat",
+    "x": 50,
+    "y": 43.5,
+    "length": 26,
+    "width": 6,
+    "height": 0,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z",
+    "subtype": "shipping"
+   },
+   "area_mwan7vei1j_16vt9a71n3": {
+    "id": "area_mwan7vei1j_16vt9a71n3",
+    "type": "area",
+    "name": "Ara stok",
+    "x": 66,
+    "y": 4,
+    "length": 10,
+    "width": 16,
+    "height": 0,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z",
+    "subtype": "staging"
+   },
+   "obs_mwan7vei1k_psvy0m1f3": {
+    "id": "obs_mwan7vei1k_psvy0m1f3",
+    "type": "obstacle",
+    "name": "Şarj istasyonu",
+    "x": 66,
+    "y": 25,
+    "length": 4,
+    "width": 3,
+    "height": 2,
+    "rotation": 0,
+    "groupId": null,
+    "status": "active",
+    "planVersion": 1,
+    "createdAt": "2026-11-10T12:05:05.082Z"
+   }
+  },
+  "groups": {
+   "grp_mwan7vefg_1r7muji1c8": {
+    "id": "grp_mwan7vefg_1r7muji1c8",
+    "kind": "rackBlock",
+    "name": "Sırt sırta blok A01–A08",
+    "params": {
+     "layout": "backToBack",
+     "orientation": "vertical",
+     "originX": 4,
+     "originY": 4,
+     "rackLength": 27,
+     "rackDepth": 1.1,
+     "rackHeight": 6,
+     "bayCount": 10,
+     "levels": 5,
+     "levelHeight": 1.2,
+     "rackType": "pallet",
+     "positionsPerBay": 3,
+     "slotsPerPosition": 1,
+     "levelStart": 1,
+     "aisleWidth": 3.2,
+     "flueGap": 0.2,
+     "unitGap": 1,
+     "codeStart": "A01",
+     "codeEnd": "A08",
+     "crossAisles": true,
+     "crossAisleWidth": 4,
+     "group": true
+    },
+    "createdAt": "2026-11-10T12:05:05.080Z"
+   },
+   "grp_mwan7vei17_uz4ijg1sr": {
+    "id": "grp_mwan7vei17_uz4ijg1sr",
+    "kind": "rackBlock",
+    "name": "Tekli blok B01–B03",
+    "params": {
+     "layout": "single",
+     "orientation": "vertical",
+     "originX": 48.8,
+     "originY": 4,
+     "rackLength": 27,
+     "rackDepth": 1.1,
+     "rackHeight": 3,
+     "bayCount": 10,
+     "levels": 3,
+     "levelHeight": 0.9,
+     "rackType": "minirack",
+     "positionsPerBay": 3,
+     "slotsPerPosition": 3,
+     "levelStart": 11,
+     "aisleWidth": 3.2,
+     "flueGap": 0.2,
+     "unitGap": 1,
+     "codeStart": "B01",
+     "codeEnd": "B03",
+     "crossAisles": true,
+     "crossAisleWidth": 4,
+     "group": true
+    },
+    "createdAt": "2026-11-10T12:05:05.082Z"
+   }
+  },
+  "addresses": {},
+  "capacity": {
+   "default": {
+    "carriers": 1,
+    "maxWeightKg": null,
+    "maxHeightM": null
+   },
+   "rackTypes": {},
+   "levels": {}
+  },
+  "lineageId": "plan_mwan7ved1_ryucwlslx",
+  "addressProfiles": [],
+  "underlay": null,
+  "settings": {
+   "gridStep": 0.5,
+   "snap": true,
+   "address": {
+    "siteCode": "001",
+    "separator": "-",
+    "widths": {
+     "site": 3,
+     "aisle": 3,
+     "position": 3,
+     "level": 2
+    }
+   }
+  },
+  "createdAt": "2026-11-10T12:05:05.077Z",
+  "updatedAt": "2026-11-10T12:05:05.077Z",
+  "approvedAt": null
+ },
+ "history": {
+  "nodes": {
+   "root": {
+    "id": "root",
+    "parent": null,
+    "children": [
+     "n1_mwan7vee"
+    ],
+    "type": "root",
+    "label": "Plan açıldı",
+    "time": "2026-11-10T12:05:05.077Z",
+    "patches": [],
+    "redoChild": "n1_mwan7vee"
+   },
+   "n1_mwan7vee": {
+    "id": "n1_mwan7vee",
+    "parent": "root",
+    "children": [
+     "n2_mwan7vei"
+    ],
+    "type": "add",
+    "label": "Bina kabuğu: duvar, kapı, kolon",
+    "time": "2026-11-10T12:05:05.078Z",
+    "patches": [
+     {
+      "coll": "objects",
+      "id": "wall_mwan7vee2_u580z11p3",
+      "before": null,
+      "after": {
+       "id": "wall_mwan7vee2_u580z11p3",
+       "type": "wall",
+       "name": "Kuzey duvar",
+       "x": 0,
+       "y": 0,
+       "length": 80,
+       "width": 0.3,
+       "height": 8,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "wall_mwan7vee3_13temcfwi1",
+      "before": null,
+      "after": {
+       "id": "wall_mwan7vee3_13temcfwi1",
+       "type": "wall",
+       "name": "Güney duvar",
+       "x": 0,
+       "y": 49.7,
+       "length": 80,
+       "width": 0.3,
+       "height": 8,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "wall_mwan7vee4_qdehss1hr",
+      "before": null,
+      "after": {
+       "id": "wall_mwan7vee4_qdehss1hr",
+       "type": "wall",
+       "name": "Batı duvar",
+       "x": 0,
+       "y": 0,
+       "length": 0.3,
+       "width": 50,
+       "height": 8,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "wall_mwan7vee5_1v4rllbh8h",
+      "before": null,
+      "after": {
+       "id": "wall_mwan7vee5_1v4rllbh8h",
+       "type": "wall",
+       "name": "Doğu duvar",
+       "x": 79.7,
+       "y": 0,
+       "length": 0.3,
+       "width": 50,
+       "height": 8,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "door_mwan7vee6_s8i0sc1ni",
+      "before": null,
+      "after": {
+       "id": "door_mwan7vee6_s8i0sc1ni",
+       "type": "door",
+       "name": "Mal kabul kapısı 1",
+       "x": 10,
+       "y": 49.6,
+       "length": 4,
+       "width": 0.4,
+       "height": 4.5,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "door_mwan7vee7_10d7w9ik9g",
+      "before": null,
+      "after": {
+       "id": "door_mwan7vee7_10d7w9ik9g",
+       "type": "door",
+       "name": "Mal kabul kapısı 2",
+       "x": 18,
+       "y": 49.6,
+       "length": 4,
+       "width": 0.4,
+       "height": 4.5,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "door_mwan7vee8_1atgnnn18f",
+      "before": null,
+      "after": {
+       "id": "door_mwan7vee8_1atgnnn18f",
+       "type": "door",
+       "name": "Sevkiyat kapısı 1",
+       "x": 58,
+       "y": 49.6,
+       "length": 4,
+       "width": 0.4,
+       "height": 4.5,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "door_mwan7vee9_132bq03vco",
+      "before": null,
+      "after": {
+       "id": "door_mwan7vee9_132bq03vco",
+       "type": "door",
+       "name": "Sevkiyat kapısı 2",
+       "x": 66,
+       "y": 49.6,
+       "length": 4,
+       "width": 0.4,
+       "height": 4.5,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "col_mwan7veea_khw9e9cnc",
+      "before": null,
+      "after": {
+       "id": "col_mwan7veea_khw9e9cnc",
+       "type": "column",
+       "name": "K1",
+       "x": 0.3,
+       "y": 12,
+       "length": 0.6,
+       "width": 0.6,
+       "height": 8,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "col_mwan7veeb_iewkzb14m",
+      "before": null,
+      "after": {
+       "id": "col_mwan7veeb_iewkzb14m",
+       "type": "column",
+       "name": "K2",
+       "x": 0.3,
+       "y": 24,
+       "length": 0.6,
+       "width": 0.6,
+       "height": 8,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "col_mwan7veec_1gj7i0qqpp",
+      "before": null,
+      "after": {
+       "id": "col_mwan7veec_1gj7i0qqpp",
+       "type": "column",
+       "name": "K3",
+       "x": 0.3,
+       "y": 36,
+       "length": 0.6,
+       "width": 0.6,
+       "height": 8,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "col_mwan7veed_lge8t1euh",
+      "before": null,
+      "after": {
+       "id": "col_mwan7veed_lge8t1euh",
+       "type": "column",
+       "name": "K4",
+       "x": 79.1,
+       "y": 12,
+       "length": 0.6,
+       "width": 0.6,
+       "height": 8,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "col_mwan7veee_1hqec4yejt",
+      "before": null,
+      "after": {
+       "id": "col_mwan7veee_1hqec4yejt",
+       "type": "column",
+       "name": "K5",
+       "x": 79.1,
+       "y": 24,
+       "length": 0.6,
+       "width": 0.6,
+       "height": 8,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "col_mwan7veef_mytv2t1xd",
+      "before": null,
+      "after": {
+       "id": "col_mwan7veef_mytv2t1xd",
+       "type": "column",
+       "name": "K6",
+       "x": 79.1,
+       "y": 36,
+       "length": 0.6,
+       "width": 0.6,
+       "height": 8,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.078Z"
+      }
+     }
+    ],
+    "branch": false,
+    "redoChild": "n2_mwan7vei"
+   },
+   "n2_mwan7vei": {
+    "id": "n2_mwan7vei",
+    "parent": "n1_mwan7vee",
+    "children": [
+     "n3_mwan7vei"
+    ],
+    "type": "add",
+    "label": "Şablon: Sırt sırta blok A01–A08",
+    "time": "2026-11-10T12:05:05.082Z",
+    "patches": [
+     {
+      "coll": "groups",
+      "id": "grp_mwan7vefg_1r7muji1c8",
+      "before": null,
+      "after": {
+       "id": "grp_mwan7vefg_1r7muji1c8",
+       "kind": "rackBlock",
+       "name": "Sırt sırta blok A01–A08",
+       "params": {
+        "layout": "backToBack",
+        "orientation": "vertical",
+        "originX": 4,
+        "originY": 4,
+        "rackLength": 27,
+        "rackDepth": 1.1,
+        "rackHeight": 6,
+        "bayCount": 10,
+        "levels": 5,
+        "levelHeight": 1.2,
+        "rackType": "pallet",
+        "positionsPerBay": 3,
+        "slotsPerPosition": 1,
+        "levelStart": 1,
+        "aisleWidth": 3.2,
+        "flueGap": 0.2,
+        "unitGap": 1,
+        "codeStart": "A01",
+        "codeEnd": "A08",
+        "crossAisles": true,
+        "crossAisleWidth": 4,
+        "group": true
+       },
+       "createdAt": "2026-11-10T12:05:05.080Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vefh_krrc4tu0h",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vefh_krrc4tu0h",
+       "type": "rack",
+       "name": "A01 raf (A yüzü)",
+       "x": -8.95,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.079Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": "aisle_mwan7vegi_1pyptmycay"
+        },
+        "B": {
+         "aisleId": null
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7vegi_1pyptmycay",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7vegi_1pyptmycay",
+       "type": "aisle",
+       "name": "",
+       "x": -6.8,
+       "y": 19.9,
+       "length": 27,
+       "width": 3.2,
+       "height": 0,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "code": "A01",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": true,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vegj_1sc21nj6wa",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vegj_1sc21nj6wa",
+       "type": "rack",
+       "name": "A01 raf (B yüzü)",
+       "x": -4.65,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": null
+        },
+        "B": {
+         "aisleId": "aisle_mwan7vegi_1pyptmycay"
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vegk_7k928xhqf",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vegk_7k928xhqf",
+       "type": "rack",
+       "name": "A02 raf (A yüzü)",
+       "x": -3.35,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": "aisle_mwan7vegl_12reicx1cd"
+        },
+        "B": {
+         "aisleId": null
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7vegl_12reicx1cd",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7vegl_12reicx1cd",
+       "type": "aisle",
+       "name": "",
+       "x": -1.2,
+       "y": 19.9,
+       "length": 27,
+       "width": 3.2,
+       "height": 0,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "code": "A02",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": true,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vegm_1uhwmas1sw",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vegm_1uhwmas1sw",
+       "type": "rack",
+       "name": "A02 raf (B yüzü)",
+       "x": 0.95,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": null
+        },
+        "B": {
+         "aisleId": "aisle_mwan7vegl_12reicx1cd"
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vegn_1ld2bnvo2j",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vegn_1ld2bnvo2j",
+       "type": "rack",
+       "name": "A03 raf (A yüzü)",
+       "x": 2.25,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": "aisle_mwan7vego_177l6kv144"
+        },
+        "B": {
+         "aisleId": null
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7vego_177l6kv144",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7vego_177l6kv144",
+       "type": "aisle",
+       "name": "",
+       "x": 4.4,
+       "y": 19.9,
+       "length": 27,
+       "width": 3.2,
+       "height": 0,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "code": "A03",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": true,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vegp_1o11awq1xk",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vegp_1o11awq1xk",
+       "type": "rack",
+       "name": "A03 raf (B yüzü)",
+       "x": 6.55,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": null
+        },
+        "B": {
+         "aisleId": "aisle_mwan7vego_177l6kv144"
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vegq_12fh2fqnep",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vegq_12fh2fqnep",
+       "type": "rack",
+       "name": "A04 raf (A yüzü)",
+       "x": 7.85,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": "aisle_mwan7vegr_o7cowtg8e"
+        },
+        "B": {
+         "aisleId": null
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7vegr_o7cowtg8e",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7vegr_o7cowtg8e",
+       "type": "aisle",
+       "name": "",
+       "x": 10,
+       "y": 19.9,
+       "length": 27,
+       "width": 3.2,
+       "height": 0,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "code": "A04",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": true,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vegs_s6c6g8wnx",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vegs_s6c6g8wnx",
+       "type": "rack",
+       "name": "A04 raf (B yüzü)",
+       "x": 12.15,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": null
+        },
+        "B": {
+         "aisleId": "aisle_mwan7vegr_o7cowtg8e"
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vegt_c9asesjt4",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vegt_c9asesjt4",
+       "type": "rack",
+       "name": "A05 raf (A yüzü)",
+       "x": 13.45,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": "aisle_mwan7vegu_p2siesyjk"
+        },
+        "B": {
+         "aisleId": null
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7vegu_p2siesyjk",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7vegu_p2siesyjk",
+       "type": "aisle",
+       "name": "",
+       "x": 15.6,
+       "y": 19.9,
+       "length": 27,
+       "width": 3.2,
+       "height": 0,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "code": "A05",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": true,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vegv_1overv61h8",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vegv_1overv61h8",
+       "type": "rack",
+       "name": "A05 raf (B yüzü)",
+       "x": 17.75,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": null
+        },
+        "B": {
+         "aisleId": "aisle_mwan7vegu_p2siesyjk"
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vegw_efgb9c1lu",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vegw_efgb9c1lu",
+       "type": "rack",
+       "name": "A06 raf (A yüzü)",
+       "x": 19.05,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": "aisle_mwan7vegx_gx2bprbc5"
+        },
+        "B": {
+         "aisleId": null
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7vegx_gx2bprbc5",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7vegx_gx2bprbc5",
+       "type": "aisle",
+       "name": "",
+       "x": 21.2,
+       "y": 19.9,
+       "length": 27,
+       "width": 3.2,
+       "height": 0,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "code": "A06",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": true,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vegy_1tb8oj11p9",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vegy_1tb8oj11p9",
+       "type": "rack",
+       "name": "A06 raf (B yüzü)",
+       "x": 23.35,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": null
+        },
+        "B": {
+         "aisleId": "aisle_mwan7vegx_gx2bprbc5"
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vegz_kbz1xduvm",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vegz_kbz1xduvm",
+       "type": "rack",
+       "name": "A07 raf (A yüzü)",
+       "x": 24.65,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": "aisle_mwan7veg10_cbroc5wzb"
+        },
+        "B": {
+         "aisleId": null
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7veg10_cbroc5wzb",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7veg10_cbroc5wzb",
+       "type": "aisle",
+       "name": "",
+       "x": 26.8,
+       "y": 19.9,
+       "length": 27,
+       "width": 3.2,
+       "height": 0,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "code": "A07",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": true,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7veg11_tz137p1qq",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7veg11_tz137p1qq",
+       "type": "rack",
+       "name": "A07 raf (B yüzü)",
+       "x": 28.95,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": null
+        },
+        "B": {
+         "aisleId": "aisle_mwan7veg10_cbroc5wzb"
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7veg12_pdbayj1r0",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7veg12_pdbayj1r0",
+       "type": "rack",
+       "name": "A08 raf (A yüzü)",
+       "x": 30.25,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": "aisle_mwan7veg13_131fr1d1ey"
+        },
+        "B": {
+         "aisleId": null
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7veg13_131fr1d1ey",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7veg13_131fr1d1ey",
+       "type": "aisle",
+       "name": "",
+       "x": 32.4,
+       "y": 19.9,
+       "length": 27,
+       "width": 3.2,
+       "height": 0,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "code": "A08",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": true,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7veg14_2c8rkk4lh",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7veg14_2c8rkk4lh",
+       "type": "rack",
+       "name": "A08 raf (B yüzü)",
+       "x": 34.55,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 6,
+       "rotation": 90,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "levels": 5,
+       "levelHeight": 1.2,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": null
+        },
+        "B": {
+         "aisleId": "aisle_mwan7veg13_131fr1d1ey"
+        }
+       },
+       "rackType": "pallet",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 1,
+       "levelStart": 1
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7veg15_q35mbtugx",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7veg15_q35mbtugx",
+       "type": "aisle",
+       "name": "Ara koridor (baş)",
+       "x": 4,
+       "y": 4,
+       "length": 44.6,
+       "width": 4,
+       "height": 0,
+       "rotation": 0,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "code": "A01-BAŞ",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": false,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7veg16_n996sy18z",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7veg16_n996sy18z",
+       "type": "aisle",
+       "name": "Ara koridor (son)",
+       "x": 4,
+       "y": 35,
+       "length": 44.6,
+       "width": 4,
+       "height": 0,
+       "rotation": 0,
+       "groupId": "grp_mwan7vefg_1r7muji1c8",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.080Z",
+       "code": "A01-SON",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": false,
+       "equipment": ""
+      }
+     }
+    ],
+    "branch": false,
+    "redoChild": "n3_mwan7vei"
+   },
+   "n3_mwan7vei": {
+    "id": "n3_mwan7vei",
+    "parent": "n2_mwan7vei",
+    "children": [
+     "n4_mwan7vei"
+    ],
+    "type": "add",
+    "label": "Şablon: Tekli blok B01–B03",
+    "time": "2026-11-10T12:05:05.082Z",
+    "patches": [
+     {
+      "coll": "groups",
+      "id": "grp_mwan7vei17_uz4ijg1sr",
+      "before": null,
+      "after": {
+       "id": "grp_mwan7vei17_uz4ijg1sr",
+       "kind": "rackBlock",
+       "name": "Tekli blok B01–B03",
+       "params": {
+        "layout": "single",
+        "orientation": "vertical",
+        "originX": 48.8,
+        "originY": 4,
+        "rackLength": 27,
+        "rackDepth": 1.1,
+        "rackHeight": 3,
+        "bayCount": 10,
+        "levels": 3,
+        "levelHeight": 0.9,
+        "rackType": "minirack",
+        "positionsPerBay": 3,
+        "slotsPerPosition": 3,
+        "levelStart": 11,
+        "aisleWidth": 3.2,
+        "flueGap": 0.2,
+        "unitGap": 1,
+        "codeStart": "B01",
+        "codeEnd": "B03",
+        "crossAisles": true,
+        "crossAisleWidth": 4,
+        "group": true
+       },
+       "createdAt": "2026-11-10T12:05:05.082Z"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vei18_3w5i61af",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vei18_3w5i61af",
+       "type": "rack",
+       "name": "B01 raf (A yüzü)",
+       "x": 35.85,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 3,
+       "rotation": 90,
+       "groupId": "grp_mwan7vei17_uz4ijg1sr",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z",
+       "levels": 3,
+       "levelHeight": 0.9,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": "aisle_mwan7vei19_f2hcpjnwy"
+        },
+        "B": {
+         "aisleId": null
+        }
+       },
+       "rackType": "minirack",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 3,
+       "levelStart": 11
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7vei19_f2hcpjnwy",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7vei19_f2hcpjnwy",
+       "type": "aisle",
+       "name": "",
+       "x": 38,
+       "y": 19.9,
+       "length": 27,
+       "width": 3.2,
+       "height": 0,
+       "rotation": 90,
+       "groupId": "grp_mwan7vei17_uz4ijg1sr",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z",
+       "code": "B01",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": true,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vei1a_17jsyjv5uj",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vei1a_17jsyjv5uj",
+       "type": "rack",
+       "name": "B02 raf (A yüzü)",
+       "x": 40.15,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 3,
+       "rotation": 90,
+       "groupId": "grp_mwan7vei17_uz4ijg1sr",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z",
+       "levels": 3,
+       "levelHeight": 0.9,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": "aisle_mwan7vei1b_8sck6e1p8"
+        },
+        "B": {
+         "aisleId": null
+        }
+       },
+       "rackType": "minirack",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 3,
+       "levelStart": 11
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7vei1b_8sck6e1p8",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7vei1b_8sck6e1p8",
+       "type": "aisle",
+       "name": "",
+       "x": 42.3,
+       "y": 19.9,
+       "length": 27,
+       "width": 3.2,
+       "height": 0,
+       "rotation": 90,
+       "groupId": "grp_mwan7vei17_uz4ijg1sr",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z",
+       "code": "B02",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": true,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "rack_mwan7vei1c_y4bj6119b",
+      "before": null,
+      "after": {
+       "id": "rack_mwan7vei1c_y4bj6119b",
+       "type": "rack",
+       "name": "B03 raf (A yüzü)",
+       "x": 44.45,
+       "y": 20.95,
+       "length": 27,
+       "width": 1.1,
+       "height": 3,
+       "rotation": 90,
+       "groupId": "grp_mwan7vei17_uz4ijg1sr",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z",
+       "levels": 3,
+       "levelHeight": 0.9,
+       "bayCount": 10,
+       "bayOverrides": {},
+       "faces": {
+        "A": {
+         "aisleId": "aisle_mwan7vei1d_ybd0v7hud"
+        },
+        "B": {
+         "aisleId": null
+        }
+       },
+       "rackType": "minirack",
+       "positionsPerBay": 3,
+       "slotsPerPosition": 3,
+       "levelStart": 11
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7vei1d_ybd0v7hud",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7vei1d_ybd0v7hud",
+       "type": "aisle",
+       "name": "",
+       "x": 46.6,
+       "y": 19.9,
+       "length": 27,
+       "width": 3.2,
+       "height": 0,
+       "rotation": 90,
+       "groupId": "grp_mwan7vei17_uz4ijg1sr",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z",
+       "code": "B03",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": true,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7vei1e_1urqomyci4",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7vei1e_1urqomyci4",
+       "type": "aisle",
+       "name": "Ara koridor (baş)",
+       "x": 48.8,
+       "y": 4,
+       "length": 12.9,
+       "width": 4,
+       "height": 0,
+       "rotation": 0,
+       "groupId": "grp_mwan7vei17_uz4ijg1sr",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z",
+       "code": "B01-BAŞ",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": false,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7vei1f_1mvv6oah61",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7vei1f_1mvv6oah61",
+       "type": "aisle",
+       "name": "Ara koridor (son)",
+       "x": 48.8,
+       "y": 35,
+       "length": 12.9,
+       "width": 4,
+       "height": 0,
+       "rotation": 0,
+       "groupId": "grp_mwan7vei17_uz4ijg1sr",
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z",
+       "code": "B01-SON",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": false,
+       "equipment": ""
+      }
+     }
+    ],
+    "branch": false,
+    "redoChild": "n4_mwan7vei"
+   },
+   "n4_mwan7vei": {
+    "id": "n4_mwan7vei",
+    "parent": "n3_mwan7vei",
+    "children": [],
+    "type": "add",
+    "label": "Operasyon alanları ve ana koridor",
+    "time": "2026-11-10T12:05:05.082Z",
+    "patches": [
+     {
+      "coll": "objects",
+      "id": "aisle_mwan7vei1g_1okclbkm4x",
+      "before": null,
+      "after": {
+       "id": "aisle_mwan7vei1g_1okclbkm4x",
+       "type": "aisle",
+       "name": "Ana yürüyüş/forklift koridoru",
+       "x": 4,
+       "y": 39,
+       "length": 72,
+       "width": 4,
+       "height": 0,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z",
+       "code": "ANA",
+       "entry": "both",
+       "addressStartAt": "start",
+       "addressable": false,
+       "equipment": ""
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "area_mwan7vei1h_z4nse32pm",
+      "before": null,
+      "after": {
+       "id": "area_mwan7vei1h_z4nse32pm",
+       "type": "area",
+       "name": "Mal kabul",
+       "x": 4,
+       "y": 43.5,
+       "length": 26,
+       "width": 6,
+       "height": 0,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z",
+       "subtype": "receiving"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "area_mwan7vei1i_eqkzg11b1",
+      "before": null,
+      "after": {
+       "id": "area_mwan7vei1i_eqkzg11b1",
+       "type": "area",
+       "name": "Sevkiyat",
+       "x": 50,
+       "y": 43.5,
+       "length": 26,
+       "width": 6,
+       "height": 0,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z",
+       "subtype": "shipping"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "area_mwan7vei1j_16vt9a71n3",
+      "before": null,
+      "after": {
+       "id": "area_mwan7vei1j_16vt9a71n3",
+       "type": "area",
+       "name": "Ara stok",
+       "x": 66,
+       "y": 4,
+       "length": 10,
+       "width": 16,
+       "height": 0,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z",
+       "subtype": "staging"
+      }
+     },
+     {
+      "coll": "objects",
+      "id": "obs_mwan7vei1k_psvy0m1f3",
+      "before": null,
+      "after": {
+       "id": "obs_mwan7vei1k_psvy0m1f3",
+       "type": "obstacle",
+       "name": "Şarj istasyonu",
+       "x": 66,
+       "y": 25,
+       "length": 4,
+       "width": 3,
+       "height": 2,
+       "rotation": 0,
+       "groupId": null,
+       "status": "active",
+       "planVersion": 1,
+       "createdAt": "2026-11-10T12:05:05.082Z"
+      }
+     }
+    ],
+    "branch": false,
+    "redoChild": null
+   }
+  },
+  "current": "n4_mwan7vei",
+  "seq": 4
+ }
+}

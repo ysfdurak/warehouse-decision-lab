@@ -1,0 +1,645 @@
+/*
+ * WDL — Diyaloglar: şablon, toplu koridor, plan ayarları, plan listesi, yeni plan
+ * Her toplu işlemden önce önizleme gösterilir; onaylanınca TEK geçmiş adımı olarak uygulanır.
+ */
+(function (WDL) {
+  'use strict';
+  var G = WDL.geometry, M = WDL.model, T = WDL.templates, O = WDL.ops, V = WDL.validation, U = WDL.util, H = WDL.history;
+  var store = WDL.store, R = WDL.renderer;
+
+  var dlg;
+  function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function open(html, mount) {
+    dlg = document.getElementById('dlg');
+    dlg.innerHTML = '<div class="dlg">' + html + '</div>';
+    dlg.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', close); });
+    if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
+    // Her diyalog yeni bir iç kapsayıcı alır; olay dinleyicileri önceki diyaloglardan taşınmaz
+    if (mount) mount(dlg.firstChild);
+  }
+  function close() { if (dlg && dlg.open) { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); } }
+
+  function field(name, label, value, opts) {
+    opts = opts || {};
+    var type = opts.type || 'number';
+    return '<div class="field' + (opts.full ? ' full' : '') + '" data-f="' + name + '"><label>' + label + '</label><input name="' + name + '" type="' + type + '"' +
+      (type === 'number' ? ' inputmode="decimal" step="' + (opts.step || 'any') + '"' : '') + ' value="' + esc(value) + '">' + (opts.hint ? '<div class="hint">' + opts.hint + '</div>' : '') + '</div>';
+  }
+  function select(name, label, value, options, opts) {
+    opts = opts || {};
+    return '<div class="field' + (opts.full ? ' full' : '') + '"><label>' + label + '</label><select name="' + name + '">' +
+      options.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === value ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+  }
+  function readForm(root) {
+    var o = {};
+    root.querySelectorAll('input[name],select[name]').forEach(function (i) { o[i.name] = i.type === 'checkbox' ? i.checked : i.value; });
+    return o;
+  }
+
+  function existingCodes() { return Object.values(store.plan.objects).filter(function (o) { return o.type === 'aisle'; }).map(function (o) { return o.code; }); }
+
+  /** Mevcut nesnelerin sağında boş bir başlangıç noktası öner. */
+  function suggestOrigin() {
+    var objs = Object.values(store.plan.objects).filter(function (o) { return (o.type === 'rack' || o.type === 'aisle') && o.length > 0; });
+    if (!objs.length) return { x: 2, y: 2 };
+    var b = G.unionBox(objs);
+    return { x: U.round(b.maxX + 2, 1), y: U.round(Math.max(0, b.minY), 1) };
+  }
+
+  /** Önizleme SVG'si: depo sınırı, mevcut nesneler (soluk) ve yeni nesneler. */
+  function previewSvg(newObjs, badIds) {
+    var S = store.plan.site;
+    var all = Object.values(store.plan.objects).concat(newObjs).filter(function (o) { return o.length > 0 && o.width > 0; });
+    var b = G.unionBox(all.concat([{ minX: 0, minY: 0, maxX: S.width, maxY: S.depth }]));
+    var pad = Math.max(b.maxX - b.minX, b.maxY - b.minY) * 0.03;
+    var vb = (b.minX - pad) + ' ' + (b.minY - pad) + ' ' + (b.maxX - b.minX + 2 * pad) + ' ' + (b.maxY - b.minY + 2 * pad);
+    function poly(o, fill, stroke) {
+      return '<polygon points="' + G.corners(o).map(function (p) { return p.x.toFixed(3) + ',' + p.y.toFixed(3); }).join(' ') + '" fill="' + fill + '" stroke="' + stroke + '" vector-effect="non-scaling-stroke" stroke-width="1"/>';
+    }
+    var s = '<svg viewBox="' + vb + '" preserveAspectRatio="xMidYMid meet"><rect x="0" y="0" width="' + S.width + '" height="' + S.depth + '" fill="#fff" stroke="#8a94a3" vector-effect="non-scaling-stroke"/>';
+    Object.values(store.plan.objects).forEach(function (o) { if (o.length > 0 && o.width > 0) s += poly(o, '#e4e7ec', '#c3c9d1'); });
+    newObjs.forEach(function (o) {
+      var bad = badIds[o.id];
+      if (o.type === 'aisle') s += poly(o, bad ? '#fde2df' : '#f6f1e1', bad ? '#b42318' : '#c9b98a');
+      else s += poly(o, bad ? '#f9b4ab' : '#d6e4f3', bad ? '#b42318' : '#3a6ea5');
+    });
+    newObjs.forEach(function (o) {
+      if (o.type === 'aisle' && o.code) {
+        var c = G.center(o), fs = Math.max(0.6, Math.min(o.width * 0.6, 2));
+        s += '<text x="' + c.x + '" y="' + c.y + '" font-size="' + fs + '" text-anchor="middle" dominant-baseline="central" font-family="system-ui" font-weight="700" fill="#5c4a14">' + esc(o.code) + '</text>';
+      }
+    });
+    return s + '</svg>';
+  }
+
+  /** Yeni nesnelerin mevcut planla birlikte doğrulanması (önizleme için). */
+  function previewIssues(newObjs) {
+    var temp = { site: store.plan.site, objects: Object.assign({}, store.plan.objects), groups: {} };
+    newObjs.forEach(function (o) { temp.objects[o.id] = o; });
+    var ids = {}; newObjs.forEach(function (o) { ids[o.id] = 1; });
+    var issues = V.validatePlan(temp).filter(function (is) { return is.objectIds.some(function (id) { return ids[id]; }); });
+    var bad = {};
+    issues.forEach(function (is) { if (is.severity === 'error') is.objectIds.forEach(function (id) { bad[id] = 1; }); });
+    return { issues: issues, bad: bad };
+  }
+
+  function statsHtml(lines, issues) {
+    var errs = issues.filter(function (i) { return i.severity === 'error'; });
+    var warns = issues.filter(function (i) { return i.severity === 'warning'; });
+    var h = lines.join('<br>');
+    if (errs.length) h += '<br><b style="color:var(--danger)">' + errs.length + ' hata:</b> ' + errs.slice(0, 3).map(function (i) { return esc(i.message); }).join(' · ') + (errs.length > 3 ? ' …' : '');
+    if (warns.length) h += '<br><b style="color:var(--warn)">' + warns.length + ' uyarı:</b> ' + warns.slice(0, 2).map(function (i) { return esc(i.message); }).join(' · ') + (warns.length > 2 ? ' …' : '');
+    if (!errs.length && !warns.length) h += '<br><b style="color:var(--ok)">✓ Çakışma veya sınır ihlali yok.</b>';
+    return h;
+  }
+
+  // ---------------- Şablon ----------------
+  var lastTemplate = null;
+  function template() {
+    if (store.isLocked()) return store.emit('toast', { text: 'Onaylı plan kilitli.' });
+    var d = Object.assign({}, T.DEFAULTS, lastTemplate || {});
+    var o = suggestOrigin(); d.originX = o.x; d.originY = o.y;
+    if (lastTemplate) {
+      // Son kullanılan kodların devamını öner
+      try { var r = U.codeRange(lastTemplate.codeStart, lastTemplate.codeEnd); var m = /^(.*?)(\d+)$/.exec(r[r.length - 1]); var n = +m[2] + 1, pw = m[2].length; var pz = function (x) { x = String(x); while (x.length < pw) x = '0' + x; return x; };
+        d.codeStart = m[1] + pz(n); d.codeEnd = m[1] + pz(n + r.length - 1); } catch (e) { /* yoksay */ }
+    }
+    // Planda kullanılan kodlarla çakışmayan bir harf öneki öner (A1–A4 doluysa B1–B4 ...)
+    var used = {}; existingCodes().forEach(function (c) { used[String(c).toUpperCase()] = 1; });
+    try {
+      var want = U.codeRange(d.codeStart, d.codeEnd).length;
+      if (U.codeRange(d.codeStart, d.codeEnd).some(function (c) { return used[c.toUpperCase()]; })) {
+        for (var li = 0; li < 26; li++) {
+          var L = String.fromCharCode(65 + li), free = true;
+          var pad2 = function (x) { return x < 10 ? '0' + x : String(x); };
+          for (var k = 1; k <= want; k++) if (used[L + pad2(k)] || used[L + k]) { free = false; break; }
+          if (free) { d.codeStart = L + '01'; d.codeEnd = L + pad2(want); break; }
+        }
+      }
+    } catch (e) { /* yoksay */ }
+    var layouts = [['single', 'Tekli', 'R K R K'], ['facing', 'Karşılıklı', 'R K R · R K R'], ['backToBack', 'Sırt sırta', 'R K R|R K R']];
+    var html = '<header><h2>Şablonla raf–koridor bloğu oluştur</h2><button class="btn" data-close>✕</button></header><div class="body"><div>' +
+      '<div class="field"><label>Raf–koridor düzeni</label><div class="layoutpick">' + layouts.map(function (l) {
+        return '<button type="button" data-layout="' + l[0] + '"' + (d.layout === l[0] ? ' class="active"' : '') + '><span class="pic">' + l[2] + '</span>' + l[1] + '</button>'; }).join('') + '</div>' +
+      '<input type="hidden" name="layout" value="' + d.layout + '"><div class="hint">R = raf sırası, K = koridor, | = sırt sırta boşluk</div></div>' +
+      '<div class="form" style="margin-top:10px">' +
+      field('codeStart', 'Başlangıç koridor kodu', d.codeStart, { type: 'text' }) + field('codeEnd', 'Bitiş koridor kodu', d.codeEnd, { type: 'text', hint: '<span id="codeCount"></span>' }) +
+      select('orientation', 'Raf yönü', d.orientation, [['vertical', 'Dikey (raflar Y boyunca)'], ['horizontal', 'Yatay (raflar X boyunca)']], { full: true }) +
+      field('rackLength', 'Raf uzunluğu (m)', d.rackLength) + field('rackDepth', 'Raf derinliği (m)', d.rackDepth) +
+      select('rackType', 'Raf tipi', d.rackType, Object.keys(M.RACK_TYPES).map(function (k) { return [k, M.RACK_TYPES[k].label]; }), { full: true }) +
+      field('bayCount', 'Göz sayısı (raf başı)', d.bayCount, { step: 1 }) + field('levels', 'Raf kat sayısı', d.levels, { step: 1, hint: 'Zemin katı 01' }) +
+      field('positionsPerBay', 'Gözdeki palet pozisyonu', d.positionsPerBay, { step: 1, hint: 'Adresteki "sıra" birimi' }) + field('slotsPerPosition', 'Palet alanı başına adres', d.slotsPerPosition, { step: 1, hint: 'Palet rafı 1, minirack 3' }) +
+      field('levelStart', 'İlk raf katı kodu', d.levelStart, { step: 1, hint: 'Palet 01, minirack 11' }) +
+      field('levelHeight', 'Kat yüksekliği (m)', d.levelHeight) + field('rackHeight', 'Raf yüksekliği (m)', d.rackHeight) +
+      field('aisleWidth', 'Koridor genişliği (m)', d.aisleWidth, { hint: 'Sabit güvenli değer varsayılmaz' }) +
+      field('flueGap', 'Sırt sırta boşluk (m)', d.flueGap) + field('unitGap', 'Bloklar arası boşluk (m)', d.unitGap) +
+      '<div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="crossAisles"' + (d.crossAisles ? ' checked' : '') + '> Baş/son ara koridor</label></div>' +
+      field('crossAisleWidth', 'Ara koridor genişliği (m)', d.crossAisleWidth) +
+      field('originX', 'Başlangıç X (m)', d.originX) + field('originY', 'Başlangıç Y (m)', d.originY) +
+      '<div class="field full"><label class="check"><input type="checkbox" name="group"' + (d.group ? ' checked' : '') + '> Oluşturulanları raf grubu olarak bağla (her nesne yine ayrı düzenlenebilir)</label></div>' +
+      '</div></div><div class="preview"><svg></svg><div class="stats" id="tplStats"></div></div></div>' +
+      '<footer><span class="msg">Onaydan sonra tek adımda geri alınabilir.</span><button class="btn" data-close>Vazgeç</button><button class="btn primary" id="tplCreate">Oluştur</button></footer>';
+    var result = null;
+    open(html, function (root) {
+      var timer;
+      function update() {
+        var p = readForm(root);
+        root.querySelector('[data-f="flueGap"]').style.display = p.layout === 'backToBack' ? '' : 'none';
+        root.querySelector('[data-f="unitGap"]').style.display = p.layout === 'facing' ? '' : 'none';
+        root.querySelector('[data-f="crossAisleWidth"]').style.display = p.crossAisles ? '' : 'none';
+        var stats = root.querySelector('#tplStats'), btn = root.querySelector('#tplCreate');
+        try {
+          var cc = U.codeRange(p.codeStart, p.codeEnd, 200);
+          root.querySelector('#codeCount').textContent = cc.length + ' koridor üretilecek';
+        } catch (e) { root.querySelector('#codeCount').textContent = ''; }
+        try {
+          result = T.rackBlock(p, existingCodes());
+          var pi = previewIssues(result.objects), s = result.summary, ex = s.extent;
+          root.querySelector('.preview svg').outerHTML = previewSvg(result.objects, pi.bad);
+          stats.className = 'stats';
+          stats.innerHTML = statsHtml([
+            '<b>' + s.racks + '</b> raf sırası, <b>' + s.aisles + '</b> koridor' + (s.crossAisles ? ' + ' + s.crossAisles + ' ara koridor' : '') + ', <b>' + s.bays + '</b> göz, <b>' + s.positions + '</b> adres birimi',
+            'Kapladığı alan: ' + U.round(ex.maxX - ex.minX, 2) + ' × ' + U.round(ex.maxY - ex.minY, 2) + ' m (X ' + U.round(ex.minX, 2) + '–' + U.round(ex.maxX, 2) + ', Y ' + U.round(ex.minY, 2) + '–' + U.round(ex.maxY, 2) + ')'
+          ], pi.issues);
+          btn.disabled = false;
+          btn.textContent = Object.keys(pi.bad).length ? 'Hatalarla oluştur' : 'Oluştur';
+        } catch (e) {
+          result = null; stats.className = 'stats bad'; stats.textContent = e.message; btn.disabled = true;
+        }
+        var nBad = result ? previewIssues(result.objects).issues.filter(function (i) { return i.severity === 'error'; }).length : 0;
+        root.querySelector('footer .msg').innerHTML = result ? (nBad ? '<span style="color:var(--danger)">Önizlemede ' + nBad + ' hata var (ayrıntı önizleme altında). Başlangıç X/Y veya ölçüleri değiştirin.</span>' : 'Onaydan sonra tek adımda geri alınabilir.') : '<span style="color:var(--danger)">' + esc(stats.textContent) + '</span>';
+      }
+      root.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(update, 120); });
+      root.addEventListener('change', function (e) {
+        // Raf tipi seçilince tipin varsayılan bölme ve kat değeri forma yazılır
+        if (e.target.name === 'rackType') {
+          var rt = M.RACK_TYPES[e.target.value];
+          root.querySelector('input[name=slotsPerPosition]').value = rt.slotsPerPosition;
+          root.querySelector('input[name=levels]').value = rt.levels;
+          root.querySelector('input[name=levelStart]').value = rt.levelStart;
+        }
+        update();
+      });
+      root.querySelectorAll('[data-layout]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          root.querySelectorAll('[data-layout]').forEach(function (x) { x.classList.toggle('active', x === b); });
+          root.querySelector('input[name=layout]').value = b.getAttribute('data-layout'); update();
+        });
+      });
+      root.querySelector('#tplCreate').addEventListener('click', function () {
+        if (!result) return;
+        lastTemplate = readForm(root);
+        var label = 'Şablon: ' + (result.group ? result.group.name : result.summary.racks + ' raf, ' + result.summary.aisles + ' koridor');
+        if (store.exec(O.addObjects(store.plan, result.objects, result.group, label))) {
+          store.setSelection(result.objects.map(function (o) { return o.id; }));
+          close();
+          var ex = result.summary.extent;
+          R.fit({ minX: Math.min(0, ex.minX) - 2, minY: Math.min(0, ex.minY) - 2, maxX: Math.max(store.plan.site.width, ex.maxX) + 2, maxY: Math.max(store.plan.site.depth, ex.maxY) + 2 });
+          store.emit('toast', { text: result.objects.length + ' nesne oluşturuldu.', undo: true });
+        }
+      });
+      update();
+    });
+  }
+
+  // ---------------- Toplu koridor ----------------
+  function aisles() {
+    if (store.isLocked()) return store.emit('toast', { text: 'Onaylı plan kilitli.' });
+    var o = suggestOrigin();
+    var html = '<header><h2>Koridorları kod aralığıyla toplu oluştur</h2><button class="btn" data-close>✕</button></header><div class="body"><div class="form">' +
+      field('codeStart', 'Başlangıç kodu', 'A1', { type: 'text' }) + field('codeEnd', 'Bitiş kodu', 'A10', { type: 'text', hint: 'A1–A10 → 10 koridor' }) +
+      select('orientation', 'Yön', 'vertical', [['vertical', 'Dikey'], ['horizontal', 'Yatay']], { full: true }) +
+      field('originX', 'Başlangıç X (m)', o.x) + field('originY', 'Başlangıç Y (m)', o.y) +
+      field('length', 'Koridor uzunluğu (m)', 27) + field('width', 'Koridor genişliği (m)', 3.2) +
+      field('pitch', 'Eksenler arası mesafe (m)', 5.6, { full: true, hint: 'Bir koridorun başından diğerinin başına; arada raf için yer kalır.' }) +
+      '</div><div class="preview"><svg></svg><div class="stats" id="aStats"></div></div></div>' +
+      '<footer><span class="msg">Rafsız koridor dizisi üretir. Raflı blok için Şablon kullanın.</span><button class="btn" data-close>Vazgeç</button><button class="btn primary" id="aCreate">Oluştur</button></footer>';
+    var result = null;
+    open(html, function (root) {
+      function update() {
+        var p = readForm(root), stats = root.querySelector('#aStats'), btn = root.querySelector('#aCreate');
+        try {
+          result = T.aisleSeries(p, existingCodes());
+          var pi = previewIssues(result.objects);
+          root.querySelector('.preview svg').outerHTML = previewSvg(result.objects, pi.bad);
+          stats.className = 'stats'; stats.innerHTML = statsHtml(['<b>' + result.summary.aisles + '</b> koridor: ' + esc(result.objects[0].code) + ' … ' + esc(result.objects[result.objects.length - 1].code)], pi.issues);
+          btn.disabled = false;
+        } catch (e) { result = null; stats.className = 'stats bad'; stats.textContent = e.message; btn.disabled = true; }
+      }
+      root.addEventListener('input', update);
+      root.querySelector('#aCreate').addEventListener('click', function () {
+        if (!result) return;
+        if (store.exec(O.addObjects(store.plan, result.objects, null, 'Toplu koridor: ' + result.objects[0].code + '–' + result.objects[result.objects.length - 1].code))) {
+          store.setSelection(result.objects.map(function (x) { return x.id; })); close();
+          store.emit('toast', { text: result.objects.length + ' koridor oluşturuldu.', undo: true });
+        }
+      });
+      update();
+    });
+  }
+
+  // ---------------- Plan ayarları ----------------
+  function planSettings() {
+    var p = store.plan, locked = store.isLocked(), c = V.counts(store.physicalIssues());
+    var AF = WDL.addressFormat, af = AF.normalize((p.settings || {}).address);
+    var html = '<header><h2>Plan ayarları</h2><button class="btn" data-close>✕</button></header><div class="body single"><div class="form">' +
+      field('name', 'Plan adı', p.name, { type: 'text', full: true }) +
+      select('kind', 'Plan türü', p.kind, [['operational', 'Operasyonel plan'], ['scenario', 'Deneysel senaryo planı']], { full: true }) +
+      field('width', 'Depo genişliği X (m)', p.site.width) + field('depth', 'Depo derinliği Y (m)', p.site.depth) +
+      field('height', 'İç yükseklik (m)', p.site.height) + field('gridStep', 'Grid / yapışma adımı (m)', (p.settings || {}).gridStep || 0.5) +
+      '<div class="field full"><label class="check"><input type="checkbox" name="snap"' + ((p.settings || {}).snap !== false ? ' checked' : '') + '> Grid\'e ve nesne kenarlarına yapış (Alt basılıyken geçici kapalı)</label></div>' +
+      '</div>' +
+      '<div class="sec">Adres biçimi</div><div class="form">' +
+      field('afSite', 'Adres kodu (bu depo / depo katı)', af.siteCode, { type: 'text', hint: 'Her depo veya depo içi kat için farklı kod' }) +
+      field('afSep', 'Ayraç', af.separator, { type: 'text' }) +
+      '<div class="field"><label>Kat bilgisi (çok katlı)</label><select name="afFloor">' + [['none', 'Yok (kodlar katlar arası tekil olmalı)'], ['site', 'Kat başına adres kodu (Katlar penceresi)'], ['segment', 'Ayrı kat hanesi: 001-K1-A01-…']].map(function (o) { return '<option value="' + o[0] + '"' + ((af.floorMode || 'none') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+      field('wSite', 'Adres kodu hanesi', af.widths.site, { step: 1 }) + field('wAisle', 'Koridor hanesi', af.widths.aisle, { step: 1, hint: 'A1 → A01 (3 hane)' }) +
+      field('wPos', 'Sıra (palet pozisyonu) hanesi', af.widths.position, { step: 1 }) + field('wLevel', 'Raf katı hanesi', af.widths.level, { step: 1, hint: 'Zemin = 01' }) +
+      '<div class="field full"><div class="info">Örnek adres: <b id="afPreview"></b> <span class="hint">(Adres kodu–Koridor–Sıra–Raf katı). Adres üretimi Aşama 2\'de; burada yalnızca biçim tanımlanır.</span></div></div>' +
+      '</div><div id="psErr" class="info warn hidden"></div>' +
+      '<div class="sec">Plan sürümü ve onay</div>' +
+      '<div class="card"><div class="row"><span>Sürüm</span><b>v' + p.version + (p.parentPlanId ? ' (önceki sürümden türetildi)' : '') + '</b></div>' +
+      '<div class="row"><span>Durum</span><b>' + (p.status === 'approved' ? 'Onaylı — ' + new Date(p.approvedAt).toLocaleString('tr-TR') : 'Taslak') + '</b></div>' +
+      '<div class="row"><span>Fiziksel doğrulama</span><b>' + c.error + ' hata · ' + c.warning + ' uyarı</b></div>' +
+      (p.status === 'approved'
+        ? '<p class="hint">Onaylı plan sessizce değiştirilemez. Düzenlemek için yeni bir taslak sürüm oluşturun; onaylı sürüm aynen korunur.</p><button class="btn primary" id="psDraft">Taslak kopya oluştur (v' + (p.version + 1) + ')</button>'
+        : '<p class="hint">Onaylanan plan kilitlenir. Onay yetkisi kuralı henüz kesinleşmedi; şu an her kullanıcı onaylayabilir.</p><button class="btn" id="psApprove"' + (c.error ? ' disabled' : '') + '>Planı onayla</button>' + (c.error ? ' <span class="hint" style="color:var(--danger)">' + c.error + ' hata giderilmeden onaylanamaz.</span>' : '')) +
+      '</div></div>' +
+      '<footer><button class="btn" data-close>Kapat</button>' + (locked ? '' : '<button class="btn primary" id="psSave">Uygula</button>') + '</footer>';
+    open(html, function (root) {
+      if (locked) root.querySelectorAll('.form input,.form select').forEach(function (i) { i.disabled = true; });
+      function readAf() {
+        var f = readForm(root);
+        return { siteCode: f.afSite.trim(), separator: f.afSep, floorMode: f.afFloor || 'none', widths: { site: Number(f.wSite), aisle: Number(f.wAisle), position: Number(f.wPos), level: Number(f.wLevel) } };
+      }
+      function prev() {
+        var a = readAf(), errs = AF.check(a), el = root.querySelector('#afPreview');
+        el.textContent = errs.length ? '—' : AF.format({ aisle: 'A1', position: 500, level: 1 }, a);
+      }
+      root.addEventListener('input', prev); prev();
+      var save = root.querySelector('#psSave');
+      if (save) save.addEventListener('click', function () {
+        var f = readForm(root), err = [];
+        var w = Number(f.width), d = Number(f.depth), h = Number(f.height), g = Number(f.gridStep);
+        if (!(w > 0) || !(d > 0)) err.push('Depo ölçüleri 0\'dan büyük olmalı.');
+        if (!(h > 0)) err.push('İç yükseklik 0\'dan büyük olmalı.');
+        if (!(g > 0) || g > 10) err.push('Grid adımı 0–10 m arasında olmalı.');
+        if (!f.name.trim()) err.push('Plan adı boş olamaz.');
+        var afv = readAf(); err = err.concat(AF.check(afv));
+        var box = root.querySelector('#psErr');
+        if (err.length) { box.textContent = err.join(' '); box.classList.remove('hidden'); return; }
+        var cmd = O.updatePlanMeta(store.plan, { name: f.name.trim(), kind: f.kind, site: { width: w, depth: d, height: h }, settings: { gridStep: g, snap: !!f.snap, address: afv } }, 'Plan ayarları değiştirildi');
+        if (cmd.patches.length) store.exec(cmd);
+        close(); R.render();
+      });
+      var ap = root.querySelector('#psApprove');
+      if (ap) ap.addEventListener('click', function () {
+        store.revalidate();
+        if (V.counts(store.physicalIssues()).error) return;
+        store.exec(O.updatePlanMeta(store.plan, { status: 'approved', approvedAt: new Date().toISOString() }, 'Plan onaylandı (v' + store.plan.version + ')'));
+        store.saveNow(); close(); store.emit('toast', { text: 'Plan onaylandı ve kilitlendi.' });
+      });
+      var dr = root.querySelector('#psDraft');
+      if (dr) dr.addEventListener('click', function () { close(); WDL.ui.createDraftCopy(); });
+    });
+  }
+
+  // ---------------- Yeni plan ----------------
+  function newPlan() {
+    var html = '<header><h2>Yeni depo planı</h2><button class="btn" data-close>✕</button></header><div class="body single"><div class="form">' +
+      field('name', 'Plan adı', 'Yeni depo planı', { type: 'text', full: true }) +
+      field('width', 'Depo genişliği X (m)', 60) + field('depth', 'Depo derinliği Y (m)', 40) +
+      field('height', 'İç yükseklik (m)', 10) +
+      select('kind', 'Plan türü', 'operational', [['operational', 'Operasyonel plan'], ['scenario', 'Deneysel senaryo']]) +
+      '<div class="field full"><label class="check"><input type="checkbox" name="walls" checked> Çevre duvarlarını ekle (0,3 m)</label></div>' +
+      '</div><div id="npErr" class="info warn hidden"></div></div><footer><button class="btn" data-close>Vazgeç</button><button class="btn primary" id="npOk">Oluştur</button></footer>';
+    open(html, function (root) {
+      root.querySelector('#npOk').addEventListener('click', function () {
+        var f = readForm(root), w = Number(f.width), d = Number(f.depth), h = Number(f.height);
+        if (!(w > 0 && d > 0 && h > 0) || w > 5000 || d > 5000) { var b = root.querySelector('#npErr'); b.textContent = 'Ölçüler 0\'dan büyük ve 5000 m\'den küçük olmalı.'; b.classList.remove('hidden'); return; }
+        close();
+        WDL.ui.startPlan(function () {
+          var plan = M.createPlan({ name: f.name || 'Yeni depo planı', width: w, depth: d, height: h, kind: f.kind });
+          var state = { plan: plan, history: H.createHistory() };
+          if (f.walls) {
+            var t = 0.3, mk = function (x, y, L, W, n) { var o = M.createObject('wall', { name: n }); o.x = x; o.y = y; o.length = L; o.width = W; return o; };
+            H.execute(state, O.addObjects(plan, [mk(0, 0, w, t, 'Kuzey duvar'), mk(0, d - t, w, t, 'Güney duvar'), mk(0, 0, t, d, 'Batı duvar'), mk(w - t, 0, t, d, 'Doğu duvar')], null, 'Çevre duvarları'));
+          }
+          return state;
+        });
+      });
+    });
+  }
+
+  // ---------------- Plan listesi ----------------
+  function plans() {
+    WDL.db.listPlans().then(function (list) {
+      var cur = store.plan && store.plan.id;
+      var rows = list.map(function (p) {
+        return '<tr><td><b>' + esc(p.name) + '</b>' + (p.id === cur ? ' <span class="badge">açık</span>' : '') + '<br><small>' + esc(p.id) + '</small></td><td>v' + p.version + ' · ' + (p.status === 'approved' ? 'Onaylı' : 'Taslak') + '<br><small>' + (p.kind === 'scenario' ? 'Senaryo' : 'Operasyonel') + '</small></td><td>' + p.objectCount + '</td><td>' + new Date(p.updatedAt).toLocaleString('tr-TR') + '</td>' +
+          '<td><button class="btn" data-open="' + p.id + '">Aç</button> ' + (p.status === 'approved' || p.id === cur ? '' : '<button class="btn danger" data-del="' + p.id + '">Sil</button>') + '</td></tr>';
+      }).join('');
+      var html = '<header><h2>Yerel planlar</h2><button class="btn" data-close>✕</button></header><div class="body single">' +
+        '<div class="info">Planlar yalnızca bu tarayıcıda (' + (WDL.db.mode() === 'indexeddb' ? 'IndexedDB' : 'geçici bellek — kalıcı değil!') + ') tutulur. Tarayıcı verilerini silmek planları da siler; düzenli JSON yedek alın. Onaylı planlar buradan silinemez.</div>' +
+        (list.length ? '<table class="planlist"><tr><th>Plan</th><th>Sürüm</th><th>Nesne</th><th>Son kayıt</th><th></th></tr>' + rows + '</table>' : '<div class="empty">Kayıtlı plan yok.</div>') +
+        '</div><footer><button class="btn" data-close>Kapat</button></footer>';
+      open(html, function (root) {
+        root.addEventListener('click', function (e) {
+          var o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
+          if (o) { close(); WDL.ui.openPlan(o.getAttribute('data-open')); }
+          if (d) {
+            if (d.getAttribute('data-confirm')) { WDL.db.deletePlan(d.getAttribute('data-del')).then(plans); }
+            else { d.setAttribute('data-confirm', '1'); d.textContent = 'Emin misiniz? Sil'; }
+          }
+        });
+      });
+    });
+  }
+
+  /** R21 Katlar penceresi: ekle / düzenle / sil (boş kat), asma kat sınırı. Tek kat varsayılan; hepsi isteğe bağlı. */
+  function floors() {
+    var p = store.plan, fl = WDL.util.clone(WDL.model.floorsOf(p)), M = WDL.model;
+    function count(id) { return Object.values(p.objects).filter(function (o) { return M.floorOf(p, o) === id || (o.floors || []).indexOf(id) >= 0; }).length; }
+    function rowsHtml() {
+      return fl.map(function (x, i) {
+        var b = x.bounds ? [x.bounds.x, x.bounds.y, x.bounds.w, x.bounds.h].join(', ') : '';
+        return '<tr><td><input type="text" data-fi="' + i + ':name" value="' + esc(x.name) + '" style="width:120px"></td><td><input type="text" data-fi="' + i + ':code" value="' + esc(x.code) + '" style="width:50px" title="Ayrı kat hanesi için kod"></td><td><input type="text" data-fi="' + i + ':siteCode" value="' + esc(x.siteCode || '') + '" style="width:60px" title="Kat başına adres kodu modu için"></td>' +
+          '<td><select data-fi="' + i + ':kind"><option value="building"' + (x.kind !== 'mezzanine' ? ' selected' : '') + '>Bina katı</option><option value="mezzanine"' + (x.kind === 'mezzanine' ? ' selected' : '') + '>Asma kat</option></select></td>' +
+          '<td><input type="number" step="0.1" data-fi="' + i + ':elevation" value="' + esc(x.elevation || 0) + '" style="width:60px"></td><td><input type="text" data-fi="' + i + ':bounds" value="' + esc(b) + '" placeholder="x, y, en, boy" style="width:110px" title="Asma kat sınırı (m)"></td>' +
+          '<td>' + count(x.id) + '</td><td>' + (fl.length > 1 && !count(x.id) ? '<button class="btn danger" data-fdel="' + i + '">Sil</button>' : '') + '</td></tr>';
+      }).join('');
+    }
+    function html() {
+      return '<header><h2>Katlar (çok katlı depo)</h2><button class="btn" data-close>✕</button></header><div class="body single"><p class="hint">Tek kat varsayılandır; katlar isteğe bağlıdır. Nesneler etkin kata eklenir. Katlar arası geçiş "Kat geçişi" nesnesiyle (asansör, rampa, VRC, konveyör, merdiven) tanımlanır. Kat sırası yüksekliğe göre.</p>' +
+        '<table class="simple"><tr><th>Ad</th><th>Kat kodu</th><th>Adres kodu</th><th>Tür</th><th>Yükseklik (m)</th><th>Asma kat sınırı</th><th>Nesne</th><th></th></tr>' + rowsHtml() + '</table>' +
+        '<div class="btnrow"><button class="btn" data-fadd="building">Bina katı ekle</button><button class="btn" data-fadd="mezzanine">Asma kat ekle</button></div><div id="flErr" class="info warn hidden"></div></div>' +
+        '<footer><button class="btn" data-close>Vazgeç</button><button class="btn primary" data-fsave>Kaydet</button></footer>';
+    }
+    function read(root) {
+      root.querySelectorAll('[data-fi]').forEach(function (inp) {
+        var k = inp.getAttribute('data-fi').split(':'), x = fl[+k[0]];
+        if (k[1] === 'elevation') x.elevation = Number(inp.value) || 0;
+        else if (k[1] === 'bounds') { var v = inp.value.split(/[,; ]+/).filter(Boolean).map(Number); x.bounds = v.length === 4 && v.every(function (n) { return isFinite(n); }) && v[2] > 0 && v[3] > 0 ? { x: v[0], y: v[1], w: v[2], h: v[3] } : null; if (!x.bounds) delete x.bounds; }
+        else x[k[1]] = inp.value.trim();
+      });
+    }
+    open(html(), function (root) {
+      root.addEventListener('click', function (e) {
+        var a = e.target.closest('[data-fadd],[data-fdel],[data-fsave]'); if (!a) return;
+        read(root);
+        if (a.hasAttribute('data-fadd')) { var n = fl.length; fl.push({ id: WDL.util.newId('fl'), name: (a.getAttribute('data-fadd') === 'mezzanine' ? 'Asma kat ' : 'Kat ') + n, code: 'K' + n, siteCode: '', kind: a.getAttribute('data-fadd'), elevation: n * 4 }); root.innerHTML = html(); root.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', close); }); return; }
+        if (a.hasAttribute('data-fdel')) { fl.splice(+a.getAttribute('data-fdel'), 1); root.innerHTML = html(); root.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', close); }); return; }
+        var errs = [], seen = {};
+        fl.forEach(function (x) { if (!x.name) errs.push('Kat adı boş olamaz.'); if (seen[x.code]) errs.push('Kat kodu tekrar ediyor: ' + x.code); seen[x.code] = 1; });
+        if (errs.length) { var el = root.querySelector('#flErr'); el.textContent = errs.join(' '); el.classList.remove('hidden'); return; }
+        store.exec(WDL.ops.updatePlanMeta(p, { floors: fl }, 'Katlar güncellendi (' + fl.length + ')'));
+        close(); WDL.ui.updateToolbar && WDL.ui.updateToolbar();
+      });
+    });
+  }
+
+  WDL.dialogs = { floors: floors, open: open, close: close, template: template, aisles: aisles, planSettings: planSettings, newPlan: newPlan, plans: plans, previewIssues: previewIssues };
+})(globalThis.WDL = globalThis.WDL || {});
+
+/*
+ * WDL — Adres diyalogları (Aşama 2): adres oluşturma ve CSV içe aktarma
+ */
+(function (WDL) {
+  'use strict';
+  var A = WDL.addressing, AF = WDL.addressFormat, store = WDL.store, D = WDL.dialogs;
+  function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  var last = null; // son kullanılan seçenekler (oturum içi)
+
+  function optionsForm(o, opts) {
+    opts = opts || {};
+    function sel(name, label, val, list, hint) {
+      return '<div class="field"><label>' + label + '</label><select name="' + name + '">' + list.map(function (x) { return '<option value="' + x[0] + '"' + (String(x[0]) === String(val) ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
+    }
+    function num(name, label, val, hint) { return '<div class="field"><label>' + label + '</label><input type="number" step="1" min="0" name="' + name + '" value="' + val + '">' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>'; }
+    var h = '<div class="field"><label>Karşılıklı yüz modeli</label><div class="layoutpick" style="grid-template-columns:1fr 1fr">' +
+      '<button type="button" data-model="A"' + (o.model === 'A' ? ' class="active"' : '') + '><span class="pic">sol 1 3 5 · sağ 2 4 6</span>Model A — tek / çift</button>' +
+      '<button type="button" data-model="B"' + (o.model === 'B' ? ' class="active"' : '') + '><span class="pic">A01: 1 2 3 · A02: 1 2 3</span>Model B — her yüz ayrı kod</button>' +
+      '</div><input type="hidden" name="model" value="' + o.model + '"></div>';
+    h += '<div class="form" style="margin-top:8px">' +
+      sel('oddSide', 'Tek numara / tek kod tarafı', o.oddSide, [['left', 'Sol yüz (yürüme yönüne göre)'], ['right', 'Sağ yüz']]) +
+      (opts.scopeList ? sel('scope', 'Kapsam', opts.scope, opts.scopeList) : '<div></div>') +
+      '</div><div class="sec">Geçici varsayılanlar — henüz kesinleşmedi</div><div class="form">' +
+      num('start', 'Başlangıç numarası', o.start) + num('step', 'Adım', o.step, 'Model A\'da yüz başına etkin adım 2×') +
+      sel('direction', 'Yön', o.direction, [['asc', 'Artan'], ['desc', 'Azalan']], 'Başlangıç ucu: koridorun "adres başlangıcı" ayarı') +
+      sel('disabledBays', 'Kapalı gözler', o.disabledBays, [['reserve', 'Numara ayrılır (pasif adres)'], ['skip', 'Atlanır']]) +
+      sel('perRack', 'Aynı yüzde ardışık raflar', o.perRack, [['continue', 'Numara devam eder'], ['restart', 'Her rafta baştan']]) +
+      (opts.showMode ? sel('mode', 'Mevcut adresler', o.mode, [['keep', 'Korunur, yalnız eksikler üretilir'], ['renumber', 'Kimlik korunur, kod yeni kurala göre güncellenir']]) : '<div></div>') +
+      '</div>';
+    return h;
+  }
+
+  function readOptions(root) {
+    var o = {};
+    root.querySelectorAll('input[name],select[name]').forEach(function (i) { o[i.name] = i.value; });
+    o.start = Number(o.start); o.step = Number(o.step);
+    return o;
+  }
+
+  function bindModel(root, update) {
+    root.querySelectorAll('[data-model]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        root.querySelectorAll('[data-model]').forEach(function (x) { x.classList.toggle('active', x === b); });
+        root.querySelector('input[name=model]').value = b.getAttribute('data-model'); update();
+      });
+    });
+  }
+
+  function issuesHtml(issues) {
+    if (!issues.length) return '<div style="color:var(--ok);font-weight:600">✓ Kural ihlali yok.</div>';
+    return issues.slice(0, 8).map(function (i) {
+      var c = i.severity === 'error' ? 'var(--danger)' : i.severity === 'warning' ? 'var(--warn)' : 'var(--muted)';
+      return '<div style="color:' + c + '">' + (i.severity === 'error' ? 'Hata: ' : i.severity === 'warning' ? 'Uyarı: ' : 'Bilgi: ') + esc(i.message) + '</div>';
+    }).join('') + (issues.length > 8 ? '<div class="hint">… ' + (issues.length - 8) + ' madde daha</div>' : '');
+  }
+
+  function generateDialog(gopts) {
+    gopts = gopts || {};
+    if (store.isLocked()) return store.emit('toast', { text: 'Onaylı plan kilitli.' });
+    var nProf = (store.plan.addressProfiles || []).length;
+    var o = Object.assign({}, A.DEFAULT_OPTIONS, last || {});
+    var selAisles = store.selection.filter(function (id) { var x = store.plan.objects[id]; return x && x.type === 'aisle'; });
+    var scopeList = [['all', 'Tüm adres taşıyan koridorlar (tek kural)']];
+    if (nProf) scopeList.unshift(['profiles', 'Kural profillerine göre (' + nProf + ' profil, her bölge kendi kuralıyla)']);
+    if (selAisles.length) scopeList.push(['sel', 'Yalnız seçili ' + selAisles.length + ' koridor']);
+    var defScope = gopts.scope && scopeList.some(function (x) { return x[0] === gopts.scope; }) ? gopts.scope : nProf ? 'profiles' : selAisles.length ? 'sel' : 'all';
+    var hasAdr = Object.keys(store.plan.addresses || {}).length > 0;
+    var html = '<header><h2>Adres oluştur</h2><button class="btn" data-close>✕</button></header><div class="body"><div>' +
+      optionsForm(o, { scopeList: scopeList, scope: defScope, showMode: hasAdr }) + '<div class="info hidden" id="agProfNote" style="margin-top:8px">Profil kapsamında her koridor kendi profilinin kurallarıyla üretilir; yukarıdaki model/numara seçenekleri kullanılmaz (yalnız "mevcut adresler" seçeneği geçerli). Profilleri Kural profilleri sekmesinden düzenleyin.</div>' +
+      '</div><div class="preview" style="padding:10px;overflow:auto;max-height:70vh"><div id="agOut"></div></div></div>' +
+      '<footer><span class="msg" id="agMsg"></span><button class="btn" data-close>Vazgeç</button><button class="btn primary" id="agOk">Adresleri oluştur</button></footer>';
+    var prepared = null;
+    D.open(html, function (root) {
+      function update() {
+        var opt = readOptions(root);
+        if (opt.scope === 'sel') opt.aisleIds = selAisles;
+        var byProf = opt.scope === 'profiles';
+        root.querySelector('#agProfNote').classList.toggle('hidden', !byProf);
+        var res = byProf ? A.generateProfiles(store.plan) : A.generate(store.plan, opt);
+        if (byProf) opt.model = 'profil';
+        prepared = A.prepare(store.plan, res, opt.mode || 'keep');
+        var st = prepared.stats, fmt = AF.normalize(store.plan.settings.address);
+        var h = '<div class="sec" style="margin-top:0">Önizleme</div><div><b>' + res.items.length + '</b> adres yuvası · <b>' + st.create + '</b> yeni' +
+          (st.unchanged ? ' · ' + st.unchanged + ' zaten aynı' : '') + (st.keep ? ' · ' + st.keep + ' mevcut korunacak' : '') + (st.recode ? ' · <b>' + st.recode + '</b> kod güncellenecek' : '') + '</div>';
+        if (prepared.conflicts.length) h += '<div style="color:var(--danger)">' + prepared.conflicts.length + ' kod başka bir adresle çakışıyor (ör. ' + esc(prepared.conflicts[0].code) + ').</div>';
+        h += '<div style="margin:6px 0">' + issuesHtml(res.issues) + '</div>';
+        // İlk koridordan örnek
+        var first = res.perAisle[0];
+        if (first) {
+          var sample = function (side) {
+            var out = [];
+            res.items.forEach(function (it) {
+              if (out.length < 5 && it.aisleId === first.aisleId && it.levelIndex === 0 && it.side === side) out.push(it.code);
+            });
+            return out.join('<br>') || '—';
+          };
+          h += '<div class="sec">Örnek: koridor ' + esc(first.code) + ' (zemin katı)</div><table class="simple"><tr><th>Sol yüz' + (opt.model === 'B' ? ' (' + esc(first.leftCode) + ')' : '') + '</th><th>Sağ yüz' + (opt.model === 'B' ? ' (' + esc(first.rightCode) + ')' : '') + '</th></tr>' +
+            '<tr><td style="font-family:ui-monospace,monospace">' + sample('left') + '</td><td style="font-family:ui-monospace,monospace">' + sample('right') + '</td></tr></table>';
+        }
+        h += '<div class="sec">Koridorlar (' + res.perAisle.length + ')</div><table class="simple"><tr><th>Koridor</th><th>Adres kodu</th><th>Sol / sağ yuva</th><th>Sıra aralığı</th></tr>' +
+          res.perAisle.slice(0, 40).map(function (p) {
+            return '<tr><td>' + esc(p.code) + (p.profile ? '<br><small>' + esc(p.profile) + '</small>' : '') + '</td><td>' + esc(p.leftCode === p.rightCode || !p.rightCode ? (p.leftCode || p.code) : p.leftCode + ' / ' + p.rightCode) + '</td><td>' + p.left + ' / ' + p.right + '</td><td>' + (isFinite(p.min) ? p.min + '–' + p.max : '—') + '</td></tr>';
+          }).join('') + '</table>' + (res.perAisle.length > 40 ? '<div class="hint">… ' + (res.perAisle.length - 40) + ' koridor daha</div>' : '');
+        h += '<div class="hint" style="margin-top:6px">Biçim: ' + esc(AF.format({ aisle: 'A1', position: 1, level: 1 }, fmt)) + ' (Plan ayarlarından değişir). Raf katı kodu rafın "ilk raf katı kodu" değerinden başlar (minirack 11, 12, 13).</div>';
+        root.querySelector('#agOut').innerHTML = h;
+        var btn = root.querySelector('#agOk');
+        var nothing = !prepared.cmd.patches.length;
+        btn.disabled = prepared.blocked || nothing;
+        root.querySelector('#agMsg').innerHTML = prepared.blocked ? '<span style="color:var(--danger)">Hatalar giderilmeden adres oluşturulamaz.</span>' : nothing ? 'Yapılacak değişiklik yok.' : 'Tek adımda geri alınabilir. Fiziksel plan değişmez.';
+      }
+      root.addEventListener('change', update);
+      root.addEventListener('input', function (e) { if (e.target.type === 'number') update(); });
+      bindModel(root, update);
+      root.querySelector('#agOk').addEventListener('click', function () {
+        if (!prepared || prepared.blocked) return;
+        last = readOptions(root); delete last.scope;
+        var n = prepared.stats.create, rc = prepared.stats.recode;
+        if (store.exec(prepared.cmd)) {
+          D.close();
+          store.emit('toast', { text: n + ' adres oluşturuldu' + (rc ? ', ' + rc + ' kod güncellendi' : '') + '.', undo: true });
+        }
+      });
+      update();
+    });
+  }
+
+  function importDialog() {
+    if (store.isLocked()) return store.emit('toast', { text: 'Onaylı plan kilitli.' });
+    var o = Object.assign({}, A.DEFAULT_OPTIONS, last || {});
+    var html = '<header><h2>Adresleri CSV\'den içe aktar</h2><button class="btn" data-close>✕</button></header><div class="body"><div>' +
+      '<div class="field"><label>Dosya (CSV veya Excel) — adres sütunu sihirbazda seçilir</label><button class="btn" id="aiPick" type="button">Dosya seç ve sütunu eşleştir…</button> <span id="aiName" class="hint"></span></div>' +
+      '<div class="info" style="margin:8px 0">Dosyadaki her adres kodu, aşağıdaki kurallarla fiziksel raflardan hesaplanan kodla karşılaştırılır. Eşleşen adres o raf yuvasına bağlanır. Kurallar mevcut adreslerinizinkiyle aynı olmalı.</div>' +
+      optionsForm(o, {}) +
+      '<div class="field" style="margin-top:8px"><label class="check"><input type="checkbox" id="aiUnmatched"> Eşleşmeyenleri de "bağlantısız adres" olarak al</label></div>' +
+      '</div><div class="preview" style="padding:10px;overflow:auto;max-height:70vh"><div id="aiOut"><div class="empty">Dosya seçin.</div></div></div></div>' +
+      '<footer><span class="msg" id="aiMsg"></span><button class="btn" data-close>Vazgeç</button><button class="btn primary" id="aiOk" disabled>İçe aktar</button></footer>';
+    var rows = null, imp = null;
+    D.open(html, function (root) {
+      function list(arr, fmtFn) { return arr.slice(0, 5).map(function (x) { return esc(fmtFn ? fmtFn(x) : x); }).join(', ') + (arr.length > 5 ? ' …' : ''); }
+      function update() {
+        if (!rows) return;
+        imp = A.planImport(store.plan, rows, readOptions(root));
+        var inc = root.querySelector('#aiUnmatched').checked;
+        var h = '<div class="sec" style="margin-top:0">Önizleme</div><table class="simple">' +
+          '<tr><td>Dosyadaki adres</td><td><b>' + imp.total + '</b>' + (imp.header ? ' (başlık satırı: "' + esc(imp.header[imp.column]) + '" sütunu)' : ' (başlık yok, 1. sütun)') + '</td></tr>' +
+          '<tr><td style="color:var(--ok)">Fiziksel yuvayla eşleşen</td><td><b>' + imp.matched.length + '</b> ' + list(imp.matched, function (x) { return x.code; }) + '</td></tr>' +
+          '<tr><td>Planda zaten var</td><td>' + imp.existing.length + ' ' + list(imp.existing) + '</td></tr>' +
+          '<tr><td style="color:var(--warn)">Eşleşmeyen</td><td>' + imp.unmatched.length + ' ' + list(imp.unmatched, function (x) { return x.code; }) + '</td></tr>' +
+          '<tr><td style="color:var(--warn)">Yuva başka adresle dolu</td><td>' + imp.slotTaken.length + ' ' + list(imp.slotTaken, function (x) { return x.code + ' (' + x.existing + ')'; }) + '</td></tr>' +
+          '<tr><td style="color:var(--danger)">Biçimi geçersiz</td><td>' + imp.invalid.length + ' ' + list(imp.invalid) + '</td></tr>' +
+          '<tr><td style="color:var(--danger)">Dosyada tekrar eden</td><td>' + imp.dupInFile.length + ' ' + list(imp.dupInFile) + '</td></tr></table>';
+        if (imp.unmatched.length && !imp.matched.length) h += '<div class="info warn" style="margin-top:8px">Hiçbir kod eşleşmedi. Model (A/B), tek numara tarafı, başlangıç numarası veya koridorların adres başlangıç ucu dosyadaki düzenden farklı olabilir.</div>';
+        root.querySelector('#aiOut').innerHTML = h;
+        var n = imp.matched.length + (inc ? imp.unmatched.length : 0);
+        root.querySelector('#aiOk').disabled = !n;
+        root.querySelector('#aiMsg').textContent = n ? n + ' adres eklenecek; tek adımda geri alınabilir.' : 'Eklenecek adres yok.';
+      }
+      root.querySelector('#aiPick').addEventListener('click', function () {
+        WDL.importer.open({ title: 'Adres listesi — sütun eşleştirme', fields: WDL.importer.FIELDS.addresses, onDone: function (r, name) { rows = r; root.querySelector('#aiName').textContent = name; update(); } });
+      });
+      root.addEventListener('change', function () { update(); });
+      bindModel(root, update);
+      root.querySelector('#aiOk').addEventListener('click', function () {
+        if (!imp) return;
+        var cmd = A.importCommand(store.plan, imp, root.querySelector('#aiUnmatched').checked);
+        if (store.exec(cmd)) { D.close(); store.emit('toast', { text: cmd.patches.length + ' adres içe aktarıldı.', undo: true }); }
+      });
+    });
+  }
+
+  D.addressGenerate = generateDialog;
+  D.addressImport = importDialog;
+})(globalThis.WDL = globalThis.WDL || {});
+
+/*
+ * WDL — Plan altlığı diyaloğu (P2.5): görsel yükle, konumla, saydamlık, ölçümle ölçekle
+ */
+(function (WDL) {
+  'use strict';
+  var D = WDL.dialogs, store = WDL.store, O = WDL.ops, U = WDL.util, R = WDL.renderer;
+  function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function setUnderlay(ul, label) { return store.exec(O.updatePlanMeta(store.plan, { underlay: ul }, label)); }
+
+  function underlay() {
+    if (store.isLocked()) return store.emit('toast', { text: 'Onaylı plan kilitli.' });
+    var ul = store.plan.underlay, m = WDL.interaction.state.lastMeasure;
+    var html = '<header><h2>Plan görseli altlığı</h2><button class="btn" data-close>✕</button></header><div class="body single">' +
+      '<div class="info">Taranmış plan, CAD çıktısı veya fotoğrafı altlık olarak koyup üzerine çizebilirsiniz. Görsel yalnızca bu cihazda saklanır. Ölçek için: <b>Ölç</b> aracıyla görsel üzerinde bilinen bir uzunluğu (ör. kolon aksı) ölçün, sonra burada gerçek uzunluğunu girin.</div>' +
+      '<div class="field" style="margin-top:8px"><label>Görsel (PNG, JPG, SVG)</label><input type="file" id="ulFile" accept="image/png,image/jpeg,image/svg+xml,image/webp"></div>' +
+      (ul ? '<div class="form" style="margin-top:8px"><div class="field"><label>Sol üst X (m)</label><input type="number" step="any" id="ulX" value="' + ul.x + '"></div><div class="field"><label>Sol üst Y (m)</label><input type="number" step="any" id="ulY" value="' + ul.y + '"></div>' +
+        '<div class="field"><label>Genişlik (m)</label><input type="number" step="any" min="0.1" id="ulW" value="' + U.round(ul.widthM, 3) + '"><div class="hint">Yükseklik orana göre: ' + U.round(ul.heightM, 2) + ' m</div></div><div class="field"><label>Saydamlık (0–1)</label><input type="number" step="0.05" min="0.05" max="1" id="ulO" value="' + (ul.opacity === undefined ? 0.5 : ul.opacity) + '"></div>' +
+        '<div class="field full"><label class="check"><input type="checkbox" id="ulV"' + (ul.visible !== false ? ' checked' : '') + '> Altlığı göster</label></div></div>' +
+        '<div class="sec">Ölçümle ölçekle</div>' + (m ? '<div class="form"><div class="field"><label>Son ölçüm (planda)</label><input readonly value="' + U.round(m.length, 3) + ' m"></div><div class="field"><label>Gerçek uzunluk (m)</label><input type="number" step="any" min="0.01" id="ulReal"></div></div><div class="btnrow"><button class="btn" id="ulScale">Ölçeği uygula</button></div><div class="hint">Altlık, ölçümün ilk noktası sabit kalacak şekilde büyütülür/küçültülür.</div>' : '<p class="hint">Önce araç çubuğundaki <b>Ölç</b> ile altlık üzerinde iki nokta arasını ölçün.</p>') : '') +
+      '<div id="ulErr" class="info warn hidden"></div></div><footer>' + (ul ? '<button class="btn danger" id="ulDel">Altlığı kaldır</button>' : '') + '<span class="msg"></span><button class="btn" data-close>Kapat</button>' + (ul ? '<button class="btn primary" id="ulSave">Uygula</button>' : '') + '</footer>';
+    D.open(html, function (root) {
+      function err(t) { var b = root.querySelector('#ulErr'); b.textContent = t; b.classList.remove('hidden'); }
+      root.querySelector('#ulFile').addEventListener('change', function () {
+        var f = this.files[0]; if (!f) return;
+        if (f.size > 15 * 1024 * 1024) return err('Görsel 15 MB\'den küçük olmalı.');
+        var r = new FileReader();
+        r.onload = function () {
+          var url = String(r.result), img = new Image();
+          img.onload = function () {
+            var id = U.newId('ast'), S = store.plan.site, w = S.width, h = w * (img.naturalHeight || 1) / (img.naturalWidth || 1);
+            WDL.db.put('assets', { id: id, dataUrl: url, name: f.name, createdAt: new Date().toISOString() }).then(function () {
+              store.assetCache[id] = url;
+              setUnderlay({ assetId: id, x: 0, y: 0, widthM: w, heightM: h, aspect: h / w, opacity: 0.5, visible: true }, 'Altlık eklendi: ' + f.name);
+              D.close(); R.fitSite(); store.emit('toast', { text: 'Altlık eklendi. Ölç aracıyla bilinen bir uzunluğu ölçüp Altlık → Ölçeği uygula ile ölçekleyin.' });
+            });
+          };
+          img.onerror = function () { err('Görsel açılamadı.'); };
+          img.src = url;
+        };
+        r.readAsDataURL(f);
+      });
+      var sv = root.querySelector('#ulSave');
+      if (sv) sv.addEventListener('click', function () {
+        var x = Number(root.querySelector('#ulX').value), y = Number(root.querySelector('#ulY').value), w = Number(root.querySelector('#ulW').value), o = Number(root.querySelector('#ulO').value);
+        if (!isFinite(x) || !isFinite(y) || !(w > 0) || !(o > 0 && o <= 1)) return err('Değerleri kontrol edin: genişlik > 0, saydamlık 0–1.');
+        var n = Object.assign({}, ul, { x: x, y: y, widthM: w, heightM: w * (ul.aspect || ul.heightM / ul.widthM), opacity: o, visible: root.querySelector('#ulV').checked });
+        setUnderlay(n, 'Altlık ayarlandı'); D.close();
+      });
+      var sc = root.querySelector('#ulScale');
+      if (sc) sc.addEventListener('click', function () {
+        var real = Number(root.querySelector('#ulReal').value);
+        if (!(real > 0) || !(m.length > 0)) return err('Gerçek uzunluğu girin.');
+        var k = real / m.length, a = m.a;
+        var n = Object.assign({}, ul, { x: U.round(a.x + (ul.x - a.x) * k, 4), y: U.round(a.y + (ul.y - a.y) * k, 4), widthM: U.round(ul.widthM * k, 4), heightM: U.round(ul.heightM * k, 4) });
+        setUnderlay(n, 'Altlık ölçeklendi (×' + U.round(k, 4) + ')');
+        R.overlay.measure = null; WDL.interaction.state.lastMeasure = null; D.close();
+        store.emit('toast', { text: 'Altlık ölçeklendi. Ölçümü tekrar alıp kontrol edebilirsiniz.', undo: true });
+      });
+      var dl = root.querySelector('#ulDel');
+      if (dl) dl.addEventListener('click', function () { setUnderlay(null, 'Altlık kaldırıldı'); D.close(); });
+    });
+  }
+
+  D.underlay = underlay;
+})(globalThis.WDL = globalThis.WDL || {});

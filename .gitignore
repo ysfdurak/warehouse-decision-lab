@@ -1,0 +1,12 @@
+# Derleme çıktısı: node tools/build.js üretir; GitHub Actions "wdl-dagitim" paketi olarak verir
+/dist/
+# Bağımlılıklar ve geçici dosyalar
+node_modules/
+__pycache__/
+*.pyc
+*.sqlite
+*.zip
+.DS_Store
+Thumbs.db
+# Yerel ortam
+.env*
