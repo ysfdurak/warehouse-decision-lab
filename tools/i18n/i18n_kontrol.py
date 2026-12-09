@@ -12,6 +12,7 @@ Kullanım: python3 tools/i18n/i18n_kontrol.py [--iskelet | --temizle]
   --iskelet: eksikleri {"ileti": ""} JSON olarak yazar; --temizle: kullanılmayan iletileri katalogdan siler
 """
 import glob
+import html as _html
 import json
 import os
 import re
@@ -23,7 +24,7 @@ KOD = re.compile(r'=>|;(?! |$)|[{}]|^[.#\[]|^/|://|^\w+\(|\$\{|^--|^[a-z]+[A-Z]\
 
 # CSS sınıf listesi ('cip cip-acik', 'rozet risk-{0}') ve SQL
 SINIF = re.compile(r'[a-z0-9{}_]+(?:-[a-z0-9{}_-]+)?(?: [a-z0-9{}_]+(?:-[a-z0-9{}_-]+)?)*')
-SQL = re.compile(r'\b(CREATE|SELECT|INSERT|UPDATE|DELETE FROM|NOT NULL|INTEGER|PRIMARY KEY|PRAGMA|ORDER BY|GROUP BY|LEFT JOIN)\b')
+SQL = re.compile(r'\b(CREATE|SELECT|INSERT|UPDATE|DELETE FROM|NOT NULL|INTEGER|PRIMARY KEY|PRAGMA|ORDER BY|GROUP BY|LEFT JOIN)\b|^\s*(AND|OR|WHERE) [\w.]+ ?(=|<|>|IN\b|IS\b|LIKE\b)')
 
 
 def yorumsuz_js(t):
@@ -108,9 +109,18 @@ def metinler_js(t):
 
 def arayuz_metni(s, ayar):
     # Bütün kelimeleri projenin CSS'inde sınıf olan dize sınıf listesidir ('dugme kucuk ikincil')
-    if ayar.get('_siniflar') and all(k in ayar['_siniflar'] for k in s.split() if not re.fullmatch(r'\{\d+\}', k)):
+    def sinif_mi(k):
+        return k in ayar['_siniflar'] or (re.fullmatch(r'[\w-]+-\{\d+\}', k) and any(c.startswith(k[:k.rindex('{')]) for c in ayar['_siniflar']))
+    if ayar.get('_siniflar') and all(sinif_mi(k) for k in s.split() if not re.fullmatch(r'\{\d+\}', k)):
         return False
     if not s or not HARF.search(s) or len(s) < 2:
+        return False
+    if re.match(r'[MmLlHhVvCcQqAaZz]\s?(\{\d+\}|-?\d)', s) and not re.search(r'[a-z]{3,}', s):   # SVG yolu: 'M{0} {1} V{2}'
+        return False
+    # Boşluksuz, Türkçe harfsiz ve /, ?, =, & içeren: adres ya da sorgu; yer tutucu dışında 3 harfli kelime yoksa ek/kod parçası
+    if not TR.search(s) and ' ' not in s and re.search(r'[/?=&]', re.sub(r'\{\d+\}', '', s)):
+        return False
+    if re.search(r'\{\d+\}', s) and not TR.search(s) and not re.search(r'[A-Za-z]{3,}', re.sub(r'\{\d+\}', ' ', s)):
         return False
     if s in ayar.get('dokunma', []) or any(re.search(d, s) for d in ayar.get('dokunma_desen', [])):
         return False
@@ -154,7 +164,7 @@ def numarasiz(s):
 
 
 
-CAGRI = re.compile(r"""\b(__a?|__c)\(\s*(?:('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")\s*,\s*)?('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")""")
+CAGRI = re.compile(r"""\b(__[an]?|__c)\(\s*(?:('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")\s*,\s*)?('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")""")
 KOD_PARCASI = re.compile(r'[\w-]+="|="|\{\d+\}px|\dpx\b|^bold |^italic ')
 BIRIM = re.compile(r'(?:^|[\s\d}/(])(?:sn|dk|sa|adet|gün)(?:$|[\s/).,·])')
 
@@ -165,6 +175,10 @@ METIN_DEGIL = [
     re.compile(r'(===?|!==?)(\s*)' + DIZE),                                         # karşılaştırma: x === 'Taslak'
     re.compile(DIZE + r'(\s*)(===?|!==?)'),
     re.compile(r'(\bcase\s+)' + DIZE),
+    re.compile(r'(\.value\s*=\s*)' + DIZE),
+    re.compile(r"(\b(?:log|console\.\w+|\.gonder)\((?:\s*'[\w-]*',)?\s*)(`(?:[^`\\]|\\.)*`)"),
+    re.compile(r"(\b(?:log|console\.\w+|\.gonder)\((?:\s*'[\w-]*',)?\s*)" + DIZE),   # günlük ve yönetici bildirimi: log('…'), bildirim.gonder('tür', '…')
+    re.compile(r'''(\b(?:class|className|id|href|src|type|role|for|name|style|rel|target|lang|value)['"]?\s*:\s*)''' + DIZE),   # { class: 'rozet' }
     re.compile(r'(\.(?:indexOf|includes|startsWith|endsWith|split|replace|replaceAll|getAttribute|setItem|getItem|querySelector(?:All)?|closest|matches|getElementById|toggle|contains|add|remove)\(\s*)' + DIZE),
 ]
 
@@ -173,7 +187,7 @@ def metin_disi_sil(t):
     """Kod dönüştürücünün bilerek dokunmadığı bağlamlardaki dizeler (anahtar, karşılaştırma, console) denetime girmez"""
     t = re.sub(r'\bconsole\.\w+\((?:[^()]|\([^()]*\))*\)', 'null', t)
     for r in METIN_DEGIL:
-        t = r.sub(lambda m: ''.join("''" if g and g[:1] in '\'"' and g[-1:] == g[:1] and len(g) >= 2 else (g or '') for g in m.groups()), t)
+        t = r.sub(lambda m: ''.join("''" if g and g[:1] in '\'"`' and g[-1:] == g[:1] and len(g) >= 2 else (g or '') for g in m.groups()), t)
     return t
 
 
@@ -246,7 +260,7 @@ def tara(kok='.'):
         for css in glob.glob(os.path.join(kok, desen)):
             ayar['_siniflar'] |= set(re.findall(r'\.([a-zA-Z][\w-]*)', open(css, encoding='utf-8').read()))
     kat = katalog_oku(os.path.join(kok, ayar['katalog']))
-    kullanilan, sorun = set(), {'eksik': {}, 'yer_tutucu': [], 'turkce': [], 'kalan': {}, 'html': {}, 'bolunmus': {}}
+    kullanilan, sorun = set(), {'eksik': {}, 'yer_tutucu': [], 'turkce': [], 'kalan': {}, 'html': {}, 'bolunmus': {}, 'veri': {}}
     for desen in ayar['kaynaklar']:
         for yol in sorted(glob.glob(os.path.join(kok, desen))):
             ad = os.path.relpath(yol, kok)
@@ -262,7 +276,9 @@ def tara(kok='.'):
                     if arayuz_metni(msg, ayar) or BIRIM.search(msg):
                         sorun['eksik'].setdefault(anahtar, ad)
             for s in metinler_js(kalan):
-                if s and not KOD_PARCASI.search(s) and (arayuz_metni(s, ayar) or arayuz_metni(re.sub(r'\s+', ' ', re.sub(r'\{\d+\}', ' ', s)).strip(), ayar)
+                adres = s and not TR.search(s) and ' ' not in s and re.search(r'[/?=&]', s)
+                adres = adres or (s and re.match(r'[MmLlHhVvCcQqAaZz]\s?(\{\d+\}|-?\d)', s) and not re.search(r'[a-z]{3,}', s))   # SVG yolu
+                if s and not adres and not SQL.search(s) and not KOD_PARCASI.search(s) and (arayuz_metni(s, ayar) or arayuz_metni(re.sub(r'\s+', ' ', re.sub(r'\{\d+\}', ' ', s)).strip(), ayar)
                                                        or (BIRIM.search(s) and re.search(r'\d|\{\d+\}', s))):
                     sorun['kalan'].setdefault(s, ad)
             # '</th><th>Ad</th><th>': etiketler arasındaki tek kelime de arayüz metnidir
@@ -270,6 +286,63 @@ def tara(kok='.'):
                 for h in re.findall(r'>([^<>\x00]+)<', coz(ham)):
                     if hucre_metni(h.strip(), ayar):
                         sorun['kalan'].setdefault(h.strip(), ad)
+    # Python sunucu kaynakları: ileti listesi aynı düzenli ifadeyle; sarılmamış metin donustur_py ile (AST)
+    py = [y for d in ayar.get('py_kaynaklar', []) for y in sorted(glob.glob(os.path.join(kok, d)))]
+    if py:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import donustur_py
+        ayar['_kimlik'] = donustur_py.kimlik_dizeleri(kok, ayar)
+        for yol in py:
+            ad = os.path.relpath(yol, kok)
+            kaynak = open(yol, encoding='utf-8').read()
+            for m in CAGRI.finditer(kaynak):
+                bag, msg = (coz(m.group(2)[1:-1]) if m.group(2) else ''), coz(m.group(3)[1:-1])
+                if m.group(1) == '__c' and not m.group(2):
+                    continue
+                anahtar = bag + '|' + msg if bag else msg
+                kullanilan.add(anahtar)
+                if anahtar not in kat and (arayuz_metni(msg, ayar) or BIRIM.search(msg)):
+                    sorun['eksik'].setdefault(anahtar, ad)
+            liste, veri = donustur_py.sarilmamis(yol, ayar)
+            for msg, satir in liste:
+                sorun['kalan'].setdefault(msg, f'{ad}:{satir}')
+            for msg in veri:   # modül düzeyi sabit: veri değeri gibi
+                kullanilan.add(msg)
+                if msg not in kat:
+                    sorun['veri'].setdefault(msg, ad)
+    # Veri değerleri (örnek veri, modül düzeyi sabit): katalogda karşılığı olmalı; kullanılmış sayılır (--temizle silmez)
+    for d in ayar.get('veri_kaynaklar', []):
+        for yol in glob.glob(os.path.join(kok, d)):
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import donustur_py
+            for msg in donustur_py.veri_topla(yol, ayar, kok):
+                if '{' in msg:
+                    continue
+                kullanilan.add(msg)
+                if msg not in kat and not any(re.search(d, msg) for d in ayar['dokunma_desen']):
+                    sorun['veri'].setdefault(msg, os.path.relpath(yol, kok))
+    # Başka servisten gelen veri (i18n.json "harici_json": ör. Arıza Defteri ana verisinin gömülü kopyası) ve başka
+    # servisin ürettiği sabit cümleler ("harici_metin"): ekranda __d() ile çevrilir; katalogda karşılığı olmalı
+    alanlar = set(ayar.get('harici_json_alanlar', []))   # verilirse yalnız bu anahtarların değerleri (ör. senaryonun alan, sektör adı)
+
+    def json_dizeleri(x, anahtar=None):
+        if isinstance(x, str):
+            if not alanlar or anahtar in alanlar:
+                yield x
+        elif isinstance(x, dict):
+            for k, v in x.items():
+                yield from json_dizeleri(v, k)
+        elif isinstance(x, list):
+            for v in x:
+                yield from json_dizeleri(v, anahtar)
+    harici = list(ayar.get('harici_metin', []))
+    for desen in ayar.get('harici_json', []):
+        for yol in glob.glob(os.path.join(kok, desen)):
+            harici += [x.strip() for x in json_dizeleri(json.load(open(yol, encoding='utf-8'))) if arayuz_metni(x.strip(), ayar)]
+    for msg in harici:
+        kullanilan.add(msg)
+        if msg not in kat and not any(re.search(d, msg) for d in ayar['dokunma_desen']):
+            sorun['veri'].setdefault(msg, 'harici')
     for desen in ayar.get('html', []):
         for yol in sorted(glob.glob(os.path.join(kok, desen))):
             ad = os.path.relpath(yol, kok)
@@ -284,14 +357,14 @@ def tara(kok='.'):
                 if j.startswith('<'):
                     isaretli = (re.search(r'data-i18n-attr="([^"]*)"', j) or [None, ''])[1].split()
                     for m in re.finditer(r'\s(title|placeholder|aria-label|alt)="([^"]+)"', j):
-                        v = m.group(2).strip()
+                        v = _html.unescape(m.group(2).strip())   # tarayıcı getAttribute çözülmüş değeri verir
                         if arayuz_metni(v, ayar):
                             if m.group(1) not in isaretli: sorun['html'].setdefault(v, ad)
                             else:
                                 kullanilan.add(v)
                                 if v not in kat: sorun['eksik'].setdefault(v, ad)
                     continue
-                t = re.sub(r'\s+', ' ', j).strip()
+                t = _html.unescape(re.sub(r'\s+', ' ', j).strip())   # textContent: &amp; → &
                 if not t or not arayuz_metni(t, ayar):
                     continue
                 if k and re.search(r'\sdata-i18n[\s>]', jeton[k - 1]):
@@ -305,9 +378,12 @@ def tara(kok='.'):
             a, b = yer_tutucular(tr.replace("'{'", '').replace("'}'", '')), yer_tutucular(en)
             if b is None or (a is not None and a != b):
                 sorun['yer_tutucu'].append((anahtar, en))
-            if TR.search(re.sub(r'\{[^{}]*\}', '', en)) and not ayar.get('turkce_izin') or (TR.search(en) and en not in ayar.get('turkce_izin', [])):
-                if TR.search(re.sub(r'\{[^{}]*\}', '', en)):
-                    sorun['turkce'].append((anahtar, en))
+            # turkce_izin: İngilizcede de Türkçe kalan özel adlar ("İzmir", "Yıldız Ev & Yaşam", içe aktarılan sütun adı)
+            temiz = re.sub(r'\{[^{}]*\}', '', en)
+            for kelime in sorted(ayar.get('turkce_izin', []), key=len, reverse=True):
+                temiz = temiz.replace(kelime, '')
+            if TR.search(temiz):
+                sorun['turkce'].append((anahtar, en))
     sorun['kullanilmayan'] = sorted(set(kat) - kullanilan)
     return sorun
 
@@ -329,7 +405,8 @@ def main():
     hata = 0
     for baslik, anahtar in [('Katalogda karşılığı olmayan ileti', 'eksik'), ('__() dışında kalmış arayüz metni', 'kalan'),
                             ('Statik HTML: data-i18n / data-i18n-attr eksik', 'html'),
-                            ('Vurgu etiketiyle bölünmüş cümle (tek iletide birleştirin: araclar/i18n/birlestir.mjs)', 'bolunmus')]:
+                            ('Vurgu etiketiyle bölünmüş cümle (tek iletide birleştirin: araclar/i18n/birlestir.mjs)', 'bolunmus'),
+                            ('Veri değerinin (örnek veri, modül sabiti) katalogda karşılığı yok', 'veri')]:
         if s[anahtar]:
             hata += 1
             print(f'{baslik}: {len(s[anahtar])}')
