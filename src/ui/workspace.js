@@ -23,8 +23,8 @@
   function summary(b) { var o = {}; STORES.forEach(function (s) { o[s] = (b[s] || []).length; }); return o; }
 
   function check(b) {
-    if (!b || b.format !== 'wdl-workspace-bundle') throw new Error('Bu dosya bir WDL tam yedeği değil (format "wdl-workspace-bundle" olmalı).');
-    (b.plans || []).forEach(function (r) { var e = WDL.serialization.checkPlan(r.plan); if (e.length) throw new Error('Plan ' + r.id + ': ' + e[0]); });
+    if (!b || b.format !== 'wdl-workspace-bundle') throw new Error(__('Bu dosya bir WDL tam yedeği değil (format "wdl-workspace-bundle" olmalı).'));
+    (b.plans || []).forEach(function (r) { var e = WDL.serialization.checkPlan(r.plan); if (e.length) throw new Error(__('Plan {0}: {1}', [r.id, e[0]])); });
     (b.stock || []).forEach(function (r) { WDL.stock.checkSet(r.set); });
     return b;
   }

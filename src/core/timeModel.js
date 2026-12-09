@@ -24,9 +24,9 @@
   var DEFAULTS = {
     profile: 'yaya',
     profiles: {
-      yaya: { label: 'Yaya toplayıcı', speedMps: 1.0 },
-      transpalet: { label: 'Akülü transpalet', speedMps: 1.8 },
-      forklift: { label: 'Forklift / reach truck', speedMps: 2.2 }
+      yaya: { label: __('Yaya toplayıcı'), speedMps: 1.0 },
+      transpalet: { label: __('Akülü transpalet'), speedMps: 1.8 },
+      forklift: { label: __('Forklift / reach truck'), speedMps: 2.2 }
     },
     perTourSec: 60, perStopSec: 8, perLineSec: 10, perUnitSec: 2, perLevelSec: 6,
     lateral: true, distanceFactor: 1.0,
@@ -42,9 +42,9 @@
 
   /** Hazır örnek tipler (ekrandaki "örnek tipler" düğmesi) — GEÇİCİ değerler */
   var TYPE_PRESETS = [
-    { id: 'pt-palet-zemin', label: 'Tip 1 — palet zemin kat', profile: 'transpalet', perLineSec: 25, perUnitSec: 1, scope: { rackType: 'pallet', levelFrom: 1, levelTo: 1 } },
-    { id: 'pt-palet-ust', label: 'Tip 2 — palet üst katlar', profile: 'forklift', perStopSec: 45, perLineSec: 40, perLevelSec: 0, scope: { rackType: 'pallet', levelFrom: 2 } },
-    { id: 'pt-minirack', label: 'Tip 3 — minirack (ayrı raf veya palet içi ek)', profile: 'yaya', perLineSec: 12, perUnitSec: 3, batchSize: 4, scope: { rackType: 'minirack' } }
+    { id: 'pt-palet-zemin', label: __('Tip 1 — palet zemin kat'), profile: 'transpalet', perLineSec: 25, perUnitSec: 1, scope: { rackType: 'pallet', levelFrom: 1, levelTo: 1 } },
+    { id: 'pt-palet-ust', label: __('Tip 2 — palet üst katlar'), profile: 'forklift', perStopSec: 45, perLineSec: 40, perLevelSec: 0, scope: { rackType: 'pallet', levelFrom: 2 } },
+    { id: 'pt-minirack', label: __('Tip 3 — minirack (ayrı raf veya palet içi ek)'), profile: 'yaya', perLineSec: 12, perUnitSec: 3, batchSize: 4, scope: { rackType: 'minirack' } }
   ];
 
   function normalize(p) {
@@ -69,39 +69,39 @@
     if (t) TYPE_FIELDS.forEach(function (k) { if (t[k] !== undefined && t[k] !== null && t[k] !== '') q[k] = t[k]; });
     if (!q.profiles[q.profile]) q.profile = p.profile;
     q.speedMps = t && Number(t.speedMps) > 0 ? Number(t.speedMps) : q.profiles[q.profile].speedMps;
-    q.typeLabel = t ? t.label : typeId === '_none' ? 'Tanımsız (hiçbir tipe uymayan adresler)' : 'Tüm adresler';
+    q.typeLabel = t ? t.label : typeId === '_none' ? __('Tanımsız (hiçbir tipe uymayan adresler)') : __('Tüm adresler');
     return q;
   }
 
   function check(p) {
     var e = [], q = normalize(p);
-    if (!(q.profiles[q.profile].speedMps > 0)) e.push('Hız 0\'dan büyük olmalı.');
-    ['perTourSec', 'perStopSec', 'perLineSec', 'perUnitSec', 'perLevelSec', 'moveMin'].forEach(function (k) { if (!(Number(q[k]) >= 0)) e.push(k + ' 0 veya pozitif olmalı.'); });
-    if (!(q.distanceFactor > 0)) e.push('Mesafe katsayısı 0\'dan büyük olmalı.');
-    if (!(q.workDays > 0 && q.workDays <= 366)) e.push('Yıllık iş günü 1–366 olmalı.');
-    if (!(q.hourlyCost >= 0)) e.push('Saatlik maliyet negatif olamaz.');
-    if (q.pickers !== null && !(q.pickers >= 0)) e.push('Toplamacı sayısı 0 veya pozitif olmalı.');
-    if (!(q.shiftHours > 0 && q.shiftHours <= 24)) e.push('Vardiya süresi 0–24 saat olmalı.');
-    if (!(q.shiftsPerDay >= 1 && q.shiftsPerDay <= 4)) e.push('Günlük vardiya sayısı 1–4 olmalı.');
-    if (!(q.utilization > 0 && q.utilization <= 100)) e.push('Verimlilik %1–100 olmalı.');
+    if (!(q.profiles[q.profile].speedMps > 0)) e.push(__('Hız 0\'dan büyük olmalı.'));
+    ['perTourSec', 'perStopSec', 'perLineSec', 'perUnitSec', 'perLevelSec', 'moveMin'].forEach(function (k) { if (!(Number(q[k]) >= 0)) e.push(__('{0} 0 veya pozitif olmalı.', [k])); });
+    if (!(q.distanceFactor > 0)) e.push(__('Mesafe katsayısı 0\'dan büyük olmalı.'));
+    if (!(q.workDays > 0 && q.workDays <= 366)) e.push(__('Yıllık iş günü 1–366 olmalı.'));
+    if (!(q.hourlyCost >= 0)) e.push(__('Saatlik maliyet negatif olamaz.'));
+    if (q.pickers !== null && !(q.pickers >= 0)) e.push(__('Toplamacı sayısı 0 veya pozitif olmalı.'));
+    if (!(q.shiftHours > 0 && q.shiftHours <= 24)) e.push(__('Vardiya süresi 0–24 saat olmalı.'));
+    if (!(q.shiftsPerDay >= 1 && q.shiftsPerDay <= 4)) e.push(__('Günlük vardiya sayısı 1–4 olmalı.'));
+    if (!(q.utilization > 0 && q.utilization <= 100)) e.push(__('Verimlilik %1–100 olmalı.'));
     var ids = {};
     q.pickTypes.forEach(function (t, i) {
-      var n = 'Toplama tipi ' + (i + 1) + ' (' + (t.label || 'adsız') + '): ';
-      if (!t.label || !String(t.label).trim()) e.push(n + 'ad boş olamaz.');
-      if (ids[t.id]) e.push(n + 'kimlik tekrar ediyor.'); ids[t.id] = 1;
-      if (t.profile && !q.profiles[t.profile]) e.push(n + 'ekipman profili bilinmiyor.');
-      ['speedMps', 'perTourSec', 'perStopSec', 'perLineSec', 'perUnitSec', 'perLevelSec', 'batchSize', 'pickers', 'perCaseSec', 'capWeightKg', 'capVolumeL'].forEach(function (k) { if (t[k] !== undefined && t[k] !== null && t[k] !== '' && !(Number(t[k]) >= 0)) e.push(n + k + ' 0 veya pozitif olmalı.'); });
+      var n = __('Toplama tipi {0} ({1}):', [i + 1, t.label || __('adsız')]) + ' ';
+      if (!t.label || !String(t.label).trim()) e.push(__('{0}ad boş olamaz.', [n]));
+      if (ids[t.id]) e.push(__('{0}kimlik tekrar ediyor.', [n])); ids[t.id] = 1;
+      if (t.profile && !q.profiles[t.profile]) e.push(__('{0}ekipman profili bilinmiyor.', [n]));
+      ['speedMps', 'perTourSec', 'perStopSec', 'perLineSec', 'perUnitSec', 'perLevelSec', 'batchSize', 'pickers', 'perCaseSec', 'capWeightKg', 'capVolumeL'].forEach(function (k) { if (t[k] !== undefined && t[k] !== null && t[k] !== '' && !(Number(t[k]) >= 0)) e.push(__('{0} 0 veya pozitif olmalı.', [n + k])); });
       var sc = t.scope || {};
-      if (sc.levelFrom && sc.levelTo && Number(sc.levelFrom) > Number(sc.levelTo)) e.push(n + 'kat aralığı ters (başlangıç > bitiş).');
+      if (sc.levelFrom && sc.levelTo && Number(sc.levelFrom) > Number(sc.levelTo)) e.push(__('{0}kat aralığı ters (başlangıç > bitiş).', [n]));
     });
     var zids = {};
     q.zones.forEach(function (z, i) {
-      var n = 'Bölge ' + (i + 1) + ' (' + (z.name || 'adsız') + '): ';
-      if (!z.name || !String(z.name).trim()) e.push(n + 'ad boş olamaz.');
-      if (zids[z.id]) e.push(n + 'kimlik tekrar ediyor.'); zids[z.id] = 1;
-      if (!(z.aisles && String(z.aisles).trim()) && !z.floorId) e.push(n + 'kapsam yok (koridor listesi veya depo katı girin).');
-      if (z.typeId && !q.pickTypes.some(function (t) { return t.id === z.typeId; })) e.push(n + 'bağlı toplama tipi bulunamadı.');
-      ['batchSize', 'pickers'].forEach(function (k) { if (z[k] !== undefined && z[k] !== null && z[k] !== '' && !(Number(z[k]) >= 0)) e.push(n + k + ' 0 veya pozitif olmalı.'); });
+      var n = __('Bölge {0} ({1}):', [i + 1, z.name || __('adsız')]) + ' ';
+      if (!z.name || !String(z.name).trim()) e.push(__('{0}ad boş olamaz.', [n]));
+      if (zids[z.id]) e.push(__('{0}kimlik tekrar ediyor.', [n])); zids[z.id] = 1;
+      if (!(z.aisles && String(z.aisles).trim()) && !z.floorId) e.push(__('{0}kapsam yok (koridor listesi veya depo katı girin).', [n]));
+      if (z.typeId && !q.pickTypes.some(function (t) { return t.id === z.typeId; })) e.push(__('{0}bağlı toplama tipi bulunamadı.', [n]));
+      ['batchSize', 'pickers'].forEach(function (k) { if (z[k] !== undefined && z[k] !== null && z[k] !== '' && !(Number(z[k]) >= 0)) e.push(__('{0} 0 veya pozitif olmalı.', [n + k])); });
     });
     return e;
   }
@@ -156,8 +156,8 @@
    * Kullanıcıya önce hangi değeri ölçmesi gerektiğini söyler. Toplama tiplerinde tanımlı aynı değer de birlikte oynatılır.
    * Dönüş: [{ key, label, unit, value, deltaH, deltaPct }] etkisi büyükten küçüğe.
    */
-  var SENS = [['speedMps', 'Yürüme / sürüş hızı', 'm/sn'], ['perTourSec', 'Tur başı hazırlık', 'sn'], ['perStopSec', 'Durak başı konumlanma', 'sn'],
-    ['perLineSec', 'Satır başı alma', 'sn'], ['perUnitSec', 'Adet başı', 'sn'], ['perLevelSec', 'Raf katı başı ek süre', 'sn'], ['distanceFactor', 'Mesafe katsayısı', '×']];
+  var SENS = [['speedMps', __('Yürüme / sürüş hızı'), 'm/sn'], ['perTourSec', __('Tur başı hazırlık'), 'sn'], ['perStopSec', __('Durak başı konumlanma'), 'sn'],
+    ['perLineSec', __('Satır başı alma'), 'sn'], ['perUnitSec', __('Adet başı'), 'sn'], ['perLevelSec', __('Raf katı başı ek süre'), 'sn'], ['distanceFactor', __('Mesafe katsayısı'), '×']];
   function sensitivity(totals, params, daysInData, rate) {
     rate = rate || 0.2;
     var base = compute(totals, params, daysInData), p0 = normalize(params);
@@ -201,9 +201,9 @@
 
   function fmtDuration(sec) {
     if (!isFinite(sec)) return '—';
-    if (sec < 90) return Math.round(sec) + ' sn';
-    if (sec < 5400) return (sec / 60).toFixed(1).replace('.', ',') + ' dk';
-    return (sec / 3600).toFixed(1).replace('.', ',') + ' sa';
+    if (sec < 90) return __('{0} sn', [Math.round(sec)]);
+    if (sec < 5400) return __('{0} dk', [(sec / 60).toFixed(1).replace('.', ',')]);
+    return __('{0} sa', [(sec / 3600).toFixed(1).replace('.', ',')]);
   }
 
   WDL.timeModel = { sensitivity: sensitivity, LIMITS: LIMITS, capByType: capByType, DEFAULTS: DEFAULTS, TYPE_PRESETS: TYPE_PRESETS, forType: forType, normalize: normalize, check: check, compute: compute, moveEconomics: moveEconomics, fmtDuration: fmtDuration };

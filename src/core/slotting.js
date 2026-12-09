@@ -45,14 +45,14 @@
   }
 
   function suitable(plan, a, c, opts) {
-    var r = plan.objects[a.rackId]; if (!r) return 'raf yok';
+    var r = plan.objects[a.rackId]; if (!r) return __('raf yok');
     if (opts.typeMatch) {
       var need = c.type === 'box' ? 'minirack' : 'pallet';
-      if (WDL.model.addrRackType(plan, a) !== need) return 'taşıyıcı tipi raf tipine uymuyor';
+      if (WDL.model.addrRackType(plan, a) !== need) return __('taşıyıcı tipi raf tipine uymuyor');
     }
     var cap = C.effective(plan, a);
-    if (cap.maxWeightKg && Number(c.weightKg) > cap.maxWeightKg) return 'ağırlık sınırı';
-    if (cap.maxHeightM && Number(c.heightM) > cap.maxHeightM) return 'yükseklik sınırı';
+    if (cap.maxWeightKg && Number(c.weightKg) > cap.maxWeightKg) return __('ağırlık sınırı');
+    if (cap.maxHeightM && Number(c.heightM) > cap.maxHeightM) return __('yükseklik sınırı');
     return null;
   }
 
@@ -96,12 +96,12 @@
     carriers.forEach(function (c) {
       var k = opts.typeMatch ? (c.type === 'box' ? 'minirack' : 'pallet') : 'all', list = lists[k] || [];
       while (ptr[k] < list.length && (used[list[ptr[k]]] || 0) >= capOf[list[ptr[k]]].carriers) ptr[k]++;
-      var reason = list.length ? 'uygun boş adres kalmadı' : 'uygun tipte adres yok';
+      var reason = list.length ? __('uygun boş adres kalmadı') : __('uygun tipte adres yok');
       for (var i = ptr[k] || 0; i < list.length; i++) {
         var aid = list[i], cap = capOf[aid];
         if ((used[aid] || 0) >= cap.carriers) continue;
-        if (cap.maxWeightKg && Number(c.weightKg) > cap.maxWeightKg) { reason = 'ağırlık sınırına uyan boş adres kalmadı'; continue; }
-        if (cap.maxHeightM && Number(c.heightM) > cap.maxHeightM) { reason = 'yükseklik sınırına uyan boş adres kalmadı'; continue; }
+        if (cap.maxWeightKg && Number(c.weightKg) > cap.maxWeightKg) { reason = __('ağırlık sınırına uyan boş adres kalmadı'); continue; }
+        if (cap.maxHeightM && Number(c.heightM) > cap.maxHeightM) { reason = __('yükseklik sınırına uyan boş adres kalmadı'); continue; }
         used[aid] = (used[aid] || 0) + 1; assignment[c.id] = aid; return;
       }
       unplaced.push({ carrierId: c.id, sku: primarySku(c), reason: reason });
@@ -284,14 +284,14 @@
   }
   /** Eskime nedenleri: [] → güncel */
   function staleReasons(fp, plan, stockSet, orderSet) {
-    if (!fp) return ['parmak izi yok (eski sürümde kaydedilmiş)'];
+    if (!fp) return [__('parmak izi yok (eski sürümde kaydedilmiş)')];
     var now = fingerprint(plan, stockSet, orderSet), out = [];
-    if (fp.layout !== now.layout) out.push('fiziksel yerleşim değişti');
-    if (fp.addresses !== now.addresses) out.push('adresler değişti');
-    if (fp.capacity !== now.capacity) out.push('kapasite kuralları değişti');
-    if (fp.stockSetId !== now.stockSetId) out.push('farklı stok seti');
-    else if (fp.stockUpdatedAt !== now.stockUpdatedAt) out.push('stok güncellendi');
-    if (fp.orderSetId !== now.orderSetId || fp.orderLines !== now.orderLines) out.push('sipariş seti farklı');
+    if (fp.layout !== now.layout) out.push(__('fiziksel yerleşim değişti'));
+    if (fp.addresses !== now.addresses) out.push(__('adresler değişti'));
+    if (fp.capacity !== now.capacity) out.push(__('kapasite kuralları değişti'));
+    if (fp.stockSetId !== now.stockSetId) out.push(__('farklı stok seti'));
+    else if (fp.stockUpdatedAt !== now.stockUpdatedAt) out.push(__('stok güncellendi'));
+    if (fp.orderSetId !== now.orderSetId || fp.orderLines !== now.orderLines) out.push(__('sipariş seti farklı'));
     return out;
   }
 

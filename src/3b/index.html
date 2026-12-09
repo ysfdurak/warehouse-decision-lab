@@ -29,14 +29,14 @@ button{font:inherit;color:inherit}
 #ust button[aria-pressed="true"]#duzenle{background:var(--vurgu);border-color:var(--vurgu);color:#1a1300;font-weight:650}
 #yukleniyor{position:fixed;inset:0;display:grid;place-items:center;color:var(--soluk);text-align:center;padding:24px}
 </style>
-<canvas id="sahne" aria-label="Üç boyutlu depo sahnesi: palet rafları, forklift, reach truck, VNA, el transpaleti, toplama arabası, konveyör, desi istasyonu, sorter, el terminalli toplayıcı, paketleme istasyonu, ofis, sosyal alan, tel fens ve kolonlar. Düzenle modunda paketler eklenip taşınabilir."></canvas>
-<div id="yukleniyor">3B sahne hazırlanıyor…</div>
+<canvas data-i18n-attr="aria-label" id="sahne" aria-label="Üç boyutlu depo sahnesi: palet rafları, forklift, reach truck, VNA, el transpaleti, toplama arabası, konveyör, desi istasyonu, sorter, el terminalli toplayıcı, paketleme istasyonu, ofis, sosyal alan, tel fens ve kolonlar. Düzenle modunda paketler eklenip taşınabilir."></canvas>
+<div data-i18n id="yukleniyor">3B sahne hazırlanıyor…</div>
 <header id="ust">
-  <h1><b>WDL</b> · 3B depo</h1>
-  <span class="etiket">Örnek yerleşim · sentetik</span>
+  <h1><b>WDL</b> <span data-i18n>· 3B depo</span></h1>
+  <span data-i18n class="etiket">Örnek yerleşim · sentetik</span>
   <span class="bosluk"></span>
-  <button id="duzenle" type="button" aria-pressed="false">✎ Düzenle</button>
-  <button id="hareket" type="button" aria-pressed="true" aria-label="Hareketi durdur">⏸</button>
+  <button data-i18n id="duzenle" type="button" aria-pressed="false">✎ Düzenle</button>
+  <button data-i18n-attr="aria-label" id="hareket" type="button" aria-pressed="true" aria-label="Hareketi durdur">⏸</button>
 </header>
 
 <style>
@@ -61,15 +61,15 @@ button{font:inherit;color:inherit}
 #paketler .yardimci{border-style:dashed;color:var(--soluk)}
 </style>
 <footer id="alt">
-  <p id="kunye">3B modeller: Polyfork (polyfork.dev, CC BY 4.0) · AWS RoboMaker Small Warehouse (MIT-0)</p>
-  <div id="bilgiSatir"><p id="bilgi"></p><span id="oklar"><button id="okSol" type="button" aria-label="Alt şeridi sola kaydır">‹</button><button id="okSag" type="button" aria-label="Alt şeridi sağa kaydır">›</button></span></div>
+  <p data-i18n id="kunye">3B modeller: Polyfork (polyfork.dev, CC BY 4.0) · AWS RoboMaker Small Warehouse (MIT-0)</p>
+  <div id="bilgiSatir"><p id="bilgi"></p><span id="oklar"><button data-i18n-attr="aria-label" id="okSol" type="button" aria-label="Alt şeridi sola kaydır">‹</button><button data-i18n-attr="aria-label" id="okSag" type="button" aria-label="Alt şeridi sağa kaydır">›</button></span></div>
   <div id="secim" class="serit" hidden></div>
-  <nav id="kameralar" class="serit" aria-label="Kamera görünümleri"></nav>
-  <nav id="paketler" class="serit" aria-label="Eklenebilir paketler" hidden></nav>
+  <nav data-i18n-attr="aria-label" id="kameralar" class="serit" aria-label="Kamera görünümleri"></nav>
+  <nav data-i18n-attr="aria-label" id="paketler" class="serit" aria-label="Eklenebilir paketler" hidden></nav>
 </footer>
 
-<script src="../i18n/ceviri-en.js"></script>
-<script src="../i18n/ceviri.js"></script>
+<script src="../i18n/i18n-en.js"></script>
+<script src="../i18n/i18n.js"></script>
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
 <script src="SkeletonUtils.js"></script>

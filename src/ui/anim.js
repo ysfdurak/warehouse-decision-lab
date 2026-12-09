@@ -31,8 +31,8 @@
     var p = PK.timelineAt(A.tl, A.t);
     R.overlay.anim = p; R.renderOverlay();
     var c = el(); if (!c || !c.firstChild) return;
-    var st = p.kind === 'stop' ? 'Durakta (' + (p.stop + 1) + '. durak)' : p.kind === 'start' ? 'Tur hazırlığı' : A.t >= A.tl.totalSec ? 'Tur bitti' : 'Yürüyor';
-    c.querySelector('.an-info').textContent = st + ' · ' + p.done + '/' + A.tl.stops.length + ' durak tamam · ' + mmss(A.t) + ' / ' + mmss(A.tl.totalSec) + ' · ' + Math.round(p.distance) + ' / ' + Math.round(A.tl.totalM) + ' m';
+    var st = p.kind === 'stop' ? __('Durakta ({0}. durak)', [p.stop + 1]) : p.kind === 'start' ? __('Tur hazırlığı') : A.t >= A.tl.totalSec ? __('Tur bitti') : __('Yürüyor');
+    c.querySelector('.an-info').textContent = __('{0} · {1}/{2} durak tamam · {3} / {4} · {5} / {6} m', [st, p.done, A.tl.stops.length, mmss(A.t), mmss(A.tl.totalSec), Math.round(p.distance), Math.round(A.tl.totalM)]);
     c.querySelector('.an-range').value = String(Math.round(1000 * A.t / (A.tl.totalSec || 1)));
     c.querySelector('[data-an=play]').textContent = A.playing ? '⏸' : '▶';
   }
@@ -67,10 +67,7 @@
   function controls() {
     var c = el(); if (!c) return;
     c.classList.remove('hidden');
-    c.innerHTML = '<div class="an-top"><b>' + String(A.label).replace(/[&<>]/g, '') + '</b><button type="button" data-an="close" title="Animasyonu kapat">×</button></div>' +
-      '<div class="an-row"><button type="button" data-an="prev" title="Önceki durak">⏮</button><button type="button" data-an="play" title="Oynat / duraklat">▶</button><button type="button" data-an="next" title="Sonraki durak">⏭</button>' +
-      '<select data-an="rate" title="Hız çarpanı">' + [1, 5, 10, 30, 60].map(function (r) { return '<option value="' + r + '"' + (r === A.rate ? ' selected' : '') + '>×' + r + '</option>'; }).join('') + '</select>' +
-      '<input class="an-range" type="range" min="0" max="1000" value="0" aria-label="Tur zamanı"></div><div class="an-info"></div>';
+    c.innerHTML = '<div class="an-top"><b>' + String(A.label).replace(/[&<>]/g, '') + '</b><button type="button" data-an="close" title="' + __a('Animasyonu kapat') + '">×</button></div><div class="an-row"><button type="button" data-an="prev" title="' + __a('Önceki durak') + '">⏮</button><button type="button" data-an="play" title="' + __a('Oynat / duraklat') + '">▶</button><button type="button" data-an="next" title="' + __a('Sonraki durak') + '">⏭</button><select data-an="rate" title="' + __a('Hız çarpanı') + '">' + [1, 5, 10, 30, 60].map(function (r) { return '<option value="' + r + '"' + (r === A.rate ? ' selected' : '') + '>×' + r + '</option>'; }).join('') + '</select><input class="an-range" type="range" min="0" max="1000" value="0" aria-label="' + __a('Tur zamanı') + '"></div><div class="an-info"></div>';
     paint();
   }
 

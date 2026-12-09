@@ -61,11 +61,11 @@
     var f = normalize(fmt), errs = [];
     ['site', 'aisle', 'position', 'level'].forEach(function (k) {
       var v = f.widths[k];
-      if (!(v >= 1 && v <= 10 && Math.round(v) === v)) errs.push('Hane sayısı 1–10 arası tam sayı olmalı (' + k + ').');
+      if (!(v >= 1 && v <= 10 && Math.round(v) === v)) errs.push(__('Hane sayısı 1–10 arası tam sayı olmalı ({0}).', [k]));
     });
-    if (!f.siteCode.trim()) errs.push('Adres kodu boş olamaz.');
-    if (f.siteCode.length > f.widths.site) errs.push('Adres kodu (' + f.siteCode + ') ' + f.widths.site + ' haneyi aşıyor.');
-    if (f.separator.length > 3) errs.push('Ayraç en fazla 3 karakter olmalı.');
+    if (!f.siteCode.trim()) errs.push(__('Adres kodu boş olamaz.'));
+    if (f.siteCode.length > f.widths.site) errs.push(__('Adres kodu ({0}) {1} haneyi aşıyor.', [f.siteCode, f.widths.site]));
+    if (f.separator.length > 3) errs.push(__('Ayraç en fazla 3 karakter olmalı.'));
     return errs;
   }
 

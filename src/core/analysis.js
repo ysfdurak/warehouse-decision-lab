@@ -33,8 +33,8 @@
   }
 
   var SENS_FIELDS = [
-    ['speed', 'Yürüme hızı'], ['perLineSec', 'Satır başı süre'], ['perStopSec', 'Durak başı süre'], ['perTourSec', 'Tur hazırlığı'],
-    ['perUnitSec', 'Adet başı süre'], ['distanceFactor', 'Mesafe katsayısı'], ['utilization', 'Verimlilik'], ['ordersPerDay', 'Günlük sipariş']
+    ['speed', __('Yürüme hızı')], ['perLineSec', __('Satır başı süre')], ['perStopSec', __('Durak başı süre')], ['perTourSec', __('Tur hazırlığı')],
+    ['perUnitSec', __('Adet başı süre')], ['distanceFactor', __('Mesafe katsayısı')], ['utilization', __('Verimlilik')], ['ordersPerDay', __('Günlük sipariş')]
   ];
 
   function scaled(params, field, f, dailyOrders) {
@@ -70,7 +70,7 @@
    */
   function periodTest(ctx, train, test, slotOpts, simOpts, timeParams) {
     var all = ctx.orderSet, trL = OR.filterLines(all, train.from, train.to), teL = OR.filterLines(all, test.from, test.to);
-    if (!trL.length || !teL.length) throw new Error('Eğitim veya sınama döneminde sipariş satırı yok.');
+    if (!trL.length || !teL.length) throw new Error(__('Eğitim veya sınama döneminde sipariş satırı yok.'));
     var trSet = { id: all.id, lines: trL }, teSet = { id: all.id, lines: teL };
     var res = SL.run(ctx.plan, ctx.stockSet, trSet, Object.assign({ startPoint: ctx.start }, slotOpts), ctx.graph);
     var cur = SL.currentAssignment(ctx.plan, ctx.stockSet);

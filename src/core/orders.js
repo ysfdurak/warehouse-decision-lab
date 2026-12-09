@@ -10,7 +10,7 @@
 
   function createSet(opts) {
     opts = opts || {};
-    return { format: 'wdl-order-set', schemaVersion: 1, id: U.newId('ord'), name: opts.name || 'Sipariş seti', lineageId: opts.lineageId || null, createdAt: new Date().toISOString(), lines: [] };
+    return { format: 'wdl-order-set', schemaVersion: 1, id: U.newId('ord'), name: opts.name || __('Sipariş seti'), lineageId: opts.lineageId || null, createdAt: new Date().toISOString(), lines: [] };
   }
 
   /** Siparişlere göre gruplu görünüm: { orderId: [lines] } */
@@ -44,7 +44,7 @@
     var w = pool.map(function (_, i) { return Math.pow(i + 1, -skew); }), total = w.reduce(function (a, b) { return a + b; }, 0), cum = [], acc = 0;
     w.forEach(function (x) { acc += x / total; cum.push(acc); });
     function pick() { var r = rnd(), lo = 0, hi = cum.length - 1; while (lo < hi) { var m = (lo + hi) >> 1; if (cum[m] < r) lo = m + 1; else hi = m; } return pool[lo]; }
-    var set = createSet({ name: opts.name || 'Sentetik siparişler', lineageId: opts.lineageId });
+    var set = createSet({ name: opts.name || __('Sentetik siparişler'), lineageId: opts.lineageId });
     for (var o = 1; o <= n; o++) {
       var k = Math.max(1, Math.round(-Math.log(1 - rnd()) * avgLines)), used = {}, date = days ? workDates[Math.floor((o - 1) * workDates.length / n)] : undefined;
       for (var q = 0; q < k && q < pool.length; q++) {
@@ -68,15 +68,15 @@
     var h = rows[0].map(WDL.util.headerKey);
     function col(names) { for (var i = 0; i < h.length; i++) if (names.indexOf(h[i]) >= 0) return i; return -1; }
     var co = col(['siparis_no', 'siparis', 'order', 'order_id', 'order_no']), cs = col(['sku', 'urun', 'item']), cq = col(['miktar', 'qty', 'adet', 'quantity']), cd = col(['tarih', 'date', 'siparis_tarihi', 'order_date']);
-    if (co < 0 || cs < 0) { res.rejected.push({ row: 1, reason: 'Başlıkta siparis_no ve sku sütunları olmalı' }); return res; }
+    if (co < 0 || cs < 0) { res.rejected.push({ row: 1, reason: __('Başlıkta siparis_no ve sku sütunları olmalı') }); return res; }
     for (var i = 1; i < rows.length; i++) {
       var r = rows[i], o = String(r[co] || '').trim(), s = String(r[cs] || '').trim(), q = cq >= 0 ? Number(String(r[cq] || '1').replace(',', '.')) : 1;
-      if (!o || !s) { res.rejected.push({ row: i + 1, reason: 'sipariş no veya SKU boş' }); continue; }
-      if (!(q > 0)) { res.rejected.push({ row: i + 1, reason: 'miktar geçersiz' }); continue; }
+      if (!o || !s) { res.rejected.push({ row: i + 1, reason: __('sipariş no veya SKU boş') }); continue; }
+      if (!(q > 0)) { res.rejected.push({ row: i + 1, reason: __('miktar geçersiz') }); continue; }
       var line = { orderId: o, sku: s, qty: q };
       if (cd >= 0 && String(r[cd] || '').trim()) {
         var dv = normDate(r[cd]);
-        if (!dv) { res.rejected.push({ row: i + 1, reason: 'tarih okunamadı: ' + r[cd] }); continue; }
+        if (!dv) { res.rejected.push({ row: i + 1, reason: __('tarih okunamadı: {0}', [r[cd]]) }); continue; }
         line.date = dv;
       }
       res.set.lines.push(line);
@@ -105,7 +105,7 @@
   }
 
   function checkSet(s) {
-    if (!s || s.format !== 'wdl-order-set' || !Array.isArray(s.lines)) throw new Error('Bu dosya bir WDL sipariş seti değil.');
+    if (!s || s.format !== 'wdl-order-set' || !Array.isArray(s.lines)) throw new Error(__('Bu dosya bir WDL sipariş seti değil.'));
     return s;
   }
 

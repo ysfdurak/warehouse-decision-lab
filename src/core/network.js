@@ -163,7 +163,7 @@
     return Object.values(plan.objects).filter(function (o) { return (o.type === 'door' || o.type === 'area') && o.length > 0; }).map(function (o) {
       var c = G.center(o);
       var fls = WDL.model.floorsOf(plan), f = WDL.model.floorOf(plan, o), fn = fls.length > 1 ? ' [' + (fls.filter(function (x) { return x.id === f; })[0] || {}).name + ']' : '';
-      return { key: 'obj:' + o.id, objectId: o.id, floorId: f, x: c.x, y: c.y, labelSuffix: fn, label: (o.type === 'door' ? 'Kapı' : WDL.model.AREA_SUBTYPES[o.subtype] || 'Alan') + (o.name ? ': ' + o.name : '') + fn };
+      return { key: 'obj:' + o.id, objectId: o.id, floorId: f, x: c.x, y: c.y, labelSuffix: fn, label: (o.type === 'door' ? __('Kapı') : WDL.model.AREA_SUBTYPES[o.subtype] || __('Alan')) + (o.name ? ': ' + o.name : '') + fn };
     });
   }
 

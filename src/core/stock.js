@@ -26,7 +26,7 @@
   function createSet(opts) {
     opts = opts || {};
     return {
-      format: 'wdl-stock-set', schemaVersion: 1, id: U.newId('stk'), name: opts.name || 'Stok seti',
+      format: 'wdl-stock-set', schemaVersion: 1, id: U.newId('stk'), name: opts.name || __('Stok seti'),
       lineageId: opts.lineageId || null, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
       settings: { multiSkuPerCarrier: false }, skus: {}, carriers: {}
     };
@@ -98,22 +98,22 @@
     });
     function ids(rid) { return rid !== '-' && plan.objects[rid] ? [rid] : []; }
     function ex(list) { return list.slice(0, 3).join(', ') + (list.length > 3 ? ' …' : ''); }
-    Object.keys(overByRack).forEach(function (rid) { add('error', 'CAPACITY_EXCEEDED', ids(rid), overByRack[rid].length + ' adreste kapasite aşımı: ' + ex(overByRack[rid]), 'Fazla taşıyıcıları boş adreslere taşıyın veya Kapasite sekmesinden adres kapasitesini artırın.'); });
-    Object.keys(wByRack).forEach(function (rid) { add('error', 'WEIGHT_EXCEEDED', ids(rid), 'Ağırlık sınırı aşıldı: ' + ex(wByRack[rid]), 'Ağır taşıyıcıları alt katlara alın veya ağırlık sınırını gözden geçirin.'); });
-    Object.keys(hByRack).forEach(function (rid) { add('warning', 'HEIGHT_EXCEEDED', ids(rid), hByRack[rid].length + ' adreste taşıyıcı yüksekliği sınırı aşıyor: ' + ex(hByRack[rid]), 'Taşıyıcıyı daha yüksek bir kata taşıyın veya yükseklik sınırını düzeltin.'); });
-    Object.keys(blockedByRack).forEach(function (rid) { add('warning', 'ACCESS_BLOCKED', ids(rid), blockedByRack[rid].length + ' stoklu adrese erişim engelli (raf yüzü koridora bağlı değil, raf kullanım dışı veya fiziksel hata): ' + ex(blockedByRack[rid]), 'Fiziksel plandaki raf/koridor hatasını giderin; stok bu haliyle toplanamaz.'); });
-    if (inactive) add('warning', 'STOCK_IN_INACTIVE', [], inactive + ' pasif (kapalı göz) adreste stok var.', 'Gözü tekrar açın veya taşıyıcıları başka adrese taşıyın.');
-    if (occ.unknown.length) add('error', 'STOCK_ADDRESS_UNKNOWN', [], occ.unknown.length + ' taşıyıcının adresi bu planda yok (ör. ' + occ.unknown.slice(0, 3).map(function (c) { return c.id + ' → ' + c.addressCode; }).join(', ') + ').', 'Adres silinmiş veya farklı bir plana ait olabilir. Taşıyıcıyı geçerli bir adrese taşıyın veya adresleri yeniden oluşturun.');
-    if (occ.unplaced.length) add('info', 'STOCK_UNPLACED', [], occ.unplaced.length + ' taşıyıcı bir adrese yerleştirilmemiş.', 'Stok listesinden adres atayın.');
+    Object.keys(overByRack).forEach(function (rid) { add('error', 'CAPACITY_EXCEEDED', ids(rid), __('{0} adreste kapasite aşımı: {1}', [overByRack[rid].length, ex(overByRack[rid])]), __('Fazla taşıyıcıları boş adreslere taşıyın veya Kapasite sekmesinden adres kapasitesini artırın.')); });
+    Object.keys(wByRack).forEach(function (rid) { add('error', 'WEIGHT_EXCEEDED', ids(rid), __('Ağırlık sınırı aşıldı: {0}', [ex(wByRack[rid])]), __('Ağır taşıyıcıları alt katlara alın veya ağırlık sınırını gözden geçirin.')); });
+    Object.keys(hByRack).forEach(function (rid) { add('warning', 'HEIGHT_EXCEEDED', ids(rid), __('{0} adreste taşıyıcı yüksekliği sınırı aşıyor: {1}', [hByRack[rid].length, ex(hByRack[rid])]), __('Taşıyıcıyı daha yüksek bir kata taşıyın veya yükseklik sınırını düzeltin.')); });
+    Object.keys(blockedByRack).forEach(function (rid) { add('warning', 'ACCESS_BLOCKED', ids(rid), __('{0} stoklu adrese erişim engelli (raf yüzü koridora bağlı değil, raf kullanım dışı veya fiziksel hata): {1}', [blockedByRack[rid].length, ex(blockedByRack[rid])]), __('Fiziksel plandaki raf/koridor hatasını giderin; stok bu haliyle toplanamaz.')); });
+    if (inactive) add('warning', 'STOCK_IN_INACTIVE', [], __('{0} pasif (kapalı göz) adreste stok var.', [inactive]), __('Gözü tekrar açın veya taşıyıcıları başka adrese taşıyın.'));
+    if (occ.unknown.length) add('error', 'STOCK_ADDRESS_UNKNOWN', [], __('{0} taşıyıcının adresi bu planda yok (ör. {1}).', [occ.unknown.length, occ.unknown.slice(0, 3).map(function (c) { return c.id + ' → ' + c.addressCode; }).join(', ')]), __('Adres silinmiş veya farklı bir plana ait olabilir. Taşıyıcıyı geçerli bir adrese taşıyın veya adresleri yeniden oluşturun.'));
+    if (occ.unplaced.length) add('info', 'STOCK_UNPLACED', [], __('{0} taşıyıcı bir adrese yerleştirilmemiş.', [occ.unplaced.length]), __('Stok listesinden adres atayın.'));
     // Taşıyıcı içeriği
     var multi = 0, badQty = 0, unknownSku = 0, hasSkuList = Object.keys(set.skus || {}).length > 0; // döngü dışında (performans)
     Object.values(set.carriers).forEach(function (c) {
       var skus = {}; (c.lines || []).forEach(function (l) { skus[l.sku] = 1; if (!(Number(l.qty) >= 0)) badQty++; if (hasSkuList && !set.skus[l.sku]) unknownSku++; });
       if (!set.settings.multiSkuPerCarrier && Object.keys(skus).length > 1) multi++;
     });
-    if (multi) add('error', 'MULTI_SKU', [], multi + ' taşıyıcıda birden fazla SKU var; bu stok setinde palet başına tek SKU kuralı açık.', 'Taşıyıcıyı bölün veya Stok ayarlarından "palette birden çok SKU"ya izin verin.');
-    if (badQty) add('error', 'QTY_INVALID', [], badQty + ' stok satırında miktar negatif veya sayı değil.', 'Miktarı 0 veya pozitif sayı yapın (0 = sıfır stok, adres yine dolu sayılır).');
-    if (unknownSku) add('warning', 'SKU_UNKNOWN', [], unknownSku + ' stok satırındaki SKU, SKU listesinde yok.', 'SKU listesini içe aktarın veya kodu düzeltin.');
+    if (multi) add('error', 'MULTI_SKU', [], __('{0} taşıyıcıda birden fazla SKU var; bu stok setinde palet başına tek SKU kuralı açık.', [multi]), __('Taşıyıcıyı bölün veya Stok ayarlarından "palette birden çok SKU"ya izin verin.'));
+    if (badQty) add('error', 'QTY_INVALID', [], __('{0} stok satırında miktar negatif veya sayı değil.', [badQty]), __('Miktarı 0 veya pozitif sayı yapın (0 = sıfır stok, adres yine dolu sayılır).'));
+    if (unknownSku) add('warning', 'SKU_UNKNOWN', [], __('{0} stok satırındaki SKU, SKU listesinde yok.', [unknownSku]), __('SKU listesini içe aktarın veya kodu düzeltin.'));
     return issues;
   }
 
@@ -123,39 +123,39 @@
   /** Taşıyıcı ekle/güncelle. Kimlik boş olamaz; yeni kayıtta kimlik benzersiz olmalı. */
   function upsertCarrier(set, plan, data, isNew) {
     var id = String(data.id || '').trim();
-    if (!id) throw new Error('Palet/taşıyıcı kimliği zorunludur.');
-    if (isNew && set.carriers[id]) throw new Error('Bu kimlik zaten kullanılıyor: ' + id);
+    if (!id) throw new Error(__('Palet/taşıyıcı kimliği zorunludur.'));
+    if (isNew && set.carriers[id]) throw new Error(__('Bu kimlik zaten kullanılıyor: {0}', [id]));
     var before = set.carriers[id] || null;
     var lines = (data.lines || []).filter(function (l) { return String(l.sku || '').trim(); }).map(function (l) { return { sku: String(l.sku).trim(), qty: Number(l.qty) }; });
-    lines.forEach(function (l) { if (!(l.qty >= 0)) throw new Error('Miktar 0 veya pozitif olmalı (' + l.sku + ').'); });
-    if (!set.settings.multiSkuPerCarrier && new Set(lines.map(function (l) { return l.sku; })).size > 1) throw new Error('Bu stok setinde palet başına tek SKU kuralı açık.');
+    lines.forEach(function (l) { if (!(l.qty >= 0)) throw new Error(__('Miktar 0 veya pozitif olmalı ({0}).', [l.sku])); });
+    if (!set.settings.multiSkuPerCarrier && new Set(lines.map(function (l) { return l.sku; })).size > 1) throw new Error(__('Bu stok setinde palet başına tek SKU kuralı açık.'));
     var addr = null;
     if (data.addressCode) {
       addr = Object.values(plan.addresses).filter(function (a) { return a.code === String(data.addressCode).trim(); })[0];
-      if (!addr) throw new Error('Adres bulunamadı: ' + data.addressCode);
+      if (!addr) throw new Error(__('Adres bulunamadı: {0}', [data.addressCode]));
     }
     var c = {
       id: id, type: data.type === 'box' ? 'box' : 'pallet', addressId: addr ? addr.id : null, addressCode: addr ? addr.code : null,
       lines: lines, weightKg: data.weightKg === '' || data.weightKg === undefined || data.weightKg === null ? null : Number(data.weightKg),
       heightM: data.heightM === '' || data.heightM === undefined || data.heightM === null ? null : Number(data.heightM), updatedAt: new Date().toISOString()
     };
-    return { type: before ? 'stock-edit' : 'stock-add', label: (before ? 'Taşıyıcı güncellendi: ' : 'Taşıyıcı eklendi: ') + id + (addr ? ' → ' + addr.code : ''), patches: [cPatch(id, before, c)] };
+    return { type: before ? 'stock-edit' : 'stock-add', label: (before ? (__('Taşıyıcı güncellendi:') + ' ') : (__('Taşıyıcı eklendi:') + ' ')) + id + (addr ? ' → ' + addr.code : ''), patches: [cPatch(id, before, c)] };
   }
 
   function moveCarrier(set, plan, id, addressCode) {
-    var c = set.carriers[id]; if (!c) throw new Error('Taşıyıcı yok: ' + id);
+    var c = set.carriers[id]; if (!c) throw new Error(__('Taşıyıcı yok: {0}', [id]));
     var addr = addressCode ? Object.values(plan.addresses).filter(function (a) { return a.code === addressCode; })[0] : null;
-    if (addressCode && !addr) throw new Error('Adres bulunamadı: ' + addressCode);
+    if (addressCode && !addr) throw new Error(__('Adres bulunamadı: {0}', [addressCode]));
     var n = U.clone(c); n.addressId = addr ? addr.id : null; n.addressCode = addr ? addr.code : null; n.updatedAt = new Date().toISOString();
-    return { type: 'stock-move', label: 'Taşındı: ' + id + ' → ' + (addr ? addr.code : 'adressiz'), patches: [cPatch(id, c, n)] };
+    return { type: 'stock-move', label: __('Taşındı: {0} → {1}', [id, addr ? addr.code : 'adressiz']), patches: [cPatch(id, c, n)] };
   }
 
   function deleteCarriers(set, ids) {
-    return { type: 'stock-delete', label: ids.length + ' taşıyıcı silindi', patches: ids.filter(function (id) { return set.carriers[id]; }).map(function (id) { return cPatch(id, set.carriers[id], null); }) };
+    return { type: 'stock-delete', label: __('{0} taşıyıcı silindi', [ids.length]), patches: ids.filter(function (id) { return set.carriers[id]; }).map(function (id) { return cPatch(id, set.carriers[id], null); }) };
   }
 
   function settingsCommand(set, settings) {
-    return { type: 'stock-settings', label: 'Stok ayarları değiştirildi', patches: [{ coll: 'plan', id: null, before: { settings: U.clone(set.settings) }, after: { settings: Object.assign({}, set.settings, settings) } }] };
+    return { type: 'stock-settings', label: __('Stok ayarları değiştirildi'), patches: [{ coll: 'plan', id: null, before: { settings: U.clone(set.settings) }, after: { settings: Object.assign({}, set.settings, settings) } }] };
   }
 
   /**
@@ -169,7 +169,7 @@
       if (a && a.code !== c.addressCode) { var n = U.clone(c); n.addressCode = a.code; patches.push(cPatch(c.id, c, n)); }
       if (!a && c.addressCode) { var b = Object.values(plan.addresses).filter(function (x) { return x.code === c.addressCode; })[0]; if (b && b.id !== c.addressId) { var m = U.clone(c); m.addressId = b.id; patches.push(cPatch(c.id, c, m)); } }
     });
-    return { type: 'stock-sync', label: 'Taşıyıcı adres kodları güncellendi', patches: patches };
+    return { type: 'stock-sync', label: __('Taşıyıcı adres kodları güncellendi'), patches: patches };
   }
 
   // ---------------- CSV ----------------
@@ -197,15 +197,15 @@
     function col(names) { for (var i = 0; i < h.length; i++) if (names.indexOf(h[i]) >= 0) return i; return -1; }
     var ci = { id: col(['palet_id', 'tasiyici_id', 'palet', 'pallet_id', 'lpn', 'id']), type: col(['tip', 'type']), addr: col(['adres', 'address', 'lokasyon', 'location', 'location_code']),
       sku: col(['sku', 'urun', 'malzeme', 'item']), qty: col(['miktar', 'qty', 'adet', 'quantity']), w: col(['agirlik_kg', 'agirlik', 'weight', 'weight_kg']), hgt: col(['yukseklik_m', 'yukseklik', 'height', 'height_m']) };
-    if (ci.id < 0) { res.rejected.push({ row: 1, reason: 'Başlıkta palet_id sütunu yok (beklenen: ' + HEAD.join(';') + ')' }); return res; }
+    if (ci.id < 0) { res.rejected.push({ row: 1, reason: __('Başlıkta palet_id sütunu yok (beklenen: {0})', [HEAD.join(';')]) }); return res; }
     var idx = codeIndex(plan);
     for (var i = 1; i < rows.length; i++) {
       var r = rows[i], id = String(r[ci.id] || '').trim();
       res.total++;
-      if (!id) { res.rejected.push({ row: i + 1, reason: 'palet_id boş' }); continue; }
+      if (!id) { res.rejected.push({ row: i + 1, reason: __('palet_id boş') }); continue; }
       var code = ci.addr >= 0 ? String(r[ci.addr] || '').trim() : '';
       var qty = ci.qty >= 0 ? num(r[ci.qty]) : 0;
-      if (ci.qty >= 0 && String(r[ci.qty] || '').trim() !== '' && !(qty >= 0)) { res.rejected.push({ row: i + 1, reason: 'miktar geçersiz: ' + r[ci.qty] }); continue; }
+      if (ci.qty >= 0 && String(r[ci.qty] || '').trim() !== '' && !(qty >= 0)) { res.rejected.push({ row: i + 1, reason: __('miktar geçersiz: {0}', [r[ci.qty]]) }); continue; }
       var c = res.carriers[id];
       if (!c) {
         c = res.carriers[id] = { id: id, type: ci.type >= 0 && /kutu|box/i.test(r[ci.type]) ? 'box' : 'pallet', addressCode: code || null, addressId: code && idx[code] ? idx[code].id : null,
@@ -225,7 +225,7 @@
     var patches = [];
     if (mode === 'replace') Object.keys(set.carriers).forEach(function (id) { if (!imp.carriers[id]) patches.push(cPatch(id, set.carriers[id], null)); });
     Object.values(imp.carriers).forEach(function (c) { patches.push(cPatch(c.id, set.carriers[c.id] || null, c)); });
-    return { type: 'stock-import', label: 'Stok içe aktarımı (' + (mode === 'replace' ? 'değiştir' : 'birleştir') + '): ' + Object.keys(imp.carriers).length + ' taşıyıcı', patches: patches };
+    return { type: 'stock-import', label: __('Stok içe aktarımı ({0}): {1} taşıyıcı', [mode === 'replace' ? __('değiştir') : __('birleştir'), Object.keys(imp.carriers).length]), patches: patches };
   }
 
   /** Sentetik stok (gerçek veri içermez). Tohumlu rastgele → tekrarlanabilir. Kural ihlali üretmez (yükseklik kat sınırının altında). */
@@ -234,9 +234,9 @@
     var fill = opts.fill === undefined ? 0.7 : opts.fill, zeroRate = opts.zeroRate === undefined ? 0.02 : opts.zeroRate, skuCount = opts.skuCount || 400;
     var seed = opts.seed || 42;
     function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-    var set = createSet({ name: opts.name || 'Sentetik stok', lineageId: plan.lineageId });
+    var set = createSet({ name: opts.name || __('Sentetik stok'), lineageId: plan.lineageId });
     // Sentetik ölçüler: birim 5–40 cm kenar, 0,1–8 kg; koli içi 6/12/24 adet (R7.24 sınamaları için)
-    for (var s = 1; s <= skuCount; s++) { var code = 'SKU-' + String(s).padStart(5, '0'); set.skus[code] = { code: code, name: 'Sentetik ürün ' + s, unit: 'adet', lengthCm: 5 + Math.round(rnd() * 35), widthCm: 5 + Math.round(rnd() * 25), heightCm: 3 + Math.round(rnd() * 25), weightKg: U.round(0.1 + rnd() * 7.9, 2), caseQty: [6, 12, 24][Math.floor(rnd() * 3)] }; }
+    for (var s = 1; s <= skuCount; s++) { var code = 'SKU-' + String(s).padStart(5, '0'); set.skus[code] = { code: code, name: __('Sentetik ürün {0}', [s]), unit: 'adet', lengthCm: 5 + Math.round(rnd() * 35), widthCm: 5 + Math.round(rnd() * 25), heightCm: 3 + Math.round(rnd() * 25), weightKg: U.round(0.1 + rnd() * 7.9, 2), caseQty: [6, 12, 24][Math.floor(rnd() * 3)] }; }
     var n = 0;
     Object.values(plan.addresses).sort(function (a, b) { return a.code.localeCompare(b.code); }).forEach(function (a) {
       if (a.status === 'inactive' || rnd() > fill) return;
@@ -252,9 +252,9 @@
   }
 
   function checkSet(s) {
-    if (!s || s.format !== 'wdl-stock-set') throw new Error('Bu dosya bir WDL stok seti değil (format "wdl-stock-set" olmalı).');
-    if (!s.id || !s.carriers || typeof s.carriers !== 'object') throw new Error('Stok seti eksik: kimlik veya taşıyıcı listesi yok.');
-    Object.keys(s.carriers).forEach(function (k) { if (!k || s.carriers[k].id !== k) throw new Error('Taşıyıcı kimliği tutarsız: ' + k); });
+    if (!s || s.format !== 'wdl-stock-set') throw new Error(__('Bu dosya bir WDL stok seti değil (format "wdl-stock-set" olmalı).'));
+    if (!s.id || !s.carriers || typeof s.carriers !== 'object') throw new Error(__('Stok seti eksik: kimlik veya taşıyıcı listesi yok.'));
+    Object.keys(s.carriers).forEach(function (k) { if (!k || s.carriers[k].id !== k) throw new Error(__('Taşıyıcı kimliği tutarsız: {0}', [k])); });
     s.skus = s.skus || {}; s.settings = s.settings || { multiSkuPerCarrier: false };
     return s;
   }
@@ -267,8 +267,8 @@
   }
   function checkSku(s) {
     var e = [];
-    if (!s.code) e.push('SKU kodu boş');
-    ['lengthCm', 'widthCm', 'heightCm', 'weightKg', 'caseQty'].forEach(function (k) { if (s[k] !== null && s[k] !== undefined && !(s[k] >= 0)) e.push(k + ' geçersiz'); });
+    if (!s.code) e.push(__('SKU kodu boş'));
+    ['lengthCm', 'widthCm', 'heightCm', 'weightKg', 'caseQty'].forEach(function (k) { if (s[k] !== null && s[k] !== undefined && !(s[k] >= 0)) e.push(__('{0} geçersiz', [k])); });
     return e;
   }
   /** Kanonik satırlardan (sku;ad;birim;uzunluk_cm;...) SKU içe aktarımı → { cmd, rejected[] } */
@@ -277,17 +277,17 @@
     for (var i = 1; i < rows.length; i++) {
       var s = skuFromRow(h, rows[i]), e = checkSku(s);
       if (e.length) { rejected.push({ row: i + 1, reason: e.join(', ') }); continue; }
-      if (seen[s.code]) { rejected.push({ row: i + 1, reason: 'tekrar eden SKU: ' + s.code }); continue; }
+      if (seen[s.code]) { rejected.push({ row: i + 1, reason: __('tekrar eden SKU: {0}', [s.code]) }); continue; }
       seen[s.code] = 1;
       patches.push({ coll: 'skus', id: s.code, before: set.skus[s.code] ? U.clone(set.skus[s.code]) : null, after: s });
     }
-    return { cmd: { type: 'sku-import', label: 'SKU ana verisi: ' + patches.length + ' kayıt', patches: patches }, rejected: rejected };
+    return { cmd: { type: 'sku-import', label: __('SKU ana verisi: {0} kayıt', [patches.length]), patches: patches }, rejected: rejected };
   }
   function upsertSku(set, s) {
     var e = checkSku(s); if (e.length) throw new Error(e.join(', '));
     return { type: 'sku-edit', label: 'SKU: ' + s.code, patches: [{ coll: 'skus', id: s.code, before: set.skus[s.code] ? U.clone(set.skus[s.code]) : null, after: U.clone(s) }] };
   }
-  function deleteSku(set, code) { return { type: 'sku-delete', label: 'SKU silindi: ' + code, patches: [{ coll: 'skus', id: code, before: U.clone(set.skus[code]), after: null }] }; }
+  function deleteSku(set, code) { return { type: 'sku-delete', label: __('SKU silindi: {0}', [code]), patches: [{ coll: 'skus', id: code, before: U.clone(set.skus[code]), after: null }] }; }
 
   WDL.stock = { importSkus: importSkus, upsertSku: upsertSku, deleteSku: deleteSku, checkSku: checkSku,
     createSet: createSet, qtyOf: qtyOf, resolve: resolve, occupancy: occupancy, validate: validate,

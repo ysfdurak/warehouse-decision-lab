@@ -150,10 +150,10 @@
 
   function register() {
     var S = WDL.picking.STRATEGIES;
-    S.nearest2opt = { label: 'En yakın + 2-opt iyileştirme', fn: nearest2opt };
-    S.sshape = { label: 'S-şekli (koridor boyu)', fn: sShape };
-    S.largestgap = { label: 'En büyük boşluk', fn: largestGap };
-    S.best = { label: 'En iyisini seç (her tur için)', fn: best, picksMethod: true };
+    S.nearest2opt = { label: __('En yakın + 2-opt iyileştirme'), fn: nearest2opt };
+    S.sshape = { label: __('S-şekli (koridor boyu)'), fn: sShape };
+    S.largestgap = { label: __('En büyük boşluk'), fn: largestGap };
+    S.best = { label: __('En iyisini seç (her tur için)'), fn: best, picksMethod: true };
   }
 
   WDL.routing = { DEFAULTS: DEFAULTS, aisleInfo: aisleInfo, layout: layout, sShape: sShape, largestGap: largestGap, twoOpt: twoOpt, nearest2opt: nearest2opt, best: best, register: register };

@@ -58,7 +58,7 @@
       opts = opts || {};
       if (!cmd || !cmd.patches || !cmd.patches.length) return null;
       if (this.isLocked() && !opts.allowLocked) {
-        this.emit('toast', { text: 'Onaylı plan kilitli. Değişiklik için "Taslak kopya oluştur" kullanın.' });
+        this.emit('toast', { text: __('Onaylı plan kilitli. Değişiklik için "Taslak kopya oluştur" kullanın.') });
         return null;
       }
       var node = H.execute(this.state, cmd);
@@ -153,12 +153,12 @@
       return WDL.db.saveStock(set, this.stock.history).then(function () {
         self.stockSaveState = 'saved';
         return set.lineageId ? WDL.db.setSetting('stock:' + set.lineageId, set.id) : null;
-      }).catch(function (e) { self.stockSaveState = 'error'; self.emit('toast', { text: 'Stok kaydı başarısız: ' + (e && e.message || e) }); });
+      }).catch(function (e) { self.stockSaveState = 'error'; self.emit('toast', { text: __('Stok kaydı başarısız: {0}', [e && e.message || e]) }); });
     },
 
     afterChange: function (reason, node) {
-      if (H.compact(this.state.history, 400, 300)) this.emit('toast', { text: 'İşlem geçmişi 300 adıma sıkıştırıldı; daha eski adımlar özetlendi.' });
-      else if (H.compactBySize(this.state.history, 150000, 5)) this.emit('toast', { text: 'İşlem geçmişi boyut sınırını aştı (büyük adres işlemleri); en eski adımlar özetlendi.' });
+      if (H.compact(this.state.history, 400, 300)) this.emit('toast', { text: __('İşlem geçmişi 300 adıma sıkıştırıldı; daha eski adımlar özetlendi.') });
+      else if (H.compactBySize(this.state.history, 150000, 5)) this.emit('toast', { text: __('İşlem geçmişi boyut sınırını aştı (büyük adres işlemleri); en eski adımlar özetlendi.') });
       // Adres kodları değiştiyse stok setindeki "son bilinen kod" alanını eşitle (bağ zaten kimlikle)
       if (this.stock && node && node.type === 'address' && WDL.stock) {
         var sync = WDL.stock.syncCodesCommand(this.stock.plan, this.plan);
@@ -188,7 +188,7 @@
         return WDL.db.setSetting('lastPlanId', self.plan.id);
       }).then(function () { self.emit('save'); }).catch(function (e) {
         self.saveState = 'error'; self.emit('save');
-        self.emit('toast', { text: 'Yerel kayıt başarısız: ' + (e && e.message || e) + '. JSON yedek almanız önerilir.' });
+        self.emit('toast', { text: __('Yerel kayıt başarısız: {0}. JSON yedek almanız önerilir.', [e && e.message || e]) });
       });
     },
 
@@ -197,9 +197,9 @@
       if (!this.selection.length) return;
       var cmd = O.deleteObjects(this.plan, this.selection);
       if (this.exec(cmd)) {
-        var imp = cmd.impact, msg = cmd.patches.filter(function (p) { return p.coll === 'objects' && !p.after; }).length + ' nesne silindi.';
-        if (imp.affectedRacks.length) msg += ' ' + imp.affectedRacks.length + ' rafın koridor bağlantısı kaldırıldı.';
-        if (imp.addressRefs) msg += ' ' + imp.addressRefs + ' adres rafsız kaldı (Doğrulama ve Adres Yönetimi\'nde görünür).';
+        var imp = cmd.impact, msg = __('{0} nesne silindi.', [cmd.patches.filter(function (p) { return p.coll === 'objects' && !p.after; }).length]);
+        if (imp.affectedRacks.length) msg += ' ' + __('{0} rafın koridor bağlantısı kaldırıldı.', [imp.affectedRacks.length]);
+        if (imp.addressRefs) msg += ' ' + __('{0} adres rafsız kaldı (Doğrulama ve Adres Yönetimi\'nde görünür).', [imp.addressRefs]);
         this.emit('toast', { text: msg, undo: true });
       }
     },

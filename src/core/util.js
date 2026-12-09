@@ -50,14 +50,14 @@
     var e = String(end || '').trim();
     var ms = re.exec(s);
     var me = re.exec(e);
-    if (!ms) throw new Error('Başlangıç kodu bir sayı ile bitmeli (örn. A1).');
-    if (!me) throw new Error('Bitiş kodu bir sayı ile bitmeli (örn. A10).');
-    if (ms[1] !== me[1]) throw new Error('Başlangıç ve bitiş kodlarının öneki aynı olmalı ("' + ms[1] + '" ≠ "' + me[1] + '").');
+    if (!ms) throw new Error(__('Başlangıç kodu bir sayı ile bitmeli (örn. A1).'));
+    if (!me) throw new Error(__('Bitiş kodu bir sayı ile bitmeli (örn. A10).'));
+    if (ms[1] !== me[1]) throw new Error(__('Başlangıç ve bitiş kodlarının öneki aynı olmalı ("{0}" ≠ "{1}").', [ms[1], me[1]]));
     var a = parseInt(ms[2], 10);
     var b = parseInt(me[2], 10);
     var pad = ms[2].length > 1 && ms[2][0] === '0' ? ms[2].length : 0;
     var count = Math.abs(b - a) + 1;
-    if (count > limit) throw new Error('Tek işlemde en fazla ' + limit + ' kod oluşturulabilir (istenen: ' + count + ').');
+    if (count > limit) throw new Error(__('Tek işlemde en fazla {0} kod oluşturulabilir (istenen: {1}).', [limit, count]));
     var step = b >= a ? 1 : -1;
     var out = [];
     for (var n = a; step > 0 ? n <= b : n >= b; n += step) {

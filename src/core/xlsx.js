@@ -17,10 +17,10 @@
   function entries(buf) {
     var b = new Uint8Array(buf), eocd = -1;
     for (var i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (u32(b, i) === 0x06054b50) { eocd = i; break; }
-    if (eocd < 0) throw new Error('Dosya geçerli bir .xlsx (ZIP) değil.');
+    if (eocd < 0) throw new Error(__('Dosya geçerli bir .xlsx (ZIP) değil.'));
     var n = u16(b, eocd + 10), off = u32(b, eocd + 16), out = {};
     for (var k = 0; k < n; k++) {
-      if (u32(b, off) !== 0x02014b50) throw new Error('ZIP dizini bozuk.');
+      if (u32(b, off) !== 0x02014b50) throw new Error(__('ZIP dizini bozuk.'));
       var method = u16(b, off + 10), csize = u32(b, off + 20), nlen = u16(b, off + 28), elen = u16(b, off + 30), clen = u16(b, off + 32), lho = u32(b, off + 42);
       var name = dec.decode(b.subarray(off + 46, off + 46 + nlen));
       out[name] = { method: method, csize: csize, lho: lho };
@@ -30,7 +30,7 @@
   }
 
   function inflate(data) {
-    if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('Bu tarayıcı .xlsx açmayı desteklemiyor (DecompressionStream yok). Dosyayı CSV olarak kaydedin.'));
+    if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error(__('Bu tarayıcı .xlsx açmayı desteklemiyor (DecompressionStream yok). Dosyayı CSV olarak kaydedin.')));
     var ds = new DecompressionStream('deflate-raw');
     var stream = new Blob([data]).stream().pipeThrough(ds);
     return new Response(stream).arrayBuffer().then(function (ab) { return new Uint8Array(ab); });
@@ -40,7 +40,7 @@
     var e = z.files[name]; if (!e) return Promise.resolve(null);
     var b = z.bytes, o = e.lho;
     var start = o + 30 + u16(b, o + 26) + u16(b, o + 28), data = b.subarray(start, start + e.csize);
-    var p = e.method === 0 ? Promise.resolve(data) : e.method === 8 ? inflate(data) : Promise.reject(new Error('Desteklenmeyen sıkıştırma: ' + e.method));
+    var p = e.method === 0 ? Promise.resolve(data) : e.method === 8 ? inflate(data) : Promise.reject(new Error(__('Desteklenmeyen sıkıştırma: {0}', [e.method])));
     return p.then(function (u) { return dec.decode(u); });
   }
 
@@ -74,7 +74,7 @@
     var z;
     try { z = entries(buf); } catch (e) { return Promise.reject(e); }
     return Promise.all([readFile(z, 'xl/workbook.xml'), readFile(z, 'xl/_rels/workbook.xml.rels'), readFile(z, 'xl/sharedStrings.xml')]).then(function (r) {
-      if (!r[0]) throw new Error('Excel çalışma kitabı bulunamadı (xl/workbook.xml).');
+      if (!r[0]) throw new Error(__('Excel çalışma kitabı bulunamadı (xl/workbook.xml).'));
       var rels = {}, rm, rre = /<Relationship\b[^>]*?Id="([^"]+)"[^>]*?Target="([^"]+)"/g;
       while ((rm = rre.exec(r[1] || ''))) rels[rm[1]] = rm[2];
       var rre2 = /<Relationship\b[^>]*?Target="([^"]+)"[^>]*?Id="([^"]+)"/g; while ((rm = rre2.exec(r[1] || ''))) rels[rm[2]] = rm[1];
@@ -89,7 +89,7 @@
         sheets: sheets.map(function (s) { return s.name; }),
         read: function (name) {
           var s = sheets.filter(function (x) { return x.name === name; })[0] || sheets[0];
-          return readFile(z, s.path).then(function (xml) { if (!xml) throw new Error('Sayfa okunamadı: ' + s.name); return parseSheet(xml, shared); });
+          return readFile(z, s.path).then(function (xml) { if (!xml) throw new Error(__('Sayfa okunamadı: {0}', [s.name])); return parseSheet(xml, shared); });
         }
       };
     });

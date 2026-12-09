@@ -153,7 +153,7 @@
       else if (o.type === 'door') { cnt.diger++; put(o, 'kapi', { boy: r2(o.length), en: r2(o.width), h: o.height || 4.5, ad: o.name || '' }); }
       else if (o.type === 'area') { cnt.diger++; put(o, 'alan', { boy: r2(o.length), en: r2(o.width), alt: o.subtype || 'other', ad: o.name || M.typeLabel(o) }); }
       else if (o.type === 'obstacle') { cnt.diger++; put(o, 'engel', { boy: r2(o.length), en: r2(o.width), h: o.height || 2, ad: o.name || '' }); }
-      else if (o.type === 'lift') { cnt.diger++; put(o, 'gecis', { boy: r2(o.length), en: r2(o.width), ad: o.name || (M.LIFT_KINDS[o.liftKind] || {}).label || 'Kat geçişi' }); }
+      else if (o.type === 'lift') { cnt.diger++; put(o, 'gecis', { boy: r2(o.length), en: r2(o.width), ad: o.name || (M.LIFT_KINDS[o.liftKind] || {}).label || __('Kat geçişi') }); }
     });
 
     // üst kat döşemeleri (R22.11)
@@ -163,11 +163,8 @@
       out.push({ tip: 'doseme', x: r2(c.x), z: r2(c.z), ry: 0, y: r2(elev[f.id]), o: { boy: r2(b.w), en: r2(b.h), ad: f.name || '' }, ref: f.id });
     });
 
-    var ozet = cnt.raf + ' raf, ' + cnt.koridor + ' koridor, ' + cnt.adres + ' adres' +
-      (stockSet ? ', ' + cnt.palet + ' stoklu palet' + (cnt.bosPalet ? ' + ' + cnt.bosPalet + ' boş palet' : '') : ' · stok seti yok, raflar boş çizildi') +
-      (cnt.olcusuz ? ' · ' + cnt.olcusuz + ' palette ürün ölçüsü yok (varsayılan koliyle çizildi)' : '') + (labels ? '' : ' · adres sayısı çok olduğu için etiketler çizilmedi') +
-      (opts.color === 'heat' && mode !== 'heat' ? ' · ısı için önce toplama simülasyonunu çalıştırın' : '');
-    return { ad: plan.name || 'Plan', kat: floors.length > 1 ? (all ? 'tüm katlar' : floor.name) : '', renk: mode, koliSinir: CFG.maxCartons, w: plan.site.width, d: plan.site.depth, h: Math.max(plan.site.height || 10, all ? top + 1.5 : 0), nesne: out, koridor: firstAisle, ozet: ozet, sayim: cnt };
+    var ozet = __('{0} raf, {1} koridor, {2} adres{3}{4}{5}{6}', [cnt.raf, cnt.koridor, cnt.adres, stockSet ? __(', {0} stoklu palet{1}', [cnt.palet, cnt.bosPalet ? ' ' + __('+ {0} boş palet', [cnt.bosPalet]) : '']) : (' ' + __('· stok seti yok, raflar boş çizildi')), cnt.olcusuz ? ' ' + __('· {0} palette ürün ölçüsü yok (varsayılan koliyle çizildi)', [cnt.olcusuz]) : '', labels ? '' : (' ' + __('· adres sayısı çok olduğu için etiketler çizilmedi')), opts.color === 'heat' && mode !== 'heat' ? (' ' + __('· ısı için önce toplama simülasyonunu çalıştırın')) : '']);
+    return { ad: plan.name || __('Plan'), kat: floors.length > 1 ? (all ? __('tüm katlar') : floor.name) : '', renk: mode, koliSinir: CFG.maxCartons, w: plan.site.width, d: plan.site.depth, h: Math.max(plan.site.height || 10, all ? top + 1.5 : 0), nesne: out, koridor: firstAisle, ozet: ozet, sayim: cnt };
   }
 
   /**
@@ -240,7 +237,7 @@
     if (elev) { var pi = 1; while (pi < tl.cum.length - 1 && tl.cum[pi] < p.distance) pi++; var pf = (tl.points[pi] || tl.points[0] || {}).f; y = (pf && elev[pf]) || 0; }
     if (p.kind === 'stop' && tl.stops[p.stop]) {
       var st = tl.stops[p.stop], ad = stops && stops[p.stop], ev = tl.events.filter(function (e) { return e.kind === 'stop' && e.stop === p.stop; })[0];
-      durak = [(p.stop + 1) + '/' + tl.stops.length + '  ' + (ad ? ad.code : 'ÜRÜN AL'), st.skus.length > 1 ? st.skus.length + ' SKU · ' + st.units + ' adet' : st.skus[0] + ' · ' + st.units + ' adet'];
+      durak = [(p.stop + 1) + '/' + tl.stops.length + '  ' + (ad ? ad.code : __('ÜRÜN AL')), st.skus.length > 1 ? __('{0} SKU · {1} adet', [st.skus.length, st.units]) : __('{0} · {1} adet', [st.skus[0], st.units])];
       prog = ev && ev.t1 > ev.t0 ? Math.max(0, Math.min(1, (t - ev.t0) / (ev.t1 - ev.t0))) : 0;
       if (ad) { bak = r3(Math.atan2(-(ad.y - p.y), ad.x - p.x)); el = r2(ad.heightM); kat = ad.level; }
     }

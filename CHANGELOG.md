@@ -23,5 +23,6 @@ Denetim (9 Aralık 2026, docs/14-denetim-kaydi.md):
 
 - Üst çubukta **English / Türkçe** düğmesi, `?lang=en`. Ekran, 3B sahne, indirilen karar raporu, iş emri, toplama listesi, etiketler ve CSV başlıkları İngilizce.
 - İçe aktarım İngilizce sütun adlarını da tanır (`order_no`, `qty`, `pallet_id`, `location`, `weight_kg`…).
-- Portföyün ortak çevirmeni (`src/i18n`) ve çeviri denetimi (CI); tarayıcı testinde İngilizce bölümü (212 kontrol).
+- Anahtar tabanlı çeviri: her arayüz metni `__('Türkçe metin', [değer])` çağrısı, İngilizcesi `src/i18n/i18n-en.js` kataloğunda (2.315 ileti, 95'inde çoğul: "1 error / 2 errors"). Vurguyla bölünmüş cümleler tek iletide.
+- Çeviri denetimi CI'da (`tools/i18n/i18n_kontrol.py`); tarayıcı testinde İngilizce bölümü hata yollarını da tetikler (214 kontrol).
 - Türkçede de görülen küçük hatalar düzeltildi: sürüm farkı listesinde ham "draft", "Simülasyonu'ne git" eki, kırpılan açıklama.

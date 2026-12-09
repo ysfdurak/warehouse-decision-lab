@@ -24,15 +24,15 @@
    * Değerler yalnızca varsayılandır; her raf için ayrıca değiştirilebilir.
    */
   var RACK_TYPES = {
-    pallet:   { label: 'Palet rafı', slotsPerPosition: 1, levels: 4, levelStart: 1 },
-    minirack: { label: 'Minirack',   slotsPerPosition: 3, levels: 3, levelStart: 11 }
+    pallet:   { label: __('Palet rafı'), slotsPerPosition: 1, levels: 4, levelStart: 1 },
+    minirack: { label: __('Minirack'),   slotsPerPosition: 3, levels: 3, levelStart: 11 }
   };
 
   var AREA_SUBTYPES = {
-    receiving: 'Mal kabul alanı',
-    shipping: 'Sevkiyat alanı',
-    staging: 'Stoklama / ara stok alanı',
-    other: 'Diğer operasyon alanı'
+    receiving: __('Mal kabul alanı'),
+    shipping: __('Sevkiyat alanı'),
+    staging: __('Stoklama / ara stok alanı'),
+    other: __('Diğer operasyon alanı')
   };
 
   /**
@@ -41,14 +41,14 @@
    * (bkz. promptta "Henüz kesinleştirilmemiş konular" #3, #4).
    */
   var TYPES = {
-    rack:     { label: 'Raf sırası',  prefix: 'rack', solid: true,  defaults: { length: 13.5, width: 1.1, height: 6, levels: 4, levelHeight: 1.5, bayCount: 5 } },
-    aisle:    { label: 'Koridor',     prefix: 'aisle', solid: false, defaults: { length: 13.5, width: 3, height: 0 } },
-    wall:     { label: 'Duvar',       prefix: 'wall', solid: true,  defaults: { length: 10, width: 0.3, height: 8 } },
-    column:   { label: 'Kolon',       prefix: 'col',  solid: true,  defaults: { length: 0.6, width: 0.6, height: 8 } },
-    door:     { label: 'Kapı / geçiş', prefix: 'door', solid: false, defaults: { length: 4, width: 0.4, height: 4.5 } },
-    area:     { label: 'Operasyon alanı', prefix: 'area', solid: false, defaults: { length: 10, width: 6, height: 0, subtype: 'receiving' } },
-    obstacle: { label: 'Fiziksel engel', prefix: 'obs', solid: true, defaults: { length: 2, width: 2, height: 2 } },
-    lift:     { label: 'Kat geçişi', prefix: 'lift', solid: true, defaults: { length: 3, width: 3, height: 0 } }
+    rack:     { label: __('Raf sırası'),  prefix: 'rack', solid: true,  defaults: { length: 13.5, width: 1.1, height: 6, levels: 4, levelHeight: 1.5, bayCount: 5 } },
+    aisle:    { label: __('Koridor'),     prefix: 'aisle', solid: false, defaults: { length: 13.5, width: 3, height: 0 } },
+    wall:     { label: __('Duvar'),       prefix: 'wall', solid: true,  defaults: { length: 10, width: 0.3, height: 8 } },
+    column:   { label: __('Kolon'),       prefix: 'col',  solid: true,  defaults: { length: 0.6, width: 0.6, height: 8 } },
+    door:     { label: __('Kapı / geçiş'), prefix: 'door', solid: false, defaults: { length: 4, width: 0.4, height: 4.5 } },
+    area:     { label: __('Operasyon alanı'), prefix: 'area', solid: false, defaults: { length: 10, width: 6, height: 0, subtype: 'receiving' } },
+    obstacle: { label: __('Fiziksel engel'), prefix: 'obs', solid: true, defaults: { length: 2, width: 2, height: 2 } },
+    lift:     { label: __('Kat geçişi'), prefix: 'lift', solid: true, defaults: { length: 3, width: 3, height: 0 } }
   };
 
   /**
@@ -59,13 +59,13 @@
    */
   var DEFAULT_FLOOR = 'F0';
   var LIFT_KINDS = {
-    elevator: { label: 'Yük asansörü', waitSec: 60, travelSecPerFloor: 20, forPicking: true },
-    ramp: { label: 'Rampa', waitSec: 0, travelSecPerFloor: 45, forPicking: true },
-    stairs: { label: 'Merdiven (yalnız yaya, yüksüz)', waitSec: 0, travelSecPerFloor: 25, forPicking: false },
-    conveyor: { label: 'Konveyör / spiral (yalnız ürün)', waitSec: 0, travelSecPerFloor: 30, forPicking: false },
-    vlift: { label: 'Dikey kaldırıcı (VRC)', waitSec: 40, travelSecPerFloor: 15, forPicking: true }
+    elevator: { label: __('Yük asansörü'), waitSec: 60, travelSecPerFloor: 20, forPicking: true },
+    ramp: { label: __('Rampa'), waitSec: 0, travelSecPerFloor: 45, forPicking: true },
+    stairs: { label: __('Merdiven (yalnız yaya, yüksüz)'), waitSec: 0, travelSecPerFloor: 25, forPicking: false },
+    conveyor: { label: __('Konveyör / spiral (yalnız ürün)'), waitSec: 0, travelSecPerFloor: 30, forPicking: false },
+    vlift: { label: __('Dikey kaldırıcı (VRC)'), waitSec: 40, travelSecPerFloor: 15, forPicking: true }
   };
-  function defaultFloors() { return [{ id: DEFAULT_FLOOR, name: 'Zemin kat', code: '0', siteCode: '', kind: 'building', elevation: 0 }]; }
+  function defaultFloors() { return [{ id: DEFAULT_FLOOR, name: __('Zemin kat'), code: '0', siteCode: '', kind: 'building', elevation: 0 }]; }
   function floorsOf(plan) { return plan.floors && plan.floors.length ? plan.floors : defaultFloors(); }
   function floorOf(plan, o) { var f = o && o.floorId; var fl = floorsOf(plan); return f && fl.some(function (x) { return x.id === f; }) ? f : fl[0].id; }
   function floorIndex(plan, id) { var fl = floorsOf(plan).slice().sort(function (a, b) { return (a.elevation || 0) - (b.elevation || 0); }); for (var i = 0; i < fl.length; i++) if (fl[i].id === id) return i; return 0; }
@@ -78,7 +78,7 @@
 
   function createObject(type, props) {
     var t = TYPES[type];
-    if (!t) throw new Error('Bilinmeyen nesne tipi: ' + type);
+    if (!t) throw new Error(__('Bilinmeyen nesne tipi: {0}', [type]));
     var o = {
       id: U.newId(t.prefix),
       type: type,
@@ -120,7 +120,7 @@
     var p = {
       schemaVersion: SCHEMA_VERSION,
       id: U.newId('plan'),
-      name: opts.name || 'Yeni depo planı',
+      name: opts.name || __('Yeni depo planı'),
       kind: opts.kind || 'operational',   // operational (operasyonel) | scenario (deneysel senaryo)
       status: 'draft',                    // draft | approved
       version: 1,
@@ -197,7 +197,7 @@
       });
       plan.settings = plan.settings || { gridStep: 0.5, snap: true };
       if (!plan.settings.address) plan.settings.address = U.clone(WDL.addressFormat.DEFAULT);
-      notes.push('Şema 1 → 2: raf tipi, palet pozisyonu ve adres biçimi alanları eklendi.');
+      notes.push(__('Şema 1 → 2: raf tipi, palet pozisyonu ve adres biçimi alanları eklendi.'));
       plan.schemaVersion = 2;
     }
     if (plan.schemaVersion < 3) {
@@ -207,24 +207,24 @@
         if (o.levelStart === undefined) o.levelStart = (RACK_TYPES[o.rackType] || RACK_TYPES.pallet).levelStart;
       });
       if (!plan.addresses) plan.addresses = {};
-      notes.push('Şema 2 → 3: adres koleksiyonu ve raf katı başlangıç kodu eklendi.');
+      notes.push(__('Şema 2 → 3: adres koleksiyonu ve raf katı başlangıç kodu eklendi.'));
       plan.schemaVersion = 3;
     }
     if (plan.schemaVersion < 4) {
       if (!plan.capacity) plan.capacity = WDL.capacity.defaults();
       if (!plan.lineageId) plan.lineageId = plan.parentPlanId || plan.id;
-      notes.push('Şema 3 → 4: kapasite hiyerarşisi ve plan soy kimliği eklendi.');
+      notes.push(__('Şema 3 → 4: kapasite hiyerarşisi ve plan soy kimliği eklendi.'));
       plan.schemaVersion = 4;
     }
     if (plan.schemaVersion < 5) {
       if (!plan.addressProfiles) plan.addressProfiles = [];
       if (plan.underlay === undefined) plan.underlay = null;
-      notes.push('Şema 4 → 5: adres kural profilleri ve plan altlığı eklendi.');
+      notes.push(__('Şema 4 → 5: adres kural profilleri ve plan altlığı eklendi.'));
       plan.schemaVersion = 5;
     }
     if ((plan.schemaVersion || 1) < 6) {
       if (!plan.floors || !plan.floors.length) plan.floors = defaultFloors();
-      plan.schemaVersion = 6; notes.push('Şema v6: kat listesi eklendi (tek kat, mevcut nesneler zemin katta).');
+      plan.schemaVersion = 6; notes.push(__('Şema v6: kat listesi eklendi (tek kat, mevcut nesneler zemin katta).'));
     }
     if (!plan.lineageId) plan.lineageId = plan.id;
     return notes;

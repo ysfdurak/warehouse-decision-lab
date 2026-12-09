@@ -15,7 +15,7 @@
     var af = M.floorsOf(plan).length > 1 && WDL.store && WDL.store.plan === plan ? WDL.store.floorId() : null;
     var patches = objs.map(function (o) { var c = U.clone(o); c.planVersion = plan.version; if (af && !c.floorId) c.floorId = af; if (c.type === 'lift' && (!c.floors || !c.floors.length)) c.floors = af ? [af] : [M.floorOf(plan, c)]; return objPatch(c.id, null, c); });
     if (group) patches.unshift(grpPatch(group.id, null, group));
-    return { type: 'add', label: label || (objs.length === 1 ? M.typeLabel(objs[0]) + ' eklendi' : objs.length + ' nesne eklendi'), patches: patches };
+    return { type: 'add', label: label || (objs.length === 1 ? __('{0} eklendi', [M.typeLabel(objs[0])]) : __('{0} nesne eklendi', [objs.length])), patches: patches };
   }
 
   /** Silinen nesnelerin etkisi: bu koridorlara bağlı raf yüzleri, adres bağlantıları. */
@@ -48,7 +48,7 @@
       var remaining = Object.values(plan.objects).some(function (o) { return o.groupId === gid && !set[o.id]; });
       if (!remaining && plan.groups[gid]) patches.push(grpPatch(gid, plan.groups[gid], null));
     });
-    return { type: 'delete', label: ids.length + ' nesne silindi', patches: patches, impact: imp };
+    return { type: 'delete', label: __('{0} nesne silindi', [ids.length]), patches: patches, impact: imp };
   }
 
   /**
@@ -79,15 +79,15 @@
       if (o.groupId) {
         if (!gmap[o.groupId]) {
           gmap[o.groupId] = U.newId('grp');
-          var g = U.clone(plan.groups[o.groupId] || { kind: 'manual', name: 'Grup' });
-          g.id = gmap[o.groupId]; g.name = (g.name || 'Grup') + ' (kopya)';
+          var g = U.clone(plan.groups[o.groupId] || { kind: 'manual', name: __('Grup') });
+          g.id = gmap[o.groupId]; g.name = (g.name || __('Grup')) + ' (kopya)';
           patches.push(grpPatch(g.id, null, g));
         }
         o.groupId = gmap[o.groupId];
       }
       patches.push(objPatch(o.id, null, o));
     });
-    return { type: 'duplicate', label: ids.length + ' nesne çoğaltıldı', patches: patches, newIds: ids.map(function (id) { return map[id]; }) };
+    return { type: 'duplicate', label: __('{0} nesne çoğaltıldı', [ids.length]), patches: patches, newIds: ids.map(function (id) { return map[id]; }) };
   }
 
   /** Sürükleme/boyutlandırma gibi işlemler: önceki ve sonraki anlık görüntülerden komut. */
@@ -114,7 +114,7 @@
       });
       if (JSON.stringify(n) !== JSON.stringify(o)) patches.push(objPatch(id, o, n));
     });
-    return { type: 'edit', label: label || 'Özellik değiştirildi', patches: patches };
+    return { type: 'edit', label: label || __('Özellik değiştirildi'), patches: patches };
   }
 
   /** Rafı, merkezini koruyarak döndürür. */
@@ -131,15 +131,15 @@
       n.x = U.round(nc.x - o.length / 2, 4); n.y = U.round(nc.y - o.width / 2, 4);
       patches.push(objPatch(id, o, n));
     });
-    return { type: 'rotate', label: ids.length + ' nesne ' + deg + '° döndürüldü', patches: patches };
+    return { type: 'rotate', label: __('{0} nesne {1}° döndürüldü', [ids.length, deg]), patches: patches };
   }
 
   function group(plan, ids, name) {
     var gid = U.newId('grp');
-    var g = { id: gid, kind: 'manual', name: name || 'Grup (' + ids.length + ' nesne)', createdAt: new Date().toISOString() };
+    var g = { id: gid, kind: 'manual', name: name || __('Grup ({0} nesne)', [ids.length]), createdAt: new Date().toISOString() };
     var patches = [grpPatch(gid, null, g)];
     ids.forEach(function (id) { var o = plan.objects[id], n = U.clone(o); n.groupId = gid; patches.push(objPatch(id, o, n)); });
-    return { type: 'group', label: 'Gruplandı: ' + ids.length + ' nesne', patches: patches, groupId: gid };
+    return { type: 'group', label: __('Gruplandı: {0} nesne', [ids.length]), patches: patches, groupId: gid };
   }
 
   function ungroup(plan, ids) {
@@ -154,7 +154,7 @@
       var left = Object.values(plan.objects).some(function (o) { return o.groupId === gid && !set[o.id]; });
       if (!left && plan.groups[gid]) patches.push(grpPatch(gid, plan.groups[gid], null));
     });
-    return { type: 'ungroup', label: 'Gruptan çıkarıldı', patches: patches };
+    return { type: 'ungroup', label: __('Gruptan çıkarıldı'), patches: patches };
   }
 
   /** Hizalama: left|right|top|bottom|hcenter|vcenter; dağıtma: hdist|vdist */
@@ -188,7 +188,7 @@
         shift(o, dx, dy);
       });
     }
-    var names = { left: 'Sola hizala', right: 'Sağa hizala', top: 'Üste hizala', bottom: 'Alta hizala', hcenter: 'Yatay ortala', vcenter: 'Dikey ortala', hdist: 'Yatay dağıt', vdist: 'Dikey dağıt' };
+    var names = { left: __('Sola hizala'), right: __('Sağa hizala'), top: __('Üste hizala'), bottom: __('Alta hizala'), hcenter: __('Yatay ortala'), vcenter: __('Dikey ortala'), hdist: __('Yatay dağıt'), vdist: __('Dikey dağıt') };
     return { type: 'align', label: names[mode] || mode, patches: patches };
   }
 
@@ -205,14 +205,14 @@
       });
       if (JSON.stringify(n) !== JSON.stringify(r)) patches.push(objPatch(id, r, n));
     });
-    return { type: 'link', label: 'Raf yüzleri otomatik bağlandı (' + linked + ' yüz)', patches: patches, linked: linked };
+    return { type: 'link', label: __('Raf yüzleri otomatik bağlandı ({0} yüz)', [linked]), patches: patches, linked: linked };
   }
 
   function updatePlanMeta(plan, changes, label) {
     var before = {}, after = {};
     Object.keys(changes).forEach(function (k) { before[k] = U.clone(plan[k]); after[k] = U.clone(changes[k]); });
     if (JSON.stringify(before) === JSON.stringify(after)) return { patches: [] };
-    return { type: 'plan', label: label || 'Plan ayarları değiştirildi', patches: [{ coll: 'plan', id: null, before: before, after: after }] };
+    return { type: 'plan', label: label || __('Plan ayarları değiştirildi'), patches: [{ coll: 'plan', id: null, before: before, after: after }] };
   }
 
   WDL.ops = {

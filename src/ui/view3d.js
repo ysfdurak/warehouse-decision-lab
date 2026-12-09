@@ -162,13 +162,12 @@
     if (!A) { info.textContent = V.summary; info.title = V.summary; return; }
     var st = A.st || { done: 0, stops: 0, hacimL: 0 }, txt;
     if (A.mode === 'shift') {
-      txt = (A.t >= A.totalSec ? 'Vardiya bitti' : st.busy + ' / ' + A.lists.length + ' toplayıcı çalışıyor') + ' · ' + A.tours + ' tur · ' + st.done + '/' + st.stops + ' durak · ' + mmss(A.t) + ' / ' + mmss(A.totalSec) +
-        (st.totalL > 0 ? ' · toplam ' + Math.round(st.totalL) + ' L' : ' · hacim hesaplanamadı: ürün ölçüleri eksik');
+      txt = __('{0} · {1} tur · {2}/{3} durak · {4} / {5}{6}', [A.t >= A.totalSec ? __('Vardiya bitti') : __('{0} / {1} toplayıcı çalışıyor', [st.busy, A.lists.length]), A.tours, st.done, st.stops, mmss(A.t), mmss(A.totalSec), st.totalL > 0 ? ' ' + __('· toplam {0} L', [Math.round(st.totalL)]) : (' ' + __('· hacim hesaplanamadı: ürün ölçüleri eksik'))]);
     } else {
-      var s1 = st.kind === 'stop' ? 'Durakta' : st.kind === 'start' ? 'Tur hazırlığı' : A.t >= A.totalSec ? 'Tur bitti' : 'Yürüyor';
-      var hac = st.segTotalL > 0 ? (st.capL ? 'Araç: ' + Math.round(st.hacimL) + ' / ' + Math.round(st.capL) + ' L (%' + Math.round(100 * st.dolu) + ')' : 'Toplanan hacim: ' + Math.round(st.hacimL) + ' / ' + Math.round(st.segTotalL) + ' L · araç hacim kapasitesi tanımlı değil')
-        : 'Hacim hesaplanamadı: ürün ölçüleri eksik';
-      txt = s1 + ' · ' + st.done + '/' + st.stops + ' durak · ' + mmss(A.t) + ' / ' + mmss(A.totalSec) + ' · ' + hac + (st.unknown && st.segTotalL > 0 ? ' · ' + st.unknown + ' SKU ölçüsüz' : '');
+      var s1 = st.kind === 'stop' ? __('Durakta') : st.kind === 'start' ? __('Tur hazırlığı') : A.t >= A.totalSec ? __('Tur bitti') : __('Yürüyor');
+      var hac = st.segTotalL > 0 ? (st.capL ? __('Araç: {0} / {1} L (%{2})', [Math.round(st.hacimL), Math.round(st.capL), Math.round(100 * st.dolu)]) : __('Toplanan hacim: {0} / {1} L · araç hacim kapasitesi tanımlı değil', [Math.round(st.hacimL), Math.round(st.segTotalL)]))
+        : __('Hacim hesaplanamadı: ürün ölçüleri eksik');
+      txt = __('{0} · {1}/{2} durak · {3} / {4} · {5}{6}', [s1, st.done, st.stops, mmss(A.t), mmss(A.totalSec), hac, st.unknown && st.segTotalL > 0 ? ' ' + __('· {0} SKU ölçüsüz', [st.unknown]) : '']);
     }
     info.textContent = txt; info.title = txt;
     var rg = V.el.querySelector('.v3-range'); if (rg) rg.value = String(Math.round(1000 * A.t / (A.totalSec || 1)));
@@ -178,25 +177,20 @@
   function paintBar() {
     if (!V.el) return;
     var bar = V.el.querySelector('.v3-bar'), S = pick(), A = V.tour, h = '';
-    if (!store.plan) { bar.innerHTML = '<span class="v3-info">Plan yok.</span>'; return; }
-    h += '<label class="tbgroup-label" for="v3Color">Renk</label><select id="v3Color" data-v3="color" title="Raf hücrelerinin rengi">' +
-      [['normal', 'Normal'], ['occupancy', 'Doluluk'], ['heat', 'Isı (toplama)']].map(function (o) { return '<option value="' + o[0] + '"' + (V.color === o[0] ? ' selected' : '') + (o[0] === 'heat' && !heatData() ? ' disabled' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
+    if (!store.plan) { bar.innerHTML = ('<span class="v3-info">' + __('Plan yok.') + '</span>'); return; }
+    h += '<label class="tbgroup-label" for="v3Color">' + __('Renk') + '</label><select id="v3Color" data-v3="color" title="' + __a('Raf hücrelerinin rengi') + '">' + [['normal', __('Normal')], ['occupancy', __('Doluluk')], ['heat', __('Isı (toplama)')]].map(function (o) { return '<option value="' + o[0] + '"' + (V.color === o[0] ? ' selected' : '') + (o[0] === 'heat' && !heatData() ? ' disabled' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>';
     if (floorsMulti()) {
       var cur = V.floor === '*' ? '*' : (V.floor || store.floorId());
-      h += '<label class="tbgroup-label" for="v3Floor">Kat</label><select id="v3Floor" data-v3="floor">' + WDL.model.floorsOf(store.plan).map(function (f) { return '<option value="' + esc(f.id) + '"' + (cur === f.id ? ' selected' : '') + '>' + esc(f.name || f.id) + '</option>'; }).join('') +
-        '<option value="*"' + (cur === '*' ? ' selected' : '') + '>Tüm katlar</option></select>';
+      h += '<label class="tbgroup-label" for="v3Floor">' + __('Kat') + '</label><select id="v3Floor" data-v3="floor">' + WDL.model.floorsOf(store.plan).map(function (f) { return '<option value="' + esc(f.id) + '"' + (cur === f.id ? ' selected' : '') + '>' + esc(f.name || f.id) + '</option>'; }).join('') + '<option value="*"' + (cur === '*' ? ' selected' : '') + '>' + __('Tüm katlar') + '</option></select>';
     }
     h += '<span class="sep"></span>';
     if (S) {
       var tours = S.lastPick.res.tours, np = Math.max(1, Math.min(12, Math.round(V.pickers || S.time.pickers || 4)));
-      h += '<label class="tbgroup-label" for="v3Tour">Oynat</label><select id="v3Tour" data-v3="tour"><option value="">Seçin…</option><option value="shift"' + (A && A.mode === 'shift' ? ' selected' : '') + '>Vardiya: ' + tours.length + ' tur birlikte</option>' + tours.map(function (tr, i) {
-        return '<option value="' + i + '"' + (A && A.idx === i ? ' selected' : '') + '>Tur ' + (i + 1) + ' · ' + Math.round(tr.distance) + ' m · ' + tr.stops + ' durak</option>'; }).join('') + '</select>' +
-        '<label class="tbgroup-label" for="v3Pickers" title="Vardiya oynatmada toplayıcı sayısı">Toplayıcı</label><input id="v3Pickers" data-v3="pickers" type="number" min="1" max="12" value="' + np + '" title="Vardiya oynatmada toplayıcı sayısı (1–12)">';
-      if (A) h += '<button type="button" class="tb" data-v3="prev" title="' + (A.mode === 'shift' ? '1 dakika geri' : 'Önceki durak') + '">⏮</button><button type="button" class="tb primary" data-v3="play" title="Oynat / duraklat">▶</button><button type="button" class="tb" data-v3="next" title="' + (A.mode === 'shift' ? '1 dakika ileri' : 'Sonraki durak') + '">⏭</button>' +
-        '<select data-v3="rate" title="Hız çarpanı">' + [1, 5, 10, 30, 60, 120].map(function (r) { return '<option value="' + r + '"' + (r === A.rate ? ' selected' : '') + '>×' + r + '</option>'; }).join('') + '</select>' +
-        '<input class="v3-range" type="range" min="0" max="1000" value="0" aria-label="Oynatma zamanı"><button type="button" class="tb" data-v3="close" title="Oynatmayı kapat">×</button>';
-    } else h += '<span class="tbgroup-label">Tur oynatmak için önce <a href="#" data-go="picking">Toplama Simülasyonu</a>\'nu çalıştırın.</span>';
-    h += '<span class="v3-info"></span><button type="button" class="tb" data-v3="refresh" title="Planı ve stoğu yeniden çiz">⟳ Yenile</button>';
+      h += '<label class="tbgroup-label" for="v3Tour">' + __('Oynat') + '</label><select id="v3Tour" data-v3="tour"><option value="">' + __('Seçin…') + '</option><option value="shift"' + (A && A.mode === 'shift' ? ' selected' : '') + '>' + __('Vardiya: {0} tur birlikte', [tours.length]) + '</option>' + tours.map(function (tr, i) {
+        return '<option value="' + i + '"' + (A && A.idx === i ? ' selected' : '') + '>' + __('Tur {0} · {1} m · {2} durak', [i + 1, Math.round(tr.distance), tr.stops]) + '</option>'; }).join('') + '</select><label class="tbgroup-label" for="v3Pickers" title="' + __a('Vardiya oynatmada toplayıcı sayısı') + '">' + __('Toplayıcı') + '</label><input id="v3Pickers" data-v3="pickers" type="number" min="1" max="12" value="' + np + '" title="' + __a('Vardiya oynatmada toplayıcı sayısı (1–12)') + '">';
+      if (A) h += '<button type="button" class="tb" data-v3="prev" title="' + (A.mode === 'shift' ? __('1 dakika geri') : __('Önceki durak')) + '">⏮</button><button type="button" class="tb primary" data-v3="play" title="' + __a('Oynat / duraklat') + '">▶</button><button type="button" class="tb" data-v3="next" title="' + (A.mode === 'shift' ? __('1 dakika ileri') : __('Sonraki durak')) + '">⏭</button><select data-v3="rate" title="' + __a('Hız çarpanı') + '">' + [1, 5, 10, 30, 60, 120].map(function (r) { return '<option value="' + r + '"' + (r === A.rate ? ' selected' : '') + '>×' + r + '</option>'; }).join('') + '</select><input class="v3-range" type="range" min="0" max="1000" value="0" aria-label="' + __a('Oynatma zamanı') + '"><button type="button" class="tb" data-v3="close" title="' + __a('Oynatmayı kapat') + '">×</button>';
+    } else h += ('<span class="tbgroup-label">' + __('Tur oynatmak için önce') + ' <a href="#" data-go="picking">' + __('Toplama Simülasyonu') + '</a>' + __('\'nu çalıştırın.') + '</span>');
+    h += ('<span class="v3-info"></span><button type="button" class="tb" data-v3="refresh" title="' + __a('Planı ve stoğu yeniden çiz') + '">' + __('⟳ Yenile') + '</button>');
     bar.innerHTML = h; paintInfo();
   }
 
@@ -223,7 +217,7 @@
     if (e.data.is === 'ek') {
       var k = key(); if (!k) return;
       V.extras = cleanExtras(e.data.liste); V.extrasFor = k;
-      WDL.db.setSetting(k, { items: V.extras, updatedAt: new Date().toISOString() }).catch(function (err) { store.emit('toast', { text: '3B\'de eklenen paketler kaydedilemedi: ' + (err && err.message || err) }); });
+      WDL.db.setSetting(k, { items: V.extras, updatedAt: new Date().toISOString() }).catch(function (err) { store.emit('toast', { text: __('3B\'de eklenen paketler kaydedilemedi: {0}', [err && err.message || err]) }); });
     }
   }
 
@@ -231,8 +225,7 @@
   function render(el) {
     if (!V.el) {
       V.el = el;
-      el.innerHTML = '<div class="toolbar v3-bar"></div><div class="v3-wrap"><iframe class="v3-frame" title="3B depo görünümü" src="' + SRC + '?wdl=1&lang=' + (window.DIL === 'en' ? 'en' : 'tr') + '"></iframe>' +
-        '<div class="v3-missing hidden"><div class="card"><h3>3B dosyaları bulunamadı</h3><p>3B görünüm, <code>wdl.html</code> dosyasının yanındaki <code>3b</code> klasöründen yüklenir. Klasörü <code>wdl.html</code> ile aynı yere kopyalayıp sayfayı yenileyin. Diğer ekranlar bu klasör olmadan da çalışır.</p></div></div></div>';
+      el.innerHTML = '<div class="toolbar v3-bar"></div><div class="v3-wrap"><iframe class="v3-frame" title="' + __a('3B depo görünümü') + '" src="' + SRC + '?wdl=1&lang=' + (window.DIL === 'en' ? 'en' : 'tr') + '"></iframe><div class="v3-missing hidden"><div class="card"><h3>' + __('3B dosyaları bulunamadı') + '</h3><p>' + __('3B görünüm,') + ' <code>wdl.html</code> ' + __('dosyasının yanındaki') + ' <code>3b</code> ' + __('klasöründen yüklenir. Klasörü') + ' <code>wdl.html</code> ' + __('ile aynı yere kopyalayıp sayfayı yenileyin. Diğer ekranlar bu klasör olmadan da çalışır.') + '</p></div></div></div>';
       V.frame = el.querySelector('iframe');
       window.addEventListener('message', onMessage);
       el.addEventListener('click', onClick); el.addEventListener('input', onInput); el.addEventListener('change', onInput);

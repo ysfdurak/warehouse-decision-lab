@@ -44,13 +44,13 @@ GORUNEN_JS = """() => { const out = new Set(); const w = document.createTreeWalk
   return [...out]; }"""
 # Çevirmenin "eksik" listesine, zaten İngilizce olan ve ekranda başka metinlerden kurulan metin de düşebilir
 # (ör. erişilebilirlik etiketi "01 · Level"). Bütün kelimeleri sözlüğün İngilizce tarafında olan metin eksik sayılmaz.
-EKSIK_JS = """() => { const soz = new Set(); Object.values(window.CEVIRI_EN || {}).forEach(v => String(v).toLowerCase().split(/[^a-z]+/).forEach(k => k && soz.add(k)));
-  return ceviriEksik().filter(s => /[çğıöşüÇĞİÖŞÜ]/.test(s) || s.toLowerCase().split(/[^a-zçğıöşü]+/).some(k => k.length > 2 && !soz.has(k))); }"""
+EKSIK_JS = """() => { const soz = new Set(); Object.values(window.I18N_EN || {}).forEach(v => String(v).toLowerCase().split(/[^a-z]+/).forEach(k => k && soz.add(k)));
+  return i18nEksik().filter(s => /[çğıöşüÇĞİÖŞÜ]/.test(s) || s.toLowerCase().split(/[^a-zçğıöşü]+/).some(k => k.length > 2 && !soz.has(k))); }"""
 
 
 def ingilizce(browser):
     """İngilizce kipte bütün ekranlar, çalıştırma düğmeleri, iletişim kutuları ve indirilen dosyalar gezilir;
-    ekranda Türkçe metin ya da sözlükte karşılığı olmayan metin kalmamalı (çevirmen: src/i18n, ortak kaynak ysfdurak.com/araclar/ceviri)."""
+    ekranda Türkçe metin ya da sözlükte karşılığı olmayan metin kalmamalı (src/i18n: __() ve katalog; ortak kaynak ysfdurak.com/araclar/i18n)."""
     ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True)
     ctx.set_offline(True)
     pg = ctx.new_page(); err = []; bulgu = {}
@@ -113,11 +113,29 @@ def ingilizce(browser):
     for _ in range(30):
         pg.wait_for_timeout(500)
         fr = next((f for f in pg.frames if '3b/index.html' in f.url), None)
-        if fr and fr.evaluate('!!window.ceviriEksik && document.documentElement.lang === "en"'): break
+        if fr and fr.evaluate('!!window.i18nEksik && document.documentElement.lang === "en"'): break
     check('İngilizce: 3B çerçeve İngilizce açılır', fr is not None and 'lang=en' in fr.url and fr.evaluate('document.documentElement.lang') == 'en')
     if fr:
         pg.wait_for_timeout(2000)
-        for x in fr.evaluate('ceviriEksik()'): bulgu.setdefault(x, '3B')
+        for x in fr.evaluate('i18nEksik()'): bulgu.setdefault(x, '3B')
+    # Hata yolları: iletiler yalnız bir şey ters gidince çıkar; gezintide görünmez, burada tetiklenir
+    hatalar = pg.evaluate("""() => {
+      const out = [], dene = (f) => { try { f(); out.push(''); } catch (e) { out.push(String(e.message)); } };
+      dene(() => WDL.serialization.importBundle('{'));
+      dene(() => WDL.serialization.importBundle('{"format":"x"}'));
+      dene(() => WDL.serialization.importBundle({ format: 'wdl-plan-bundle', version: 1, plan: { objects: [{ id: 'a', type: 'rack' }] } }));
+      return out; }""")
+    check('İngilizce: yedek içe aktarma hata iletileri İngilizce', all(h and not TR_HARF.search(h.split(':')[0]) for h in hatalar), hatalar)
+    pg.evaluate("WDL.ui.showView('results')"); pg.wait_for_timeout(500)
+    if pg.is_visible('#finItems'):
+        pg.fill('#finItems', 'Raf;abc;10'); bas('[data-lab=finrun]', 800)
+    pg.evaluate("WDL.ui.showView('layout')"); pg.wait_for_timeout(400)
+    pg.evaluate("() => { const r = Object.values(WDL.store.plan.objects).find(o => o.type === 'rack'); const k = JSON.parse(JSON.stringify(r)); k.id = 'cakisan-test'; WDL.store.plan.objects[k.id] = k; WDL.store.revalidate(true); }")
+    pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('[data-tab=issues]').click()"); pg.wait_for_timeout(400)
+    sayim = pg.evaluate("(document.querySelector('#tab-issues .info') || {}).textContent || ''")
+    check('İngilizce: doğrulama sayımı çoğul ekiyle ("1 error" / "2 errors")', re.search(r'\d+ errors?\b', sayim) and not re.search(r'\b1 errors\b|\b[02-9]\d* error\b|\b1 warnings\b', sayim), sayim[:80])
+    topla('hata yolları')
     check('İngilizce: ekranda Türkçe ya da sözlükte karşılığı olmayan metin yok', not bulgu, ['%s: %s' % (v, k[:80]) for k, v in list(bulgu.items())[:8]])
     if bulgu: json.dump(bulgu, open('/tmp/wdl-en-eksik.json', 'w'), ensure_ascii=False, indent=1)
     check('İngilizce akışta sayfa hatası yok', not err, err[:3])

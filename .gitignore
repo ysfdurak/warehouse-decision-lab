@@ -10,3 +10,4 @@ __pycache__/
 Thumbs.db
 # Yerel ortam
 .env*
+.i18n-eksik.json

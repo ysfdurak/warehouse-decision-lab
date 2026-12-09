@@ -38,7 +38,7 @@
       r.cover = r.daily ? r.pickQty / r.daily : Infinity;
       var unit = r.resCarriers ? r.resQty / r.resCarriers : r.pickCarriers ? r.pickQty / r.pickCarriers : 0;
       r.tasksPerDay = unit > 0 ? r.daily / unit : 0;
-      r.flag = !r.pickCarriers ? 'Toplama gözünde yok' : !r.resCarriers && r.cover < opts.riskDays ? 'Yedek yok, tükenme riski' : r.cover < 1 ? 'Günlük talep gözü aşıyor' : '';
+      r.flag = !r.pickCarriers ? __('Toplama gözünde yok') : !r.resCarriers && r.cover < opts.riskDays ? __('Yedek yok, tükenme riski') : r.cover < 1 ? __('Günlük talep gözü aşıyor') : '';
       if (!r.pickCarriers) noFace++; else if (r.flag) risk++;
       tasks += r.tasksPerDay; rows.push(r);
     });
@@ -94,9 +94,9 @@
 
   // ---------- O3 Vardiya akışı ----------
   var PROFILES = {
-    flat: { label: 'Vardiya boyunca düz', fn: null },
-    morning: { label: 'Sabah yoğun (08–12 tepe)', w: [0, 0, 0, 0, 0, 0, 1, 2, 6, 8, 8, 7, 5, 4, 4, 3, 3, 2, 1, 1, 0, 0, 0, 0] },
-    evening: { label: 'Akşamdan biriken (e-ticaret)', w: [3, 2, 1, 1, 1, 1, 2, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 7, 8, 8, 7, 6, 4] }
+    flat: { label: __('Vardiya boyunca düz'), fn: null },
+    morning: { label: __('Sabah yoğun (08–12 tepe)'), w: [0, 0, 0, 0, 0, 0, 1, 2, 6, 8, 8, 7, 5, 4, 4, 3, 3, 2, 1, 1, 0, 0, 0, 0] },
+    evening: { label: __('Akşamdan biriken (e-ticaret)'), w: [3, 2, 1, 1, 1, 1, 2, 3, 4, 5, 5, 5, 5, 5, 5, 5, 5, 6, 7, 8, 8, 7, 6, 4] }
   };
 
   function shiftFlow(p) {

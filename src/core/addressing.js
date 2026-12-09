@@ -104,8 +104,8 @@
     function issue(sev, code, msg, ids) { issues.push({ severity: sev, code: code, message: msg, objectIds: ids || [] }); }
 
     o.start = Math.round(Number(o.start)); o.step = Math.round(Number(o.step));
-    if (!(o.start >= 0)) issue('error', 'OPT_START', 'Başlangıç numarası 0 veya daha büyük bir tam sayı olmalı.');
-    if (!(o.step >= 1)) issue('error', 'OPT_STEP', 'Adım en az 1 olmalı.');
+    if (!(o.start >= 0)) issue('error', 'OPT_START', __('Başlangıç numarası 0 veya daha büyük bir tam sayı olmalı.'));
+    if (!(o.step >= 1)) issue('error', 'OPT_STEP', __('Adım en az 1 olmalı.'));
     if (issues.length) return { items: items, issues: issues, perAisle: perAisle, options: o };
     var dir = o.direction === 'desc' ? -1 : 1;
     var bCodes = o.model === 'B' ? modelBCodes(plan, fmt) : null;
@@ -115,9 +115,9 @@
       Object.keys(r.bayOverrides || {}).forEach(function (b) {
         var ov = r.bayOverrides[b], lv = ov.levels !== undefined ? ov.levels : r.levels;
         (ov.inserts || []).forEach(function (x) {
-          var where = (r.name || 'Raf') + ' göz ' + (+b + 1) + ' pozisyon ' + (x.pos + 1) + ' kat ' + (x.level + 1);
-          if ((r.slotsPerPosition || 1) > 1) issue('error', 'INSERT_MULTI_SLOT', where + ': minirack eki yalnız palet alanı başına 1 adresli raflara konabilir.', [r.id]);
-          else if (x.pos >= (r.positionsPerBay || 1) || x.level >= lv) issue('warning', 'INSERT_OUT', where + ': ek, gözde olmayan pozisyon/kata tanımlı; dikkate alınmadı.', [r.id]);
+          var where = __('{0} göz {1} pozisyon {2} kat {3}', [r.name || __('Raf'), +b + 1, x.pos + 1, x.level + 1]);
+          if ((r.slotsPerPosition || 1) > 1) issue('error', 'INSERT_MULTI_SLOT', __('{0}: minirack eki yalnız palet alanı başına 1 adresli raflara konabilir.', [where]), [r.id]);
+          else if (x.pos >= (r.positionsPerBay || 1) || x.level >= lv) issue('warning', 'INSERT_OUT', __('{0}: ek, gözde olmayan pozisyon/kata tanımlı; dikkate alınmadı.', [where]), [r.id]);
         });
       });
     });
@@ -139,8 +139,8 @@
           });
         });
       });
-      if (!sides.left.length && !sides.right.length) { issue('info', 'AISLE_EMPTY', 'Koridor ' + aisle.code + ': bağlı raf yüzü yok, adres üretilmedi.', [aisle.id]); return; }
-      if (!AF.aisleFits(aisle.code, fmt.widths.aisle) && o.model === 'A') issue('error', 'AISLE_WIDTH', 'Koridor kodu ' + aisle.code + ' ' + fmt.widths.aisle + ' haneye sığmıyor.', [aisle.id]);
+      if (!sides.left.length && !sides.right.length) { issue('info', 'AISLE_EMPTY', __('Koridor {0}: bağlı raf yüzü yok, adres üretilmedi.', [aisle.code]), [aisle.id]); return; }
+      if (!AF.aisleFits(aisle.code, fmt.widths.aisle) && o.model === 'A') issue('error', 'AISLE_WIDTH', __('Koridor kodu {0} {1} haneye sığmıyor.', [aisle.code, fmt.widths.aisle]), [aisle.id]);
 
       var stat = { aisleId: aisle.id, code: aisle.code, left: 0, right: 0, leftCode: null, rightCode: null, min: Infinity, max: -Infinity };
       ['left', 'right'].forEach(function (side) {
@@ -151,7 +151,7 @@
         var floor = (WDL.model.floorsOf(plan).filter(function (x) { return x.id === WDL.model.floorOf(plan, aisle); })[0]) || {};
         var siteC = fmt.floorMode === 'site' && floor.siteCode ? floor.siteCode : fmt.siteCode, flC = fmt.floorMode === 'segment' ? floor.code : undefined;
         stat[side + 'Code'] = aCode;
-        if (o.model === 'B' && !AF.aisleFits(aCode, fmt.widths.aisle)) issue('error', 'AISLE_WIDTH', 'Yüz kodu ' + aCode + ' ' + fmt.widths.aisle + ' haneye sığmıyor.', [aisle.id]);
+        if (o.model === 'B' && !AF.aisleFits(aCode, fmt.widths.aisle)) issue('error', 'AISLE_WIDTH', __('Yüz kodu {0} {1} haneye sığmıyor.', [aCode, fmt.widths.aisle]), [aisle.id]);
         var n = 0, lastRack = null;
         list.forEach(function (s) {
           if (o.perRack === 'restart' && s.rackId !== lastRack) n = 0;
@@ -182,19 +182,19 @@
           stat[side]++;
         });
       });
-      if (stat.min < 0) issue('error', 'NUM_NEGATIVE', 'Koridor ' + aisle.code + ': numara 0\'ın altına iniyor (en küçük ' + stat.min + '). Başlangıç numarasını büyütün veya yönü değiştirin.', [aisle.id]);
-      if (String(stat.max).length > fmt.widths.position) issue('error', 'NUM_WIDTH', 'Koridor ' + aisle.code + ': ' + stat.max + ' numarası sıra hanesine (' + fmt.widths.position + ') sığmıyor.', [aisle.id]);
+      if (stat.min < 0) issue('error', 'NUM_NEGATIVE', __('Koridor {0}: numara 0\'ın altına iniyor (en küçük {1}). Başlangıç numarasını büyütün veya yönü değiştirin.', [aisle.code, stat.min]), [aisle.id]);
+      if (String(stat.max).length > fmt.widths.position) issue('error', 'NUM_WIDTH', __('Koridor {0}: {1} numarası sıra hanesine ({2}) sığmıyor.', [aisle.code, stat.max, fmt.widths.position]), [aisle.id]);
       perAisle.push(stat);
     });
 
     // Koridora bağlı olmayan raf yüzleri
     var unlinked = racks.filter(function (r) { return !(r.faces.A.aisleId || r.faces.B.aisleId); });
-    if (unlinked.length && !scope) issue('warning', 'RACK_UNLINKED', unlinked.length + ' raf hiçbir koridora bağlı olmadığı için adreslenmedi.', unlinked.map(function (r) { return r.id; }));
+    if (unlinked.length && !scope) issue('warning', 'RACK_UNLINKED', __('{0} raf hiçbir koridora bağlı olmadığı için adreslenmedi.', [unlinked.length]), unlinked.map(function (r) { return r.id; }));
     // Partide tekrar eden kod
     var seen = {}, dups = {};
     items.forEach(function (it) { if (seen[it.code]) dups[it.code] = 1; seen[it.code] = 1; });
     var dk = Object.keys(dups);
-    if (dk.length) issue('error', 'CODE_DUP', dk.length + ' adres kodu birden fazla yuvaya düşüyor (ör. ' + dk.slice(0, 3).join(', ') + '). Koridor kodlarını veya modeli kontrol edin.');
+    if (dk.length) issue('error', 'CODE_DUP', __('{0} adres kodu birden fazla yuvaya düşüyor (ör. {1}). Koridor kodlarını veya modeli kontrol edin.', [dk.length, dk.slice(0, 3).join(', ')]));
     return { items: items, issues: issues, perAisle: perAisle, options: o };
   }
 
@@ -243,13 +243,13 @@
       finalCodes[p.after.code] = p.after.id;
     });
     var blocked = result.issues.some(function (i) { return i.severity === 'error'; }) || conflicts.length > 0;
-    var label = 'Adres ' + (mode === 'renumber' ? 'yeniden numaralandırma' : 'oluşturma') + ' (Model ' + result.options.model + '): ' + stats.create + ' yeni' + (stats.recode ? ', ' + stats.recode + ' kod güncellendi' : '');
+    var label = __('Adres {0} (Model {1}): {2} yeni{3}', [mode === 'renumber' ? __('yeniden numaralandırma') : __('oluşturma'), result.options.model, stats.create, stats.recode ? __(', {0} kod güncellendi', [stats.recode]) : '']);
     return { cmd: { type: 'address', label: label, patches: patches }, stats: stats, conflicts: conflicts, blocked: blocked };
   }
 
   function deleteAddresses(plan, ids, label) {
     var patches = ids.filter(function (id) { return plan.addresses[id]; }).map(function (id) { return { coll: 'addresses', id: id, before: U.clone(plan.addresses[id]), after: null }; });
-    return { type: 'address', label: label || patches.length + ' adres silindi', patches: patches };
+    return { type: 'address', label: label || __('{0} adres silindi', [patches.length]), patches: patches };
   }
 
   /** Raf yapısı artık karşılamayan veya rafı silinmiş adresler. */
@@ -275,16 +275,16 @@
     var issues = [];
     function add(sev, code, ids, msg, fix) { issues.push({ key: code + ':' + ids.join(','), severity: sev, code: code, objectIds: ids, message: msg, fix: fix }); }
     var inv = invalidAddresses(plan);
-    if (inv.orphan.length) add('error', 'ADDR_ORPHAN', [], inv.orphan.length + ' adresin bağlı olduğu raf artık yok (ör. ' + inv.orphan.slice(0, 3).map(function (a) { return a.code; }).join(', ') + ').', 'Silme işlemini geri alın veya Adres Yönetimi\'nde "Geçersiz adresleri temizle"yi kullanın.');
+    if (inv.orphan.length) add('error', 'ADDR_ORPHAN', [], __('{0} adresin bağlı olduğu raf artık yok (ör. {1}).', [inv.orphan.length, inv.orphan.slice(0, 3).map(function (a) { return a.code; }).join(', ')]), __('Silme işlemini geri alın veya Adres Yönetimi\'nde "Geçersiz adresleri temizle"yi kullanın.'));
     var byRack = {};
     inv.slotMissing.forEach(function (a) { (byRack[a.rackId] = byRack[a.rackId] || []).push(a); });
     Object.keys(byRack).forEach(function (rid) {
-      add('error', 'ADDR_SLOT_MISSING', [rid], byRack[rid].length + ' adres, rafın artık var olmayan göz/pozisyon/katına bağlı (ör. ' + byRack[rid][0].code + ').', 'Raf yapısını eski haline getirin veya Adres Yönetimi\'nde geçersiz adresleri temizleyin.');
+      add('error', 'ADDR_SLOT_MISSING', [rid], __('{0} adres, rafın artık var olmayan göz/pozisyon/katına bağlı (ör. {1}).', [byRack[rid].length, byRack[rid][0].code]), __('Raf yapısını eski haline getirin veya Adres Yönetimi\'nde geçersiz adresleri temizleyin.'));
     });
-    if (inv.unbound.length) add('warning', 'ADDR_UNBOUND', [], inv.unbound.length + ' adres fiziksel bir rafa bağlı değil (içe aktarımda eşleşmedi).', 'Adres Yönetimi\'nde bağlantısız adresleri inceleyin; modeli/numaralandırmayı düzeltip yeniden içe aktarın veya silin.');
+    if (inv.unbound.length) add('warning', 'ADDR_UNBOUND', [], __('{0} adres fiziksel bir rafa bağlı değil (içe aktarımda eşleşmedi).', [inv.unbound.length]), __('Adres Yönetimi\'nde bağlantısız adresleri inceleyin; modeli/numaralandırmayı düzeltip yeniden içe aktarın veya silin.'));
     var codes = {}, dup = [];
     Object.values(plan.addresses || {}).forEach(function (a) { if (codes[a.code]) dup.push(a.code); codes[a.code] = 1; });
-    if (dup.length) add('error', 'ADDR_DUP', [], dup.length + ' adres kodu tekrarlanıyor (ör. ' + dup.slice(0, 3).join(', ') + ').', 'Tekrarlanan adreslerden birini silin veya yeniden numaralandırın.');
+    if (dup.length) add('error', 'ADDR_DUP', [], __('{0} adres kodu tekrarlanıyor (ör. {1}).', [dup.length, dup.slice(0, 3).join(', ')]), __('Tekrarlanan adreslerden birini silin veya yeniden numaralandırın.'));
     // Adresi olan ama yüz bağlantısı kopmuş raflar
     var faceLost = {};
     Object.values(plan.addresses || {}).forEach(function (a) {
@@ -292,7 +292,7 @@
       if (r && r.faces && r.faces[a.face] && !r.faces[a.face].aisleId) faceLost[r.id] = (faceLost[r.id] || 0) + 1;
     });
     Object.keys(faceLost).forEach(function (rid) {
-      add('warning', 'ADDR_FACE_UNLINKED', [rid], faceLost[rid] + ' adresin bulunduğu raf yüzü artık bir koridora bağlı değil.', 'Rafın yüzünü yeniden bir koridora bağlayın (Otomatik bağla).');
+      add('warning', 'ADDR_FACE_UNLINKED', [rid], __('{0} adresin bulunduğu raf yüzü artık bir koridora bağlı değil.', [faceLost[rid]]), __('Rafın yüzünü yeniden bir koridora bağlayın (Otomatik bağla).'));
     });
     return issues;
   }
@@ -323,7 +323,7 @@
     var head = ['adres', 'adres_kodu', 'koridor', 'sira', 'raf_kati', 'durum', 'kaynak', 'adres_id', 'raf_id', 'raf_adi', 'yuz', 'goz', 'palet_pozisyonu', 'bolme', 'x_m', 'y_m'];
     var rows = Object.values(plan.addresses || {}).sort(function (a, b) { return natural(a.code, b.code); }).map(function (a) {
       var r = a.rackId && plan.objects[a.rackId], w = r ? slotWorld(plan, a) : null;
-      return [a.code, a.siteCode, a.aisleCode, a.position, a.level, a.status === 'inactive' ? 'pasif' : 'aktif', a.source === 'imported' ? 'içe aktarım' : 'üretim', a.id, a.rackId || '', r ? r.name : '',
+      return [a.code, a.siteCode, a.aisleCode, a.position, a.level, a.status === 'inactive' ? 'pasif' : 'aktif', a.source === 'imported' ? __('içe aktarım') : __('üretim'), a.id, a.rackId || '', r ? r.name : '',
         a.rackId ? a.face : '', a.rackId ? a.bay + 1 : '', a.rackId ? a.pos + 1 : '', a.rackId ? a.slot + 1 : '', w ? U.round(w.x, 2).toString().replace('.', ',') : '', w ? U.round(w.y, 2).toString().replace('.', ',') : ''];
     });
     return '\uFEFF' + [head].concat(rows).map(function (r) { return r.map(csvCell).join(';'); }).join('\r\n');
@@ -377,7 +377,7 @@
         rackId: null, face: null, bay: null, pos: null, slot: null, levelIndex: null, aisleId: null, status: 'active', source: 'imported', batchId: batchId, createdAt: now };
       patches.push({ coll: 'addresses', id: a.id, before: null, after: a });
     });
-    return { type: 'address', label: 'Adres içe aktarımı: ' + imp.matched.length + ' eşleşen' + (includeUnmatched ? ', ' + imp.unmatched.length + ' bağlantısız' : ''), patches: patches };
+    return { type: 'address', label: __('Adres içe aktarımı: {0} eşleşen{1}', [imp.matched.length, includeUnmatched ? __(', {0} bağlantısız', [imp.unmatched.length]) : '']), patches: patches };
   }
 
   function indexByRack(plan) {
@@ -396,7 +396,7 @@
     var owner = {}, out = [];
     (profiles || plan.addressProfiles || []).forEach(function (p) {
       (p.aisleIds || []).forEach(function (id) {
-        if (owner[id] && owner[id] !== p.id) { var a = plan.objects[id]; out.push((a ? a.code : id) + ' iki profilde'); }
+        if (owner[id] && owner[id] !== p.id) { var a = plan.objects[id]; out.push(__('{0} iki profilde', [a ? a.code : id])); }
         owner[id] = p.id;
       });
     });
@@ -406,19 +406,19 @@
   function generateProfiles(plan, profiles) {
     profiles = profiles || plan.addressProfiles || [];
     var pc = profileConflicts(plan, profiles), items = [], issues = [], perAisle = [];
-    pc.conflicts.forEach(function (c) { issues.push({ severity: 'error', code: 'PROFILE_CONFLICT', message: 'Koridor ' + c + '.', objectIds: [] }); });
+    pc.conflicts.forEach(function (c) { issues.push({ severity: 'error', code: 'PROFILE_CONFLICT', message: __('Koridor {0}.', [c]), objectIds: [] }); });
     profiles.forEach(function (p) {
-      if (!(p.aisleIds || []).length) { issues.push({ severity: 'info', code: 'PROFILE_EMPTY', message: 'Profil "' + p.name + '" boş.', objectIds: [] }); return; }
+      if (!(p.aisleIds || []).length) { issues.push({ severity: 'info', code: 'PROFILE_EMPTY', message: __('Profil "{0}" boş.', [p.name]), objectIds: [] }); return; }
       var r = generate(plan, Object.assign({}, p.options || {}, { aisleIds: p.aisleIds }));
       r.issues.forEach(function (i) { if (i.code !== 'RACK_UNLINKED') { i.message = '[' + p.name + '] ' + i.message; issues.push(i); } });
       r.items.forEach(function (it) { it.profileId = p.id; items.push(it); });
       r.perAisle.forEach(function (x) { x.profile = p.name; perAisle.push(x); });
     });
     var unassigned = addressableAisles(plan).filter(function (a) { return !pc.owner[a.id]; });
-    if (unassigned.length) issues.push({ severity: 'info', code: 'PROFILE_UNASSIGNED', message: unassigned.length + ' koridor hiçbir profile bağlı değil, adreslenmedi: ' + unassigned.slice(0, 8).map(function (a) { return a.code; }).join(', ') + (unassigned.length > 8 ? ' …' : ''), objectIds: unassigned.map(function (a) { return a.id; }) });
+    if (unassigned.length) issues.push({ severity: 'info', code: 'PROFILE_UNASSIGNED', message: __('{0} koridor hiçbir profile bağlı değil, adreslenmedi: {1}{2}', [unassigned.length, unassigned.slice(0, 8).map(function (a) { return a.code; }).join(', '), unassigned.length > 8 ? ' …' : '']), objectIds: unassigned.map(function (a) { return a.id; }) });
     var seen = {}, dups = {};
     items.forEach(function (it) { if (seen[it.code]) dups[it.code] = 1; seen[it.code] = 1; });
-    if (Object.keys(dups).length) issues.push({ severity: 'error', code: 'CODE_DUP', message: Object.keys(dups).length + ' adres kodu profiller arasında çakışıyor (ör. ' + Object.keys(dups).slice(0, 3).join(', ') + ').', objectIds: [] });
+    if (Object.keys(dups).length) issues.push({ severity: 'error', code: 'CODE_DUP', message: __('{0} adres kodu profiller arasında çakışıyor (ör. {1}).', [Object.keys(dups).length, Object.keys(dups).slice(0, 3).join(', ')]), objectIds: [] });
     return { items: items, issues: issues, perAisle: perAisle, options: { model: 'profil' } };
   }
 

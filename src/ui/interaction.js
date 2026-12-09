@@ -21,7 +21,7 @@
   var svg, pointers = new Map(), drag = null, pinch = null;
 
   var MODE_TEXT = {
-    select: 'Seçim', pan: 'Kaydırma', place: 'Yerleştirme'
+    select: __('Seçim'), pan: __('Kaydırma'), place: __('Yerleştirme')
   };
 
   function setMode(mode, type, subtype) {
@@ -32,19 +32,19 @@
   }
 
   function modeDescription() {
-    if (store.isLocked()) return '<b>Salt okunur</b> — onaylı plan kilitli. Kaydırma ve yakınlaştırma serbest.';
+    if (store.isLocked()) return ('' + __('{0}Salt okunur{1} — onaylı plan kilitli. Kaydırma ve yakınlaştırma serbest.', ['<b>', '</b>']));
     var touch = WDL.ui && WDL.ui.isTouch;
     if (I.mode === 'measure') {
       var mm = R.overlay.measure, L = mm && mm.b ? Math.hypot(mm.b.x - mm.a.x, mm.b.y - mm.a.y) : null;
-      return '<b>Mod: Ölçüm</b> — iki noktaya ' + (touch ? 'dokunun' : 'tıklayın') + (L !== null ? ' · <b>' + (Math.round(L * 100) / 100).toString().replace('.', ',') + ' m</b>' : '') + ' (Shift: yatay/dikey kilit). Esc: çık.';
+      return '' + __('{0}Mod: Ölçüm{1} — iki noktaya {2}{3} (Shift: yatay/dikey kilit). Esc: çık.', ['<b>', '</b>', touch ? 'dokunun' : __('tıklayın'), L !== null ? ' · <b>' + (Math.round(L * 100) / 100).toString().replace('.', ',') + ' m</b>' : '']);
     }
-    if (I.mode === 'pan') return '<b>Mod: Kaydırma</b> — sürükleyerek planı kaydırın. Seçime dönmek için V / Seç.';
+    if (I.mode === 'pan') return ('' + __('{0}Mod: Kaydırma{1} — sürükleyerek planı kaydırın. Seçime dönmek için V / Seç.', ['<b>', '</b>']));
     if (I.mode === 'place') {
       var lbl = I.placeType === 'area' ? M.AREA_SUBTYPES[I.placeSubtype] : M.TYPES[I.placeType].label;
-      return '<b>Mod: Yerleştir — ' + lbl + '</b> — plana ' + (touch ? 'dokunun' : 'tıklayın') + '. İptal: Esc / Seç.';
+      return '' + __('{0}Mod: Yerleştir — {1}{2} — plana {3}. İptal: Esc / Seç.', ['<b>', lbl, '</b>', touch ? 'dokunun' : __('tıklayın')]);
     }
-    var t = '<b>Mod: Seçim</b>' + (I.multiToggle ? ' + <b>çoklu seçim açık</b>' : '') + ' — ';
-    t += touch ? 'nesneye dokun: seç, sürükle: taşı, boş alanda sürükle: kaydır.' : 'tıkla: seç, Shift+tıkla: ekle/çıkar, boş alanda sürükle: alanla seç, Boşluk+sürükle: kaydır.';
+    var t = '<b>' + __('Mod: Seçim') + '</b>' + (I.multiToggle ? (' + <b>' + __('çoklu seçim açık') + '</b>') : '') + ' — ';
+    t += touch ? __('nesneye dokun: seç, sürükle: taşı, boş alanda sürükle: kaydır.') : __('tıkla: seç, Shift+tıkla: ekle/çıkar, boş alanda sürükle: alanla seç, Boşluk+sürükle: kaydır.');
     return t;
   }
 
@@ -268,8 +268,8 @@
     if (!d.active || !d.before) return;
     R.overlay.guides = [];
     var n = Object.keys(d.before).length;
-    var label = d.kind === 'move' ? 'Taşındı: ' + n + ' nesne (' + U.round(d.delta ? d.delta.x : 0, 2) + ', ' + U.round(d.delta ? d.delta.y : 0, 2) + ' m)'
-      : d.kind === 'resize' ? 'Boyutlandırıldı: ' + labelOf(d.id) : 'Döndürüldü: ' + labelOf(d.id) + ' → ' + store.plan.objects[d.id].rotation + '°';
+    var label = d.kind === 'move' ? __('Taşındı: {0} nesne ({1}, {2} m)', [n, U.round(d.delta ? d.delta.x : 0, 2), U.round(d.delta ? d.delta.y : 0, 2)])
+      : d.kind === 'resize' ? __('Boyutlandırıldı: {0}', [labelOf(d.id)]) : __('Döndürüldü: {0} → {1}°', [labelOf(d.id), store.plan.objects[d.id].rotation]);
     var cmd = O.fromSnapshots(d.kind, label, d.before, store.plan);
     if (!cmd.patches.length) { R.render(); return; }
     if (!store.exec(cmd)) { restore(d.before); R.render(); }
@@ -295,7 +295,7 @@
     if (!store.selection.length || store.isLocked()) return;
     var before = snapshot(store.selection);
     store.selection.forEach(function (id) { var o = store.plan.objects[id]; o.x = U.round(o.x + dx, 4); o.y = U.round(o.y + dy, 4); });
-    store.exec(O.fromSnapshots('nudge', 'Kaydırıldı (' + dx + ', ' + dy + ' m)', before, store.plan));
+    store.exec(O.fromSnapshots('nudge', __('Kaydırıldı ({0}, {1} m)', [dx, dy]), before, store.plan));
   }
 
   function onKey(e) {

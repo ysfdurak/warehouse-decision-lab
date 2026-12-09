@@ -87,7 +87,7 @@
       if (!ok) return;
       X.push([dist, stops, t.lines.length - 1, units]); y.push(dur); used.push(t.key);
     });
-    if (X.length < opts.minTours) throw new Error('Kalibrasyon için en az ' + opts.minTours + ' kullanılabilir tur gerekli (bulunan: ' + X.length + ').');
+    if (X.length < opts.minTours) throw new Error(__('Kalibrasyon için en az {0} kullanılabilir tur gerekli (bulunan: {1}).', [opts.minTours, X.length]));
     // R16.4 Doğrulama: turların ~%30'u (her 3. tur) modele girmez, yalnız sınamada kullanılır (en az 10 tur varsa)
     var trI = [], teI = [];
     X.forEach(function (r, i) { (X.length >= opts.holdoutMin && i % opts.holdoutEvery === opts.holdoutEvery - 1 ? teI : trI).push(i); });
@@ -112,7 +112,7 @@
       speedMps: b[0] > 0 ? 1 / b[0] : null, perStopSec: b[1], perLineSec: b[2], perUnitSec: b[3], stopPlusLineSec: b[1] + b[2], stopLineCorr: rStopLine, stopLineTogether: together,
       r2: ftr.r2, mape: ftr.mape, test: fte, currentFit: cur ? fit(all, cur) : null, outliers: resid.slice(0, 10), outlierCount: resid.filter(function (r) { return Math.abs(r.err) > 0.5; }).length,
       n: X.length, tours: T.tours.length, single: T.single, badTime: T.badTime, badAddr: T.badAddr,
-      note: 'Tur hazırlığı (perTourSec) ve ilk durak süresi kayıttan ayrıştırılamaz; değişmez. Yanal yürüme ve mesafe katsayısı ayrı ayarlanmalı.'
+      note: __('Tur hazırlığı (perTourSec) ve ilk durak süresi kayıttan ayrıştırılamaz; değişmez. Yanal yürüme ve mesafe katsayısı ayrı ayarlanmalı.')
     };
   }
 
@@ -163,7 +163,7 @@
     if (stockSet) {
       var rem = {}; adr.removed.forEach(function (a) { rem[a.id] = 1; });
       var rec = {}; adr.recoded.forEach(function (x) { rec[x.a.id] = x; });
-      Object.values(stockSet.carriers).forEach(function (c) { if (rem[c.addressId]) affected.push({ carrier: c, reason: 'adres silindi' }); else if (rec[c.addressId]) affected.push({ carrier: c, reason: 'adres kodu ' + rec[c.addressId].a.code + ' → ' + rec[c.addressId].b.code }); });
+      Object.values(stockSet.carriers).forEach(function (c) { if (rem[c.addressId]) affected.push({ carrier: c, reason: __('adres silindi') }); else if (rec[c.addressId]) affected.push({ carrier: c, reason: __('adres kodu {0} → {1}', [rec[c.addressId].a.code, rec[c.addressId].b.code]) }); });
     }
     return { objects: objs, addresses: adr, affected: affected, same: !objs.added.length && !objs.removed.length && !objs.moved.length && !objs.changed.length && !adr.added.length && !adr.removed.length && !adr.recoded.length && !adr.status.length };
   }
@@ -173,30 +173,28 @@
     function nm(o) { return o.code || o.name || o.type; }
     d.objects.added.forEach(function (o) { r.push(['nesne', 'eklendi', o.id, nm(o), o.type]); });
     d.objects.removed.forEach(function (o) { r.push(['nesne', 'silindi', o.id, nm(o), o.type]); });
-    d.objects.moved.forEach(function (x) { r.push(['nesne', 'taşındı', x.a.id, nm(x.b), 'dx=' + U.round(x.dx, 2) + ' dy=' + U.round(x.dy, 2)]); });
-    d.objects.changed.forEach(function (x) { r.push(['nesne', 'değişti', x.a.id, nm(x.b), x.keys.join(' ')]); });
+    d.objects.moved.forEach(function (x) { r.push(['nesne', __('taşındı'), x.a.id, nm(x.b), 'dx=' + U.round(x.dx, 2) + ' dy=' + U.round(x.dy, 2)]); });
+    d.objects.changed.forEach(function (x) { r.push(['nesne', __('değişti'), x.a.id, nm(x.b), x.keys.join(' ')]); });
     d.addresses.added.forEach(function (a) { r.push(['adres', 'eklendi', a.id, a.code, '']); });
     d.addresses.removed.forEach(function (a) { r.push(['adres', 'silindi', a.id, a.code, '']); });
-    d.addresses.recoded.forEach(function (x) { r.push(['adres', 'kod değişti', x.a.id, x.b.code, x.a.code + ' → ' + x.b.code]); });
+    d.addresses.recoded.forEach(function (x) { r.push(['adres', __('kod değişti'), x.a.id, x.b.code, x.a.code + ' → ' + x.b.code]); });
     d.addresses.status.forEach(function (x) { r.push(['adres', 'durum', x.a.id, x.b.code, x.a.status + ' → ' + x.b.status]); });
-    d.affected.forEach(function (x) { r.push(['stok', 'etkilenen taşıyıcı', x.carrier.id, x.carrier.addressCode || '', x.reason]); });
+    d.affected.forEach(function (x) { r.push(['stok', __('etkilenen taşıyıcı'), x.carrier.id, x.carrier.addressCode || '', x.reason]); });
     return '\uFEFF' + r.map(function (x) { return x.map(function (v) { return String(v).replace(/;/g, ','); }).join(';'); }).join('\r\n');
   }
 
   // ---------- K3 ----------
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function page(title, body, extraCss) {
-    return '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>' + esc(title) + '</title><style>' +
-      'body{font:12px system-ui,Segoe UI,Arial,sans-serif;color:#111;margin:16px}h1{font-size:18px;margin:0 0 4px}.meta{color:#555;margin-bottom:12px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}.chk{width:24px}@media print{.noprint{display:none}body{margin:8mm}}' + (extraCss || '') +
-      '</style></head><body><h1>' + esc(title) + '</h1><div class="meta">WDL · ' + esc(new Date().toLocaleString('tr-TR')) + ' · sentetik/yerel veri — cihaz dışına gönderilmedi</div>' + body + '</body></html>';
+    return '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>' + esc(title) + '</title><style>body{font:12px system-ui,Segoe UI,Arial,sans-serif;color:#111;margin:16px}h1{font-size:18px;margin:0 0 4px}.meta{color:#555;margin-bottom:12px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}.chk{width:24px}@media print{.noprint{display:none}body{margin:8mm}}' + (extraCss || '') + '</style></head><body><h1>' + esc(title) + '</h1><div class="meta">' + __('WDL · {0} · sentetik/yerel veri — cihaz dışına gönderilmedi', [esc(new Date().toLocaleString('tr-TR'))]) + '</div>' + body + '</body></html>';
   }
 
   /** Adres etiketleri: yalnız okunur kod (büyük) + koridor/sıra/kat; filtre = koridor metni ("A01..A03") */
   function labelsHtml(plan, addresses) {
     var body = '<div class="grid">' + addresses.map(function (a) {
-      return '<div class="lbl"><div class="code">' + esc(a.code) + '</div><div class="sub">Koridor ' + esc(a.aisleCode) + ' · Sıra ' + esc(a.position) + ' · Kat ' + esc(a.level) + (a.insertType ? ' · minirack eki' : '') + '</div></div>';
-    }).join('') + '</div><p class="noprint">Barkod yok: okuyucu uyumluluğu sınanmadan eklenmeyecek.</p>';
-    return page('Adres etiketleri (' + addresses.length + ')', body, '.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}.lbl{border:1.5px solid #000;border-radius:3mm;padding:4mm;break-inside:avoid}.code{font:700 22px ui-monospace,Consolas,monospace;letter-spacing:1px}.sub{color:#333;margin-top:2mm}');
+      return '<div class="lbl"><div class="code">' + esc(a.code) + '</div><div class="sub">' + __('Koridor {0} · Sıra {1} · Kat {2}{3}', [esc(a.aisleCode), esc(a.position), esc(a.level), a.insertType ? (' ' + __('· minirack eki')) : '']) + '</div></div>';
+    }).join('') + '</div><p class="noprint">' + __('Barkod yok: okuyucu uyumluluğu sınanmadan eklenmeyecek.') + '</p>';
+    return page(__('Adres etiketleri ({0})', [addresses.length]), body, '.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}.lbl{border:1.5px solid #000;border-radius:3mm;padding:4mm;break-inside:avoid}.code{font:700 22px ui-monospace,Consolas,monospace;letter-spacing:1px}.sub{color:#333;margin-top:2mm}');
   }
 
   /** Hareket iş emri: moves [{carrierId, sku, fromCode, toCode}], sıra = eski adres koduna göre (yürüme sırasına yakın) */
@@ -204,10 +202,10 @@
     var list = moves.slice();
     if (seq) list.sort(function (a, b) { return (seq[a.from] === undefined ? 1e12 : seq[a.from]) - (seq[b.from] === undefined ? 1e12 : seq[b.from]); });
     else list.sort(function (a, b) { return String(a.fromCode).localeCompare(String(b.fromCode), 'tr', { numeric: true }); });
-    var body = '<table><tr><th class="chk">✓</th><th>#</th><th>Taşıyıcı</th><th>SKU</th><th>Nereden</th><th>Nereye</th><th>İmza / not</th></tr>' + list.map(function (m, i) {
+    var body = '<table><tr><th class="chk">✓</th><th>#</th><th>' + __('Taşıyıcı') + '</th><th>SKU</th><th>' + __('Nereden') + '</th><th>' + __('Nereye') + '</th><th>' + __('İmza / not') + '</th></tr>' + list.map(function (m, i) {
       return '<tr><td class="chk">☐</td><td>' + (i + 1) + '</td><td>' + esc(m.carrierId) + '</td><td>' + esc(m.sku) + '</td><td><b>' + esc(m.fromCode) + '</b></td><td><b>' + esc(m.toCode) + '</b></td><td></td></tr>';
-    }).join('') + '</table><p>Takas hareketlerinde iki taşıyıcı yer değiştirir: önce birini ara stok alanına alın.</p>';
-    return page('Hareket iş emri — ' + name + ' (' + list.length + ' hareket)', body);
+    }).join('') + '</table><p>' + __('Takas hareketlerinde iki taşıyıcı yer değiştirir: önce birini ara stok alanına alın.') + '</p>';
+    return page(__('Hareket iş emri — {0} ({1} hareket)', [name, list.length]), body);
   }
 
   /** Toplama listesi: tur seq sırasıyla (aynı düğüm = aynı durak) */
@@ -221,7 +219,7 @@
       var a = cand.sort(function (x, y) { return (x.levelIndex || 0) - (y.levelIndex || 0); })[0];
       return '<tr><td class="chk">☐</td><td>' + stop + '</td><td><b>' + esc(a ? a.code : '?') + '</b></td><td>' + esc(st.sku) + '</td><td>' + esc(tour.qtyBySku ? tour.qtyBySku[st.sku] : '') + '</td><td>' + esc(tour.linesBySku ? tour.linesBySku[st.sku] : '') + '</td></tr>';
     }).join('');
-    return page('Toplama listesi — ' + label, '<p>Siparişler: ' + esc(tour.orders.join(', ')) + ' · ' + tour.stops + ' durak · ' + Math.round(tour.distance) + ' m</p><table><tr><th class="chk">✓</th><th>Durak</th><th>Adres</th><th>SKU</th><th>Adet</th><th>Satır</th></tr>' + rows + '</table>');
+    return page(__('Toplama listesi — {0}', [label]), '<p>' + __('Siparişler: {0} · {1} durak · {2} m', [esc(tour.orders.join(', ')), tour.stops, Math.round(tour.distance)]) + '</p><table><tr><th class="chk">✓</th><th>' + __('Durak') + '</th><th>' + __('Adres') + '</th><th>SKU</th><th>' + __('Adet') + '</th><th>' + __('Satır') + '</th></tr>' + rows + '</table>');
   }
 
   WDL.toolsKit = { CALIB: CALIB, parseTime: parseTime, toursFromLog: toursFromLog, nnls: nnls, calibrate: calibrate, syntheticLog: syntheticLog, planDiff: planDiff, diffCsv: diffCsv, labelsHtml: labelsHtml, workOrderHtml: workOrderHtml, pickListHtml: pickListHtml };

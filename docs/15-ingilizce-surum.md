@@ -1,7 +1,7 @@
 # 15. İngilizce sürüm — nasıl çalışır, neden böyle yapıldı
 
 > Eğitim belgesi. Hedef: bu bölümü okuyan biri WDL'ye yeni bir ekran eklediğinde İngilizcesini de doğru ekleyebilsin,
-> "çeviri nasıl yapılır?" sorusuna mülakatta somut cevap verebilsin. Tarih: 9 Aralık 2026.
+> "çeviri nasıl yapılır?" sorusuna mülakatta somut cevap verebilsin. Tarih: 9 Aralık 2026 (anahtar tabanlı çeviriye geçiş aynı gün).
 
 ## 15.1 Karar: neden İngilizce?
 
@@ -23,42 +23,49 @@ yazdığı veri (plan adı, SKU adı). Örnek veri kayıtta Türkçe adlarla dur
 
 ![İngilizce kipte toplama sonucu: kaynak ihtiyacı, duyarlılık, tur listesi](img/en-toplama-duyarlilik.png)
 
-## 15.3 İçeride gerçekte ne oluyor?
+## 15.3 İçeride gerçekte ne oluyor? (anahtar tabanlı çeviri)
 
 ```
- kaynak kod (Türkçe metin)          src/i18n/ceviri-en.js            src/i18n/ceviri.js
- '<h1>Toplama Simülasyonu</h1>' ──► { "Toplama Simülasyonu":      ──► MutationObserver: DOM'a giren her metin
-                                      "Picking Simulation", … }        düğümü ve title/placeholder/aria-label T()'den geçer
+ kaynak kod                                   src/i18n/i18n-en.js (katalog)              src/i18n/i18n.js
+ '<h1>' + __('Toplama Simülasyonu') + '</h1>'  { "Toplama Simülasyonu": "Picking Simulation",   __(): katalogdan bulur, {0} yerine
+ __('{0} raf', [n])                    ──►      "{0} raf": "{0, plural, one {# rack}     ──►  değeri koyar, çoğulu seçer
+                                                          other {# racks}}" }
+ <span data-i18n>Ekranlar</span>  (statik HTML)                                          sayfa açılınca data-i18n'li öğeler
 ```
 
-1. **Metinler kaynakta Türkçe kalır.** Kodu `t('picking.title')` gibi anahtarlara çevirmek 10 bin satırlık kodda
-   binlerce değişiklik demekti ve Türkçe okunurluğu bozardı. Bunun yerine portföyün ortak çevirmeni kullanıldı
-   (`ysfdurak.com/araclar/ceviri`; Arıza Defteri, Diyalog, Emanet, Nabız, Zimmet de bunu kullanır).
-2. **`ceviri.js`** dil `en` ise sayfadaki her metni sözlükten çevirir: ilk yüklemede bütün sayfa, sonra
-   `MutationObserver` ile eklenen her düğüm. `alert/confirm`, tarih ve sayı biçimi (`tr-TR` → `en-GB`) de çevrilir.
-3. **Sözlük türleri** (`src/i18n/ceviri-en.js`):
+1. **Her arayüz metni bir çağrıdır.** Türkçe metnin kendisi anahtardır (gettext usulü): `__('Kaydet')`. Kod Türkçe
+   okunmaya devam eder; `t('save.button')` gibi yapay anahtar yok. Değişken `{0}`, `{1}` ile girer: `__('{0} adres', [n])`.
+2. **Nitelik değeri** (`title`, `placeholder`, `aria-label`) `__a()` ile girer; HTML için kaçışlanır.
+3. **Aynı Türkçe, farklı İngilizce** gerekiyorsa bağlam: `__c('raf katı', 'Kat')` → katalogda `"raf katı|Kat": "Level"`.
+4. **Çoğul ve seçim (ICU alt kümesi):** İngilizce karşılık `{0, plural, one {# error} other {# errors}}` yazılabilir;
+   `#` sayının yeridir. Türkçede tekil/çoğul ayrımı olmadığı için Türkçe metne dokunulmaz. 95 iletide çoğul var.
+5. **Vurgulu cümle tek iletidir.** `<b>` cümlenin ortasındaysa etiket yer tutucu olur:
+   `__('{0}Artımlı{1} modda …', ['<b>', '</b>'])`. Parça parça çevrilen cümlede İngilizce söz dizimi kurulamaz.
+6. **Statik HTML** (`index.html`, `src/3b/index.html`): `<span data-i18n>Ekranlar</span>`, nitelik için
+   `data-i18n-attr="title aria-label"`. Sayfa açılınca `i18n.js` bunları çevirir.
+7. **Tarih ve sayı:** İngilizce kipte `toLocaleString('tr-TR')` ve `Intl` `en-GB` biçimine yönlendirilir; `{0}` içindeki
+   "6,5" gibi Türkçe ondalık virgül noktaya çevrilir.
+8. **Dosya çıktısı:** rapor ve iş emri `__()` ile üretildiği için kendiliğinden İngilizcedir; CSV'de yalnız başlık ve
+   sabit değer eşlemesi kaldı (`siparis_no` → `order_no`). 3B sahnedeki tuval yazıları da `__()` ile çizilir.
+9. **İçe aktarım iki dili tanır:** `order_no`, `qty`, `pallet_id`, `location`, `weight_kg`… Türkçe ve İngilizce dosya aynı çalışır.
 
-   | Tür | Örnek | Ne zaman |
-   |---|---|---|
-   | Tam eşleşme | `"Kaydet": "Save"` | sabit metin |
-   | Desen | `"{0} hata": "{0} errors"` | metnin içine değişken giriyorsa; `{0}` yerine gelen parça da çevrilir |
-   | Çevrilmeyecek | `"@dokunma": ["^[A-Z]{1,3}\\d{1,4}…"]` | koridor kodu (A01), ölçü (80 × 50 m), kimlik |
+**Neden önceki yol (DOM çevirmeni) bırakıldı?** İlk sürümde metinler kaynakta Türkçe kalıyor, ekrana giren her metin
+`MutationObserver` ile sözlükten çevriliyordu. Hızlı kuruldu ama: değişkenli metin için desen tahmini gerekiyordu,
+"1 errors" gibi çoğul hatası çözülemiyordu, tek kelimelik parça girdisi kelimenin içini değiştirdi ("Sipariş rowsı"),
+DOM dışındaki metin (tuval, indirilen dosya) ayrı yollar istedi ve hangi metnin çevrilmediği ancak ekranda görülünce
+anlaşılıyordu. Anahtar tabanlı yolda her ileti kaynağın içinde işaretli; denetim kaynaktan yapılır (Aralık 2026).
 
-4. **DOM'da olmayan metin** çevirmenin gözünden kaçar, bu yüzden elle `T()` çağrılır:
-   - 3B sahnedeki tabela ve balon yazıları tuvale (canvas) çizilir: `src/3b/sahne.js` içinde `cev()` (orada `T` THREE'nin adıdır).
-   - İndirilen HTML (karar raporu, iş emri…) ve CSV metin olarak üretilir: `ui.downloadText` İngilizce kipte HTML'i
-     `DOMParser` ile açıp çevirir, CSV'de başlıkları İngilizce anahtara (`siparis_no` → `order_no`) çevirir.
-   - Kutuya önerilen senaryo adı (kutu içeriği kullanıcı verisidir, çevirmen dokunmaz): `onerilenAd()`.
-5. **İçe aktarım iki dili tanır:** `order_no`, `qty`, `pallet_id`, `location`, `weight_kg`… Türkçe ve İngilizce dosya aynı çalışır.
+## 15.4 Taşıma nasıl yapıldı? (2.315 ileti)
 
-## 15.4 Sözlük nasıl üretildi? (2.307 metin)
+| Adım | Araç (ysfdurak.com `araclar/i18n/`) | Ne yapar |
+|---|---|---|
+| 1. Sarmala | `donustur.mjs <proje>` | JS'i ayrıştırır (acorn); `'a' + x + 'b'` zincirini ve şablon dizelerini tek `__('a{0}b', [x])` iletisine çevirir; HTML dizelerinde etiketleri bırakıp metni sarar; nesne anahtarı, karşılaştırma, `case`, `querySelector` argümanı gibi kod dizelerine dokunmaz |
+| 2. Katalog | aynı araç | eski DOM sözlüğünün çevirmenini Node'da çalıştırıp her iletinin İngilizcesini üretir; çevrilemeyenleri `.i18n-eksik.json`'a yazar (WDL'de 93 + sonradan 30; elle çevrildi). Katalog hiçbir zaman küçülmez: küçülecekse yazmaz |
+| 3. Birleştir | `birlestir.mjs <proje>` | `<b>` ile bölünmüş 55 cümleyi tek iletide birleştirir, İngilizcesini parçalardan kurar (sonra elle gözden geçirildi) |
+| 4. Denetle | `tools/i18n/i18n_kontrol.py` (CI) | aşağıda |
+| 5. Temizle | `i18n_kontrol.py --temizle` | koddan kalkan iletileri katalogdan siler |
 
-1. **Envanter:** `tools/ceviri/ceviri_kontrol.py --iskelet` kaynaktaki her arayüz metnini çıkarır.
-2. **Çeviri:** dosya dosya, ortak bir terim sözlüğüyle (aşağıda) yapıldı.
-3. **Birleştirme:** `'Son çalıştırma: ' + x` gibi değişkene bitişik parçalar otomatik desene çevrildi
-   (`"Son çalıştırma: {0}": "Last run: {0}"`).
-4. **Çalışma zamanı denemesi:** İngilizce kipte bütün ekranlar, düğmeler, iletişim kutuları ve indirilen dosyalar gezildi;
-   ekranda Türkçe harf ya da sözlükte karşılığı olmayan metin kalmayana kadar desen eklendi. Bu deneme kalıcı test oldu (15.6).
+Ayar `i18n.json`'da: hangi dosyalar taranır, katalog nerede, hangi metinlere dokunulmaz (`A01`, `Code`).
 
 ### Terim sözlüğü (aynı şey her ekranda aynı adla)
 
@@ -81,43 +88,47 @@ yazdığı veri (plan adı, SKU adı). Örnek veri kayıtta Türkçe adlarla dur
 
 | Tuzak | Belirti | Doğrusu |
 |---|---|---|
-| Tek kelimelik parça girdisi (`@parca:satır`) | "Sipariş satırı" → **"Sipariş rowsı"** | Parça girdisi kullanılmaz; değişkene bitişik parça desene çevrilir |
-| Parça girdisi daha iyi yolları kapatır | Paragrafın yarısı İngilizce, yarısı Türkçe | Desen + cümlelere bölme; `@parca` hiç yok |
-| Kırpılan metin | "Süre parametreleri … yön …" sözlükte yok | Önce çevir, sonra kırp; ya da CSS `text-overflow: ellipsis` |
-| Liste sonuna boşluksuz " …" | Liste bütünüyle çevrilmedi | Ayırıcıyla: `' · …'` |
-| Türkçe ek | "Simülasyonu'ne git" (Türkçede de yanlış) | Eksiz biçim: "→ Toplama Simülasyonu" |
+| Tek kelimelik parça girdisi (DOM çevirmeni) | "Sipariş satırı" → **"Sipariş rowsı"** | Anahtar tabanlı çeviri: bütün ileti tek anahtar |
+| Sayıya ek: `n + ' hata'` | "1 errors" | `__('{0} hata', [n])` + ICU çoğul |
+| Vurguyla bölünmüş cümle | `'… uyan <b>ilk</b> tipe aittir'` → "the first" yanlış yerde | Tek ileti, etiket yer tutucu: `{0}ilk{1}` |
+| Etiket arasındaki tek kelime | `<th>Ad</th>` Türkçe kaldı (sezgisel denetim tek kelimeyi metin saymıyordu) | Etiketler arasındaki kısa metin artık metin sayılır; kısaltma (SKU) ve birim (kg) hariç |
+| `'anahtar:Etiket'` dizisi | `'genislik_cm:Genişlik cm'` hiç çevrilmedi | Etiket ayrı öğe: `['genislik_cm', __('Genişlik cm')]` |
+| Betik sayfa açılmadan yazdı, statik çeviri ikinci kez çalıştı | 3B'de "Waiting for the plan…" katalogda aranıp eksik sayıldı | Statik çeviri zaten çevrilmiş metne dokunmaz (`i18n.js`, test var) |
+| Katalog yeniden üretilince boşaldı | elle çeviriler kayboldu (commit'lenmemişti) | Araç katalog küçülecekse yazmaz; elle çeviriler ayrı dosyada da tutulur |
+| Kırpılan metin | çevrilen metin daha uzun, düğme taştı | CSS `text-overflow: ellipsis` |
 | Kod içinde Türkçe veri | ara koridor kodu `A01-BAŞ` | İngilizce kipte yeni plan `-START/-END` üretir; çekirdek Node'da Türkçe kalır (test var) |
-| Metni okuyan kod | Emanet'te `textContent.replace(" izinde / yok")` İngilizcede çalışmaz | Görünen metinden veri okunmaz; okunuyorsa iki dil de tanınır |
-| Kalın yazıdan sonra fiil | " . Differences…" (noktadan önce boşluk) | Türkçe fiil sonda, İngilizce başta: çeviri "— differences …" biçiminde kurulur |
-| Ortak denetim aracı HTML etiketinin içini görmüyordu | `placeholder`, `title` Türkçe kaldı (Emanet'te 10 metin) | Araç düzeltildi (ysfdurak.com araclar/ceviri), bütün portföyde yeniden çalıştırıldı |
+| Metni okuyan kod | Emanet'te `textContent.replace(" izinde / yok")` | Görünen metinden veri okunmaz |
 
 ## 15.6 Nasıl test ediliyor?
 
 | Katman | Komut | Ne yakalar |
 |---|---|---|
-| Statik | `python3 tools/ceviri/ceviri_kontrol.py` (CI) | kaynakta İngilizcesi olmayan metin |
-| Tarayıcı | `python3 tests/ui_smoke.py` → "İngilizce sürüm" bölümü (CI, kaynak ve tek dosya) | ekranda Türkçe harf, sözlükte karşılığı olmayan metin, rapor ve CSV'nin dili, 3B çerçeve, dil düğmesi |
+| Statik | `python3 tools/i18n/i18n_kontrol.py` (CI) | koddaki her `__()` iletisinin katalogda karşılığı; yer tutucu uyumu (`{0}` sayısı, süslü dengesi); İngilizcede Türkçe harf; `__()` dışında kalmış metin (tek kelimelik hücre dahil); `<b>` ile bölünmüş cümle; statik HTML'de `data-i18n` eksiği |
+| Çalışma zamanı | ysfdurak.com `araclar/i18n/i18n.test.mjs` | çoğul, seçim, bağlam, nitelik kaçışı, ondalık virgül, statik çevirinin ikinci kez çalışmaması |
+| Tarayıcı | `python3 tests/ui_smoke.py` → İngilizce bölümü (CI, kaynak ve tek dosya) | bütün ekranlar, düğmeler, iletişim kutuları, 3B çerçeve; `i18nEksik()` boş; ekranda Türkçe harf yok; rapor ve CSV dili; **hata yolları**: bozuk yedek dosyası, geçersiz yatırım kalemi, çakışan raf ve "1 error / 2 errors" çoğulu |
 | Birim | `tests/unit.test.js` | İngilizce CSV başlıkları içe aktarılır; çekirdek dilden bağımsız |
 
-Statik denetim tek başına yetmez: `'Göz ' + n + ' olmalı.'` gibi birleştirilen metni yalnız tarayıcı testi görür.
-Tarayıcı testi de yalnız gezdiği durumları görür. **Burada bir test daha yapılmalı:** hata iletilerinin çoğu (bozuk dosya,
-çakışan kod) bu gezintide çıkmıyor. Yeni bir hata iletisi eklerken onu tetikleyen bir adımı İngilizce bölüme ekleyin.
+**Burada bir test daha yapılmalı:** tarayıcı testi yalnız tetiklediği hata iletilerini görür. Yeni bir hata iletisi
+eklerken onu tetikleyen bir adımı İngilizce bölüme ekleyin (statik denetim iletinin katalogda olduğunu zaten garanti eder;
+tarayıcı adımı İngilizcenin ekranda doğru durduğunu gösterir).
 
 ## 15.7 Yeni ekran eklerken
 
-1. Metni Türkçe yazın. Değişken gerekiyorsa şablon dizesi kullanın: `` `${n} adres` `` (desen anahtarı kendiliğinden `{0} adres` olur).
-2. `python3 tools/ceviri/ceviri_kontrol.py` → eksik metinleri `src/i18n/ceviri-en.js`'e ekleyin (terim sözlüğüne uyun).
-3. Tuvale çizilen ya da dosyaya yazılan metin varsa `T()` / `cev()` çağrısını unutmayın.
-4. `python3 tests/ui_smoke.py` İngilizce bölümünün yeşil olduğunu görün.
+1. Metni Türkçe yazın ve `__()` içine alın: `__('Plan kaydedildi.')`, değişkenle `__('{0} raf seçildi', [n])`.
+   Nitelikte `__a()`. Cümle ortasında `<b>` gerekiyorsa `__('… {0}kalın{1} …', ['<b>', '</b>'])`.
+2. `python3 tools/i18n/i18n_kontrol.py` eksikleri listeler; `--iskelet` boş şablon verir. İngilizcesini
+   `src/i18n/i18n-en.js`'e ekleyin (terim sözlüğüne uyun; sayıyla birleşen ad varsa çoğul yazın).
+3. `python3 tests/ui_smoke.py` İngilizce bölümünün yeşil olduğunu görün.
 
-**Şöyle daha iyi olur:** sözlük şu an Türkçe kipte de yükleniyor (tek dosya 229 KB büyüdü, gzip ile 75 KB).
-Çevrimdışı tek dosya için kabul edilebilir; dosya büyürse sözlük yalnız `en` seçilince okunacak biçime alınabilir.
+**Şöyle daha iyi olur:** katalog Türkçe kipte de yükleniyor (179 KB, gzip ile 60 KB). Çevrimdışı tek dosya için kabul
+edilebilir; büyürse katalog yalnız `en` seçilince okunacak biçime alınabilir.
 
 ## 15.8 Mülakat: "Uygulamanıza ikinci dili nasıl eklediniz?"
 
-> 10 bin satırlık, metinleri koda gömülü bir uygulamaydı. Her metni anahtara çevirmek yerine ortak bir çalışma zamanı
-> çevirmeni kullandım: kaynak Türkçe kalıyor, ekrana giren her metin sözlükten çevriliyor. Değişken içeren metinler için
-> desenler var. Kalitenin iki bekçisi var: CI'da kaynaktaki her metnin karşılığını arayan statik denetim ve İngilizce kipte
-> bütün ekranları gezip Türkçe harf arayan tarayıcı testi. Statik denetim kendi aracımızdaki bir açığı da gösterdi: HTML
-> etiketinin içindeki ipuçlarını görmüyordu. Aracı düzelttim, portföyde yeniden çalıştırdım, başka bir projede 17 gizli
-> eksik çıktı. Ders: çeviri "metin değiştirme" değil; kırpma, ek, sayı biçimi, dosya çıktısı ve metni okuyan kod gibi yan etkileri var.
+> İki aşamada. Önce hızlı yol: ekrana giren metni sözlükten çeviren bir DOM çevirmeni. Bir gün içinde çalıştı ama
+> sınırlarını gördüm: "1 errors" gibi çoğulu çözemiyor, değişkenli metinde desen tahmin ediyor, tek kelimelik girdi
+> kelimenin içini bozuyordu ve eksik çeviri ancak ekranda görülünce anlaşılıyordu. Sonra anahtar tabanlı çeviriye geçtim:
+> Türkçe metin anahtar, `__('{0} raf', [n])`, İngilizcede ICU çoğul. 2.300 iletiyi elle değil, JavaScript'i ayrıştıran bir
+> dönüştürücüyle taşıdım; eski sözlüğü Node'da çalıştırıp kataloğu ürettim. Kalitenin üç bekçisi var: CI'da kaynaktan
+> çalışan statik denetim, çalışma zamanı birim testleri ve İngilizce kipte ekranları ve hata yollarını gezen tarayıcı testi.
+> Ders: çeviri "metin değiştirme" değil; çoğul, söz dizimi, sayı biçimi, dosya çıktısı ve metni okuyan kod gibi yan etkileri var.
