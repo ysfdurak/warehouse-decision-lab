@@ -236,6 +236,18 @@
   function pct(x) { return x === null || x === undefined || !isFinite(x) ? '—' : '%' + Math.round(100 * x); }
   function n1(x) { return x === null || x === undefined || !isFinite(x) ? '—' : U.round(x, 1).toLocaleString('tr-TR'); }
 
+  /** R10.12 Duyarlılık: hangi değer sonucu en çok etkiler (kullanıcı önce onu ölçsün) */
+  function sensitivityBlock(L) {
+    if (!L || !L.res || !L.res.totals) return '';
+    var rows = TM.sensitivity(L.res.totals, S.time, daysInData()), base = TM.compute(L.res.totals, S.time, daysInData()).hoursPerDay;
+    if (!rows.length) return '';
+    return '<details class="card" style="margin-top:12px"><summary><b>Hangi değer sonucu en çok etkiler?</b> <span class="hint">Önce ölçülmesi gereken: ' + esc(rows[0].label) + '</span></summary>' +
+      '<p class="hint">Her değer tek başına %20 artarsa günlük iş yükü (şu an ' + n1(base) + ' kişi-saat) ne kadar değişir. Üstteki değerler sonucu en çok belirler; kendi deponuzda önce bunları ölçün (zaman etüdü ya da toplama kaydıyla kalibrasyon). Değerler Parametreler ekranından ya da aşağıdaki süre ayarlarından değişir.</p>' +
+      '<table class="simple"><tr><th>Değer</th><th>Şu an</th><th>%20 artarsa</th><th>Etki</th></tr>' + rows.map(function (x) {
+        return '<tr><td>' + esc(x.label) + '</td><td>' + n1(x.value) + ' ' + esc(x.unit) + '</td><td>' + (x.deltaH > 0 ? '+' : '') + n1(x.deltaH) + ' kişi-saat/gün</td><td>' + (x.deltaPct > 0 ? '+' : '') + '%' + n1(100 * x.deltaPct) + '</td></tr>'; }).join('') +
+      '</table><p class="hint">Hız artınca süre azalır (eksi). Etki doğrusal değildir; ±%20 dışında yeniden hesaplayın (R10.12).</p></details>';
+  }
+
   /** Kaynak kartı ve tip kırılımı (sonuç ekranı) */
   function resourceBlock(tm) {
     var r = tm.resources, p = tm.params;
@@ -335,7 +347,7 @@
   }
 
   function renderPicking(el) {
-    var h = '<div class="page"><h1>Toplama Simülasyonu</h1><p class="lead">Siparişleri koridor ağı üzerinde <b>en yakın sonraki lokasyon</b> yöntemiyle toplar; mesafeyi süre ve maliyete çevirir. Turlar planda gösterilebilir.</p>' +
+    var h = '<div class="page"><h1>Toplama Simülasyonu</h1><p class="lead">Siparişleri koridor ağı üzerinde seçilen rota yöntemiyle (şu an: <b>' + esc(((WDL.picking.STRATEGIES || {})[S.strategy || 'nearest'] || { label: 'En yakın sonraki lokasyon' }).label) + '</b>) toplar; mesafeyi süre ve maliyete çevirir. Turlar planda gösterilebilir.</p>' +
       '<div class="cards">' + prereqCard() + ordersCard() + pointsCard() + '</div>' +
       '<h3 style="margin-top:20px">Çalıştır (R7)</h3><div class="card"><div class="form" style="grid-template-columns:2fr 1fr 1fr">' +
       '<div class="field"><label>Yerleşim</label><select id="pkSrc">' + sourceOptions().map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === S.pickSource ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>' +
@@ -357,7 +369,7 @@
         (t.cases ? '<div class="info">' + t.cases.toLocaleString('tr-TR') + ' tam koli (' + t.caseUnits.toLocaleString('tr-TR') + ' adet) koli süresiyle, kalan ' + (t.units - t.caseUnits).toLocaleString('tr-TR') + ' adet adet süresiyle hesaplandı.</div>' : '') +
         (t.offPathSkus ? '<div class="info warn">' + t.offPathSkus + ' SKU\'nun toplama yolunda adresi yok; bu SKU\'lar yol dışındaki adreslerden (en yakın kuralıyla) toplandı. Yolu genişletin.</div>' : '') +
         (Object.keys(L.res.totals.methods || {}).length ? '<div class="info">Her tur için seçilen yöntem: ' + Object.keys(L.res.totals.methods).map(function (k) { return esc(PK.STRATEGIES[k].label) + ' <b>' + L.res.totals.methods[k] + '</b>'; }).join(' · ') + '</div>' : '') +
-        (WDL.labViews ? WDL.labViews.confidenceBadge(S.time) : '') + resourceBlock(tm) + heatButtons() +
+        (WDL.labViews ? WDL.labViews.confidenceBadge(S.time) : '') + resourceBlock(tm) + sensitivityBlock(L) + heatButtons() +
         '<h3 style="margin-top:16px">Turlar</h3><table class="simple" style="margin-top:8px"><tr><th>Tur</th>' + (L.res.pickTypes.length ? '<th>Tip</th>' : '') + '<th>Siparişler</th><th>Satır</th><th>Durak</th><th>Mesafe</th><th>Süre (model)</th><th></th></tr>' + L.res.tours.map(function (tr, i) {
           var tl = PK.tourTimeline(L.res, tr, S.time);
           return '<tr><td>' + (i + 1) + '</td>' + (L.res.pickTypes.length ? '<td>' + esc(TM.forType(S.time, tr.type).typeLabel) + '</td>' : '') + '<td>' + esc(tr.orders.slice(0, 3).join(', ')) + (tr.orders.length > 3 ? ' …' : '') + '</td><td>' + tr.lines + '</td><td>' + tr.stops + '</td><td>' + m(tr.distance) + '</td><td>' + TM.fmtDuration(tl.totalSec) + '</td><td>' + (tr.stops ? '<button class="btn" data-route="' + i + '">Planda göster</button> <button class="btn" data-anim="' + i + '">▶ Oynat</button> <button class="btn" data-anim3d="' + i + '" title="Turu 3B görünümde oynat: araba doluluğu toplanan hacme göre artar">▶ 3B</button>' : '<small>durak yok</small>') + '</td></tr>'; }).join('') + '</table><div class="btnrow"><button class="btn" data-anim3d="shift" title="Listelenen tüm turları birden çok toplayıcıyla 3B görünümde oynat">▶ Vardiyayı 3B oynat</button></div><p class="hint">İlk ' + L.res.tours.length + ' tur listelenir. Tur süresi: yürüme (hız) + tur hazırlığı + durak ve satır süreleri (süre modeliyle aynı bileşenler: yürüme × mesafe katsayısı, yanal yürüme, tur/durak/satır/adet/kat süreleri).</p>';
@@ -633,5 +645,8 @@
   }
   function loadOrderCsv(text, name) { loadOrderRows(A.parseCsv(text), name); }
 
-  WDL.simViews = { api: { assignmentFor: assignmentFor, baseCtx: baseCtx, simOpts: function (x) { return simOpts(x); }, orders: orders, daysInData: daysInData, rerender: rerender, busy: busy, sourceOptions: sourceOptions, ready: ready, pickPathInfo: pickPathInfo, readTime: readTime, saveCfg: saveCfg }, render: render, onClick: onClick, onChange: onChange, ensure: ensure, state: S, loadOrderCsv: loadOrderCsv, loadOrderRows: loadOrderRows, setOrderSet: setOrderSet, compareTable: compareTable, IDS: ['slotting', 'picking', 'results'] };
+  /** Dışarıdan sipariş seti kullan (Örnek veriyle dene) */
+  function useOrderSet(set, msg) { S.orderSet = set; S.period = { from: '', to: '' }; S.lastSlot = S.lastPick = S.compare = null; S.msg = msg; return WDL.db.put('orders', set).then(saveCfg); }
+
+  WDL.simViews = { api: { useOrderSet: useOrderSet, assignmentFor: assignmentFor, baseCtx: baseCtx, simOpts: function (x) { return simOpts(x); }, orders: orders, daysInData: daysInData, rerender: rerender, busy: busy, sourceOptions: sourceOptions, ready: ready, pickPathInfo: pickPathInfo, readTime: readTime, saveCfg: saveCfg }, render: render, onClick: onClick, onChange: onChange, ensure: ensure, state: S, loadOrderCsv: loadOrderCsv, loadOrderRows: loadOrderRows, setOrderSet: setOrderSet, compareTable: compareTable, IDS: ['slotting', 'picking', 'results'] };
 })(globalThis.WDL = globalThis.WDL || {});

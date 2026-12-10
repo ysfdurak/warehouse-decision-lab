@@ -121,6 +121,25 @@ Senaryo kaydedilirken plan yerleşiminin, adreslerin ve kapasitenin özet değer
 **Python'a nasıl geçilir?**
 `src/core` dosyaları saf fonksiyon; aynı yapıda Python modüllerine çevrilir. Veri, JSON paketi (`wdl-plan-bundle`) ile taşınır; SQLite tablo önerisi `01-mimari-ve-veri-modeli.md` §1.8'de.
 
+## 5.3b Kullanıcı gözüyle denetim (9 Aralık 2026)
+
+Teknik testler (204 tarayıcı kontrolü) hepsi yeşilken, ekranı kullanıcı ve depo şefi gözüyle gezince şunlar çıktı. **Ders:** "çalışıyor mu" testi bunları göremez; görev odaklı bakış (ilk kez gelen, telefondaki kişi, ekran okuyucu kullanan, CSV yükleyen) gerekir.
+
+| Bulgu (ölçümle) | Karar | Neden |
+|---|---|---|
+| Menüde 11 kalem; 1350 px'te 8'i, 390 px'te yalnız 1'i görünüyordu | **☰ Menü** düğmesi: kalemler sığmayınca çıkar, ekranları 5 grupta listeler (Başla · Depoyu tanımla · Simüle et · Gör ve karşılaştır · Ayarlar ve veri). Üst çubuk aynı kaldı | Telefonda uygulamanın çoğu erişilemiyordu. Üst menüyü baştan kurmak büyük değişiklik; önce kullanıcıya soruldu |
+| İlk kez gelen "Sentetik örnek planı aç"tan sonra adres, stok ve sipariş üretmek için üç ekran dolaşıyordu; Mal Kabul ve Sevkiyat yalnız "Eksik" yazıyordu | **Örnek veriyle dene** (portföyün ortak adı): plan + adres + stok + 500 sipariş birlikte kurulur, toplama ekranı açılır. Eksik uyarılarına "…'ne git" düğmeleri | 10 saniyede sonuç görülmeli; uyarı ne yapılacağını söylemeli |
+| Erişilebilirlik taraması (axe): 70'ten çok form alanının adı yoktu; sayfa yakınlaştırmayı kapatıyordu (`maximum-scale=1`) | Etiketler alanlara otomatik bağlanır (`app.js › linkLabels`); yakınlaştırma açıldı | Ekran okuyucu "düzenleme alanı" diyordu, ne olduğunu söylemiyordu |
+| "SİPARİŞ_NO", "Ürün" başlıklı CSV reddediliyordu | Ortak başlık anahtarı `util.headerKey` (dört okuyucuda) | `'İ'.toLowerCase()` "i" + birleşik nokta verir; Excel'den gelen Türkçe büyük harfli başlık sık görülür |
+| Toplama ekranı "en yakın sonraki lokasyon yöntemiyle toplar" diyordu; yöntem seçilebiliyordu | Seçili yöntemin adı yazılıyor | Ekrandaki cümle davranışla aynı olmalı |
+| Değerler artık kullanıcıdan geliyor ama hangisini önce ölçmesi gerektiği belli değildi | **Hangi değer sonucu en çok etkiler?** tablosu (R10.12): her değer %20 artınca günlük kişi-saat ne olur | Zaman etüdü pahalı; önce sonucu en çok belirleyen değer ölçülür |
+
+**Burada bir test daha yapalım:** Menü düğmesini ve örnek veriyle başlamayı gerçek bir Android telefonda (büyük yazı açıkken) deneyin.
+**Şöyle daha iyi olur:** Üst menü 11 kalemden 5–6 gruba indirilebilir; bu, ekranların adresini bozmadan yapılabilir ama alışılmış düzeni değiştirir, karar sizde.
+
+### Mülakat: "Bir hatanı anlat"
+Türkçe başlıklı CSV dosyası "siparis_no sütunu yok" diye reddediliyordu. Kod başlıkları `toLowerCase()` ile küçültüp yalnız `ş` ve `ı` harflerini düzeltiyordu; JavaScript'te `'İ'.toLowerCase()` tek harf değil, "i" + birleşik nokta (U+0307) döndürür, `Ü` ise hiç ele alınmıyordu. Testler hep küçük harfli örnek dosyayla yazıldığı için yakalanmadı; sınır durum bakışı (Türkçe büyük harf, BOM, baştaki sıfır) yakaladı. Düzeltme dört okuyucuyu tek fonksiyona bağladı ve sınır durum testi eklendi. Ders: veri girişinde kullanıcının gerçek dosyasının biçimiyle test et.
+
 ## 5.4 Kendi başınıza deneyebileceğiniz küçük değişiklikler
 
 | Görev | Dokunulacak yer |

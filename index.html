@@ -2,16 +2,18 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Çevrimdışı: dış kaynak yüklenmez, veri dışarı gönderilmez -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; font-src 'self'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; font-src 'self'; object-src 'none'">
 <title>Warehouse Decision Lab — Fiziksel Depo Editörü</title>
 <link rel="stylesheet" href="src/styles/app.css">
 </head>
 <body>
 <header class="topbar">
   <div class="brand">WDL <small>Warehouse Decision Lab</small></div>
-  <nav class="mainnav" id="mainNav"></nav>
+  <button type="button" class="menubtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menuPanel">☰ Menü <span class="cur"></span></button>
+  <nav class="mainnav" id="mainNav" aria-label="Ekranlar"></nav>
+  <div class="menupanel" id="menuPanel" hidden></div>
   <div class="planinfo">
     <span class="pname" id="planName"></span>
     <span class="badge" id="planKind"></span>

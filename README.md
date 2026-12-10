@@ -23,8 +23,8 @@ Kaynağı değiştirdikten sonra tek dosyayı yeniden üretmek için: `node tool
 ## Testler
 
 ```bash
-node --test tests/unit.test.js tests/mcp.test.js    # 95 çekirdek + 1 MCP süreç testi (bağımlılıksız)
-python3 tests/ui_smoke.py                            # 194 tarayıcı etkileşim kontrolü (Playwright + Chrome gerekir)
+node --test tests/unit.test.js tests/mcp.test.js    # 98 çekirdek + 1 MCP süreç testi (bağımlılıksız)
+python3 tests/ui_smoke.py                            # 204 tarayıcı etkileşim kontrolü (Playwright + Chrome gerekir)
 python3 -m unittest tests/test_python_sqlite.py      # Python: dönüştürücü, JS ile ortak sözleşme, JSON şemaları
 node tools/make-fixtures.js                          # örnekleri ve sözleşme dosyasını yeniden üret
 python3 tests/ui_smoke.py --file dist/wdl.html       # aynı testler tek dosya sürümüne karşı
@@ -111,6 +111,7 @@ wdl/
 13. [3B Görünüm](docs/12-3b-gorunum.md)
 14. [Parametreler: kural değerleri kullanıcıdan gelir](docs/13-parametreler.md)
 15. [Üçüncü taraf parçalar ve lisansları](UCUNCU-TARAF.md)
+16. [Denetim kaydı (Aralık 2026)](docs/14-denetim-kaydi.md) · [Durum](DURUM.md) · [Sürüm notları](CHANGELOG.md) · [Güvenlik bildirimi](SECURITY.md) · [Kurumda kurulum](kurulum/KURULUM.md)
 
 ## Python + SQLite
 
@@ -128,7 +129,7 @@ Bu proje [PolyForm Shield 1.0.0](LICENSE.md) lisansıyla yayınlanır. Kaynak ko
 - **Garanti yok:** Yazılım olduğu gibi sunulur. Bağlayıcı olan İngilizce lisans metnidir.
 - Üçüncü taraf parçalar kendi lisanslarına tabidir: [UCUNCU-TARAF.md](UCUNCU-TARAF.md) (three.js, 3B modeller).
 
-**Kurum içinde kurulum:** Sunucu, veritabanı ya da internet gerekmez. `wdl.html` ve yanındaki `3b/` klasörünü (Actions → `wdl-dagitim`) bir ağ klasörüne ya da her bilgisayara kopyalamak yeterlidir; veriler her kullanıcının tarayıcısında kalır, dışarı gönderilmez. Ekip olarak aynı değerlerle çalışmak için **Parametreler → Dışa aktar** ile bir parametre seti dosyası paylaşılır. Yapay zekâ istemcisiyle kullanmak isteyenler için salt okunur MCP sunucusu: [tools/mcp/README.md](tools/mcp/README.md).
+**Kurum içinde kurulum:** [kurulum/KURULUM.md](kurulum/KURULUM.md). Sunucu, veritabanı ya da internet gerekmez. `wdl.html` ve yanındaki `3b/` klasörünü (Actions → `wdl-dagitim`) bir ağ klasörüne ya da her bilgisayara kopyalamak yeterlidir; veriler her kullanıcının tarayıcısında kalır, dışarı gönderilmez. Ekip olarak aynı değerlerle çalışmak için **Parametreler → Dışa aktar** ile bir parametre seti dosyası paylaşılır. Yapay zekâ istemcisiyle kullanmak isteyenler için salt okunur MCP sunucusu: [tools/mcp/README.md](tools/mcp/README.md).
 
 Kurumunuzda kullanıyorsanız haber verirseniz sevinirim: kurulumda yardımcı olabilir, kurumunuza özel ihtiyaçları birlikte değerlendirebiliriz. İletişim: iletisim@ysfdurak.com
 
@@ -141,6 +142,6 @@ Released under [PolyForm Shield 1.0.0](LICENSE.md). The source is available, but
 - **No warranty:** provided as is. The English licence text is binding.
 - Third-party parts keep their own licences: [UCUNCU-TARAF.md](UCUNCU-TARAF.md) (three.js, 3D models).
 
-**Installing it in your organisation:** no server, database or internet connection needed. Copy `wdl.html` together with the `3b/` folder next to it (Actions → `wdl-dagitim`) to a network share or to each computer; data stays in each user's browser and is never sent out. To work with the same values as a team, share a parameter-set file via **Parameters → Export**. A read-only MCP server for AI clients: [tools/mcp/README.md](tools/mcp/README.md).
+**Installing it in your organisation:** [kurulum/KURULUM.md](kurulum/KURULUM.md) (English summary at the end). No server, database or internet connection needed. Copy `wdl.html` together with the `3b/` folder next to it (Actions → `wdl-dagitim`) to a network share or to each computer; data stays in each user's browser and is never sent out. To work with the same values as a team, share a parameter-set file via **Parameters → Export**. A read-only MCP server for AI clients: [tools/mcp/README.md](tools/mcp/README.md).
 
 Using it in your organisation? I'd be glad to hear from you: I can help with setup and look at your organisation's needs together. Contact: contact@ysfdurak.com

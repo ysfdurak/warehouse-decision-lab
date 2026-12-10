@@ -337,7 +337,7 @@
     var res = { header: null, column: 0, matched: [], existing: [], unmatched: [], invalid: [], dupInFile: [], slotTaken: [], total: 0 };
     if (!rows.length) return res;
     var fmt = AF.normalize((plan.settings || {}).address);
-    var h = rows[0].map(function (c) { return String(c).trim().toLowerCase(); });
+    var h = rows[0].map(WDL.util.headerKey);
     var col = h.findIndex(function (c) { return /^(adres|address|lokasyon|location|kod|code)$/.test(c); });
     var start = 0;
     if (col >= 0) { res.header = rows[0]; start = 1; } else col = 0;
