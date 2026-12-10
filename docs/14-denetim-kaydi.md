@@ -13,7 +13,7 @@ Biçim: `ysfdurak.com/docs/PROJE_DENETIMI.md` (16 bakış). Kanıt düzeyi: **Ko
 | WDL-007 | 10 Sınır durumlar | P1 | Türkçe büyük harfli CSV başlığı reddediliyor | Düzeltildi | `util.headerKey`, test "CSV başlıkları Türkçe büyük harf…" |
 | WDL-008 | 12 Erişilebilirlik | P1 | 70+ adsız form alanı; yakınlaştırma kapalı | Düzeltildi | axe (1350 ve 390 px) temiz; tarayıcı kontrolü "adı olmayan form alanı yok" |
 | WDL-009 | Kullanıcı gözü | P1 | Telefonda menünün 1/11'i görünüyor | Düzeltildi | ☰ Menü; tarayıcı kontrolü "Telefonda menü düğmesi görünür" |
-| WDL-010 | Kullanıcı gözü | P2 | İlk deneme 3 ekran ön hazırlık istiyor; eksik uyarısında yol yok | Düzeltildi | "Örnek veriyle dene"; "…'ne git" düğmeleri |
+| WDL-010 | Kullanıcı gözü | P2 | İlk deneme 3 ekran ön hazırlık istiyor; eksik uyarısında yol yok | Düzeltildi | "Örnek veriyle dene"; "→ ekran adı" düğmeleri (ekten bağımsız: "Simülasyonu'ne" yanlıştı) |
 | WDL-011 | 8 Duyarlılık | P2 | Parametrelerin sonuca etkisi görünmüyor | Düzeltildi | R10.12 tablo + birim testi |
 | WDL-012 | 14 İddia = kanıt | P3 | README/belgede eskimiş sayılar (test sayısı) ve ekranda eski yöntem cümlesi | Düzeltildi | README test sayısı birim testle denetlenir |
 | WDL-013 | Kalibrasyon | P2 | Ara sıra düşen test: durak/satır ayrıştırılamıyor | Düzeltildi | R16.6 uyarısı (önceki commit) |

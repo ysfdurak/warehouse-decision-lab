@@ -1493,6 +1493,21 @@ test('CSV başlıkları Türkçe büyük harf, boşluk ve BOM ile tanınır; kod
   assert.equal(sr.carriers['0007'].addressId, addr.id); assert.equal(sr.carriers['0007'].lines[0].sku, '00456');
 });
 
+// ---------- İngilizce sürüm: içe/dışa aktarım iki dili tanır, çekirdek dil bağımsız ----------
+test('İngilizce sütun adları içe aktarılır (order_no, qty, date, pallet_id, location, weight_kg)', () => {
+  const r = OR.fromCsv([['order_no', 'sku', 'qty', 'date'], ['000123', '00456', '2', '2026-12-01']]);
+  assert.deepEqual(r.rejected, []); assert.equal(r.set.lines[0].orderId, '000123'); assert.equal(r.set.lines[0].qty, 2); assert.equal(r.set.lines[0].date, '2026-12-01');
+  const st = stockState(), addr = Object.values(st.plan.addresses)[0];
+  const sr = ST.planImport(ST.createSet({}), st.plan, [['pallet_id', 'type', 'location', 'sku', 'qty', 'weight_kg', 'height_m'], ['P1', 'box', addr.code, 'S1', '3', '12.5', '1.2']]);
+  assert.deepEqual(sr.rejected, []); assert.equal(sr.carriers.P1.addressId, addr.id); assert.equal(sr.carriers.P1.type, 'box'); assert.equal(sr.carriers.P1.weightKg, 12.5);
+});
+
+test('çekirdek dilden bağımsız: Node\'da (MCP, testler) şablon ara koridor kodu Türkçe kalır', () => {
+  const res = T.rackBlock({ layout: 'facing', codeStart: 'A01', codeEnd: 'A02', crossAisles: true });
+  const kodlar = res.objects.filter((o) => o.type === 'aisle').map((o) => o.code);
+  assert.ok(kodlar.includes('A01-BAŞ') && kodlar.includes('A01-SON'), kodlar.join(','));
+});
+
 test('duyarlılık: her süre değeri %20 artınca iş yükü artar, hız artınca azalır; en etkilisi başta (R10.12)', () => {
   const { p, stock, orders, start, g } = simState();
   const res = PK.simulate({ plan: p, stockSet: stock, orderSet: orders, start, end: start, graph: g, assignment: SL.currentAssignment(p, stock) }, { batchSize: 2 });

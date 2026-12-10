@@ -1,6 +1,9 @@
 /* WDL 3B sahnesi. CSP satır içi betiğe izin vermediği için sayfadan ayrı dosyadadır (script-src 'self'). */
 (function(){
 'use strict';
+/* Tuvale çizilen yazılar DOM'da olmadığı için çevirmen göremez: çizmeden önce sözlükten çevrilir (window.T; burada T = THREE). */
+var cev = function (s) { return typeof window.T === 'function' ? window.T(s) : s; };
+var ondalik = function (v) { var s = v.toFixed(1); return window.DIL === 'en' ? s : s.replace('.', ','); };
 var yukEl = document.getElementById('yukleniyor');
 if (!window.THREE){ yukEl.textContent = '3B kütüphanesi bulunamadı. 3b klasörünün eksiksiz kopyalandığını kontrol edin.'; return; }
 var T = THREE, tuval = document.getElementById('sahne'), renderer;
@@ -55,7 +58,7 @@ var tekKoliDoku = doku(128,128,function(g,w,h){ g.fillStyle='#c79a66'; g.fillRec
 var delikDoku = doku(32,64,function(g,w,h){ g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.fillStyle='rgba(0,0,20,.55)'; g.fillRect(8,10,5,14); g.fillRect(19,10,5,14); g.fillRect(8,42,5,14); g.fillRect(19,42,5,14); });
 var kirisDoku = doku(64,24,function(g,w,h){ g.fillStyle='#ee6a12'; g.fillRect(0,0,w,h); g.fillStyle='rgba(0,0,0,.18)'; g.fillRect(0,h-4,w,4); g.fillStyle='rgba(255,255,255,.12)'; g.fillRect(0,0,w,3); });
 var seritDoku = doku(64,64,function(g,w,h){ g.fillStyle='#f2b200'; g.fillRect(0,0,w,h); g.fillStyle='#17181a'; for(var i=-2;i<4;i++){ g.beginPath(); g.moveTo(i*32,h); g.lineTo(i*32+16,h); g.lineTo(i*32+16+h,0); g.lineTo(i*32+h,0); g.fill(); } });
-function yaziDoku(metin, zemin, renk){ return doku(256,128,function(g,w,h){ g.fillStyle=zemin; g.fillRect(0,0,w,h); g.strokeStyle=renk; g.lineWidth=8; g.strokeRect(4,4,w-8,h-8);
+function yaziDoku(metin, zemin, renk){ metin = cev(metin); return doku(256,128,function(g,w,h){ g.fillStyle=zemin; g.fillRect(0,0,w,h); g.strokeStyle=renk; g.lineWidth=8; g.strokeRect(4,4,w-8,h-8);
   g.fillStyle=renk; g.font='bold 84px system-ui,Arial,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(metin,w/2,h/2+4); }); }
 
 /* iki yüzünden de düz okunan tabela */
@@ -460,8 +463,8 @@ function desiKur(o){ var boy=3.4, g=new T.Group(), ic=new T.Group(); ic.position
   var c2=document.createElement('canvas'); c2.width=256; c2.height=164; var cx=c2.getContext('2d'), et=new T.CanvasTexture(c2); et.encoding=T.sRGBEncoding;
   var ekran=new T.Mesh(new T.PlaneGeometry(0.58,0.38), new T.MeshBasicMaterial({map:et})); ekran.position.set(2.45,1.62,0.93); ic.add(ekran);
   var son=null; function yaz(k){ if(k===son) return; son=k; var w=60, h=40, d=40, desi=w*h*d/3000, kg=4+hash(k+7)*14;
-    cx.fillStyle='#0c1a14'; cx.fillRect(0,0,256,164); cx.fillStyle='#7dffb0'; cx.font='bold 22px system-ui,Arial'; cx.fillText('DESİ İSTASYONU',14,30); cx.font='20px system-ui,Arial'; cx.fillText(w+' × '+d+' × '+h+' cm',14,66);
-    cx.font='bold 40px system-ui,Arial'; cx.fillText(desi.toFixed(1).replace('.',',')+' desi',14,112); cx.font='22px system-ui,Arial'; cx.fillText('Tartı: '+kg.toFixed(1).replace('.',',')+' kg',14,146); et.needsUpdate=true; }
+    cx.fillStyle='#0c1a14'; cx.fillRect(0,0,256,164); cx.fillStyle='#7dffb0'; cx.font='bold 22px system-ui,Arial'; cx.fillText(cev('DESİ İSTASYONU'),14,30); cx.font='20px system-ui,Arial'; cx.fillText(w+' × '+d+' × '+h+' cm',14,66);
+    cx.font='bold 40px system-ui,Arial'; cx.fillText(ondalik(desi)+' desi',14,112); cx.font='22px system-ui,Arial'; cx.fillText(cev('Tartı:')+' '+ondalik(kg)+' kg',14,146); et.needsUpdate=true; }
   yaz(0); var havuz=koliHavuzu(ic,3);
   g.guncelle=function(t){ havuz.forEach(function(m){ m.visible=false; }); akis(t,o.faz||0,boy,function(x,k,i){ koliKoy(havuz[i],k,x,HAT_Y,0); if(x>1.3&&x<2.6) yaz(k); }); };
   return g; }
@@ -535,7 +538,7 @@ function toplayiciKur(o){ var g=new T.Group(), k=insan({yelek:0xff7a1a,kask:0xf2
   var sp=new T.Sprite(new T.SpriteMaterial({map:tx})); sp.scale.set(1.2,0.45,1); sp.position.y=2.35; g.add(sp);                                                   // el terminali ekranı (balon)
   var adim=-1, MET=[['ADRES OKUT',o.adres||'A01-001-01'],['KOLİDEN AL','2 adet'],['ÜRÜN OKUT','2 / 2  ✓'],['ARABAYA KOY','Koli 3']];
   function yaz(i){ if(i===adim) return; adim=i; c.clearRect(0,0,256,96); c.fillStyle='#0c1a14'; c.fillRect(2,2,252,92); c.strokeStyle='#7dffb0'; c.lineWidth=3; c.strokeRect(3.5,3.5,249,89);
-    c.fillStyle='#7dffb0'; c.font='bold 20px system-ui,Arial'; c.fillText((i+1)+'/4  '+MET[i][0],14,32); c.fillStyle='#fff'; c.font='bold 32px ui-monospace,Menlo,Consolas,monospace'; c.fillText(MET[i][1],14,74); tx.needsUpdate=true; }
+    c.fillStyle='#7dffb0'; c.font='bold 20px system-ui,Arial'; c.fillText((i+1)+'/4  '+cev(MET[i][0]),14,32); c.fillStyle='#fff'; c.font='bold 32px ui-monospace,Menlo,Consolas,monospace'; c.fillText(cev(MET[i][1]),14,74); tx.needsUpdate=true; }
   var donus=o.araba==null?-2.2:o.araba;
   g.guncelle=function(t){ var p=((t+(o.gecikme||0))%10)/10;
     k.kol[0].rotation.z=ara(p,[[0,0.1],[0.04,0.85],[0.2,0.85],[0.26,0.3],[0.46,0.3],[0.5,0.55],[0.64,0.55],[0.7,0.1],[1,0.1]]);
@@ -736,7 +739,7 @@ function hazirSabit(ad,don){ return function(){ return hamKur({ad:ad,don:don||0}
 /* ================= 5b. WDL planından gelen nesneler =================
    Bu paketler plan verisinden kurulur (WDL.scene3d.build), palette görünmez ve 3B'de taşınamaz: yerleri WDL'deki plandır.
    Ölçüler metredir; paket merkezi nesnenin merkezidir, +X nesnenin uzunluk eksenidir. */
-function yaziSigdir(metin, zemin, renk, cerceve){ return doku(512,128,function(g,w,h){ if(zemin){ g.fillStyle=zemin; g.fillRect(0,0,w,h); }
+function yaziSigdir(metin, zemin, renk, cerceve){ metin = cev(metin); return doku(512,128,function(g,w,h){ if(zemin){ g.fillStyle=zemin; g.fillRect(0,0,w,h); }
   if(cerceve){ g.strokeStyle=renk; g.lineWidth=8; g.strokeRect(4,4,w-8,h-8); }
   g.fillStyle=renk; var p=84; g.font='bold '+p+'px system-ui,Arial,sans-serif'; var m=g.measureText(metin).width;
   if(m>w-40){ p=Math.max(22,Math.floor(p*(w-40)/m)); g.font='bold '+p+'px system-ui,Arial,sans-serif'; }
@@ -839,7 +842,7 @@ function turKur(o){ var g=new T.Group(), ar=new T.Group(), r=rastgele(11), renk=
   var lazer=elTerminali(k.on[0]), urun=kutu(k.on[1], 0.11,0.05,0.12, Lm(0x2f6fb5), 0.03,-0.33,0); urun.visible=false;
   var cv=document.createElement('canvas'); cv.width=256; cv.height=96; var c=cv.getContext('2d'), tx=new T.CanvasTexture(cv); tx.encoding=T.sRGBEncoding;
   var sp=new T.Sprite(new T.SpriteMaterial({map:tx})); sp.scale.set(1.5,0.56,1); sp.position.y=2.45; sp.visible=false; g.add(sp); var sonYazi='', son={};
-  function yaz(a,b){ if(a+'|'+b===sonYazi) return; sonYazi=a+'|'+b; c.clearRect(0,0,256,96); c.fillStyle='#0c1a14'; c.fillRect(2,2,252,92); c.strokeStyle='#7dffb0'; c.lineWidth=3; c.strokeRect(3.5,3.5,249,89);
+  function yaz(a,b){ if(a+'|'+b===sonYazi) return; sonYazi=a+'|'+b; a=cev(a); b=cev(b); c.clearRect(0,0,256,96); c.fillStyle='#0c1a14'; c.fillRect(2,2,252,92); c.strokeStyle='#7dffb0'; c.lineWidth=3; c.strokeRect(3.5,3.5,249,89);
     c.fillStyle='#7dffb0'; c.font='bold 20px system-ui,Arial'; c.fillText(a,14,32); c.fillStyle='#fff'; c.font='bold 30px ui-monospace,Menlo,Consolas,monospace'; var m=c.measureText(b).width; if(m>228) c.font='bold '+Math.floor(30*228/m)+'px ui-monospace,Menlo,Consolas,monospace'; c.fillText(b,14,72); tx.needsUpdate=true; }
   /* durak içi ilerleme (0..1): rafa dön → adresi okut → uzan, ürünü al → ürünü okut → arabaya dön, koy.
      Uzanma, adresin raf katına göre: zemin katta eğilir, üst katlarda kol yukarı kalkar (2. kattan yukarısı elle erişilmez; kol en üst açıda kalır). */

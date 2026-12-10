@@ -231,7 +231,7 @@
   function render(el) {
     if (!V.el) {
       V.el = el;
-      el.innerHTML = '<div class="toolbar v3-bar"></div><div class="v3-wrap"><iframe class="v3-frame" title="3B depo görünümü" src="' + SRC + '?wdl=1"></iframe>' +
+      el.innerHTML = '<div class="toolbar v3-bar"></div><div class="v3-wrap"><iframe class="v3-frame" title="3B depo görünümü" src="' + SRC + '?wdl=1&lang=' + (window.DIL === 'en' ? 'en' : 'tr') + '"></iframe>' +
         '<div class="v3-missing hidden"><div class="card"><h3>3B dosyaları bulunamadı</h3><p>3B görünüm, <code>wdl.html</code> dosyasının yanındaki <code>3b</code> klasöründen yüklenir. Klasörü <code>wdl.html</code> ile aynı yere kopyalayıp sayfayı yenileyin. Diğer ekranlar bu klasör olmadan da çalışır.</p></div></div></div>';
       V.frame = el.querySelector('iframe');
       window.addEventListener('message', onMessage);

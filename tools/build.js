@@ -36,6 +36,10 @@ console.log('Oluşturuldu: dist/wdl.html (' + Math.round(html.length / 1024) + '
 const from = path.join(root, 'src', '3b'), to = path.join(root, 'dist', '3b');
 fs.rmSync(to, { recursive: true, force: true });
 fs.cpSync(from, to, { recursive: true });
+// 3B sayfası da çevrilir: çevirmen ve sözlük 3b klasörüne kopyalanır, yollar yerelleşir (teslim yine wdl.html + 3b/)
+for (const f of ['ceviri.js', 'ceviri-en.js']) fs.copyFileSync(path.join(root, 'src', 'i18n', f), path.join(to, f));
+const sahne = path.join(to, 'index.html');
+fs.writeFileSync(sahne, fs.readFileSync(sahne, 'utf8').replace(/src="\.\.\/i18n\//g, 'src="'));
 console.log('Kopyalandı: dist/3b');
 
 // Web sunucusundan sunulursa (kurum içi IIS/nginx) eklenecek güvenlik başlıkları. Kurulum kiti bunu web.config ve

@@ -156,7 +156,7 @@
     var el = document.getElementById('diffLab'); if (!el) return;
     var D = L.diff;
     if (!D.plans) { WDL.db.listPlans().then(function (ls) { D.plans = ls; renderDiff(); }); el.innerHTML = ''; return; }
-    var opt = function (v) { return D.plans.map(function (p) { return '<option value="' + p.id + '"' + (p.id === v ? ' selected' : '') + '>' + esc(p.name) + ' · v' + (p.version || 1) + ' · ' + esc(p.status || '') + '</option>'; }).join(''); };
+    var opt = function (v) { return D.plans.map(function (p) { return '<option value="' + p.id + '"' + (p.id === v ? ' selected' : '') + '>' + esc(p.name) + ' · v' + (p.version || 1) + ' · ' + (p.status === 'approved' ? 'Onaylı' : 'Taslak') + '</option>'; }).join(''); };
     if (!D.a && D.plans[1]) { D.a = D.plans[1].id; D.b = D.plans[0].id; }
     var h = '<h3 style="margin-top:20px">8 · Sürüm farkı</h3><div class="card"><p class="hint">İki kayıtlı plan (ör. onaylı v1 ve taslak v2) karşılaştırılır: taşınan/eklenen/silinen nesneler, adres kodu değişiklikleri ve yüklü stok setinde etkilenen taşıyıcılar.</p>' +
       '<div class="form" style="grid-template-columns:1fr 1fr"><div class="field"><label>Eski</label><select id="dfA">' + opt(D.a) + '</select></div><div class="field"><label>Yeni</label><select id="dfB">' + opt(D.b) + '</select></div></div>' +

@@ -195,8 +195,8 @@
     if (!rows.length) return res;
     var h = rows[0].map(WDL.util.headerKey);
     function col(names) { for (var i = 0; i < h.length; i++) if (names.indexOf(h[i]) >= 0) return i; return -1; }
-    var ci = { id: col(['palet_id', 'tasiyici_id', 'palet', 'pallet_id', 'lpn', 'id']), type: col(['tip', 'type']), addr: col(['adres', 'address', 'lokasyon', 'location']),
-      sku: col(['sku', 'urun', 'malzeme', 'item']), qty: col(['miktar', 'qty', 'adet', 'quantity']), w: col(['agirlik_kg', 'agirlik', 'weight']), hgt: col(['yukseklik_m', 'yukseklik', 'height']) };
+    var ci = { id: col(['palet_id', 'tasiyici_id', 'palet', 'pallet_id', 'lpn', 'id']), type: col(['tip', 'type']), addr: col(['adres', 'address', 'lokasyon', 'location', 'location_code']),
+      sku: col(['sku', 'urun', 'malzeme', 'item']), qty: col(['miktar', 'qty', 'adet', 'quantity']), w: col(['agirlik_kg', 'agirlik', 'weight', 'weight_kg']), hgt: col(['yukseklik_m', 'yukseklik', 'height', 'height_m']) };
     if (ci.id < 0) { res.rejected.push({ row: 1, reason: 'Başlıkta palet_id sütunu yok (beklenen: ' + HEAD.join(';') + ')' }); return res; }
     var idx = codeIndex(plan);
     for (var i = 1; i < rows.length; i++) {

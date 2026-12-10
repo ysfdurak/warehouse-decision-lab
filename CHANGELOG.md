@@ -15,6 +15,13 @@
 Denetim (9 Aralık 2026, docs/14-denetim-kaydi.md):
 
 - Güvenlik: satır içi betik izni kaldırıldı (CSP özetleri), `postMessage` hedefi daraltıldı, SECURITY.md, Dependabot.
-- Telefonda ☰ Menü; "Örnek veriyle dene"; eksik ön koşullarda "…'ne git" düğmeleri; form alanlarına ekran okuyucu adları.
+- Telefonda ☰ Menü; "Örnek veriyle dene"; eksik ön koşullarda "→ ekran adı" düğmeleri; form alanlarına ekran okuyucu adları.
 - Türkçe büyük harfli CSV başlıkları tanınır; duyarlılık tablosu (R10.12); kalibrasyonda durak/satır ayrıştırılamazlık uyarısı (R16.6).
 - Kurum kiti (kurulum/KURULUM.md, ortak paket iş akışı), DURUM.md ve durum denetimi.
+
+İngilizce sürüm (9 Aralık 2026, docs/15-ingilizce-surum.md):
+
+- Üst çubukta **English / Türkçe** düğmesi, `?lang=en`. Ekran, 3B sahne, indirilen karar raporu, iş emri, toplama listesi, etiketler ve CSV başlıkları İngilizce.
+- İçe aktarım İngilizce sütun adlarını da tanır (`order_no`, `qty`, `pallet_id`, `location`, `weight_kg`…).
+- Portföyün ortak çevirmeni (`src/i18n`) ve çeviri denetimi (CI); tarayıcı testinde İngilizce bölümü (212 kontrol).
+- Türkçede de görülen küçük hatalar düzeltildi: sürüm farkı listesinde ham "draft", "Simülasyonu'ne git" eki, kırpılan açıklama.

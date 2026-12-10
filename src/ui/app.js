@@ -47,6 +47,16 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !mp.hidden) { closeMenu(); mb.focus(); } });
     document.addEventListener('click', function (e) { if (!mp.hidden && !e.target.closest('#menuPanel')) closeMenu(); });
     window.addEventListener('resize', fitNav); fitNav();
+    // Çeviri menü etiketlerini gözlemci ile değiştirir; uzunluk değiştiği için bir sonraki adımda yeniden ölçülür
+    setTimeout(fitNav, 0);
+    // Dil düğmesi: Türkçe ↔ English (sayfa yeniden yüklenir, adres korunur; seçim bu tarayıcıda hatırlanır)
+    var lb = $('langBtn');
+    if (lb) {
+      var en = window.DIL === 'en';
+      lb.textContent = en ? 'Türkçe' : 'English';
+      lb.setAttribute('lang', en ? 'tr' : 'en');
+      lb.addEventListener('click', function () { if (window.dilDegistir) window.dilDegistir(en ? 'tr' : 'en'); });
+    }
   }
   /** Menü grupları: kullanıcının sorusuna göre (planla · simüle et · sonuç · ayarlar). Üst çubuk değişmez; bu yalnız menü listesidir. */
   var MENU_GROUPS = [['Başla', ['overview']], ['Depoyu tanımla', ['layout', 'address']], ['Simüle et', ['slotting', 'picking', 'inbound', 'outbound']],
@@ -351,7 +361,60 @@
   }
   ui.exportJson = exportJson;
 
+  /* İngilizce kipte indirilen dosya da İngilizce olur: ekrandaki çevirmen DOM'u çevirir, indirilen metni çevirmez.
+     HTML (karar raporu, iş emri, toplama listesi, etiketler) ayrıştırılıp metin düğümleri ve ipuçları sözlükten çevrilir;
+     CSV'de başlıklar ve sabit değerler İngilizce anahtara çevrilir (içe aktarım iki dili de tanır). JSON yedekler dile bağlı değildir. */
+  var CSV_EN = { siparis_no: 'order_no', miktar: 'qty', tarih: 'date', palet_id: 'pallet_id', tip: 'type', adres: 'location', agirlik_kg: 'weight_kg',
+    yukseklik_m: 'height_m', adres_kodu: 'site_code', koridor: 'aisle', sira: 'position', raf_kati: 'level', durum: 'status', kaynak: 'source', adres_id: 'location_id',
+    raf_id: 'rack_id', raf_adi: 'rack_name', yuz: 'face', goz: 'bay', palet_pozisyonu: 'pallet_position', bolme: 'compartment', tur: 'kind', kategori: 'category',
+    kimlik: 'id', ad_kod: 'name_code', ayrinti: 'detail', eski_adres: 'old_location', yeni_adres: 'new_location', sinif: 'class', tasiyici: 'carrier', toplama_basi_kazanc_m: 'gain_per_pick_m',
+    yerlesim: 'slotting', yurume_m: 'walking_m', siparis_basi_sn: 'per_order_s', kisi_saat_gun: 'person_hours_per_day', yillik_maliyet_tl: 'annual_cost_tl',
+    hareket: 'moves', bulunamayan_satir: 'lines_not_found', guncel_degil: 'out_of_date', rota: 'route', parti: 'batch', partileme: 'batching',
+    tabana_gore: 'vs_baseline', toplamaci_vardiya: 'pickers_per_shift', gunluk_talep: 'daily_demand', gozde_miktar: 'pick_face_qty', yedek_miktar: 'reserve_qty',
+    yedek_tasiyici: 'reserve_carriers', karsilama_gun: 'coverage_days', ikmal_gun: 'replenishments_per_day', uyari: 'warning' };
+  var CSV_DEGER = { kutu: 'box', palet: 'pallet', pasif: 'inactive', aktif: 'active', 'içe aktarım': 'imported', 'üretim': 'generated', nesne: 'object',
+    eklendi: 'added', silindi: 'deleted', 'taşındı': 'moved', 'değişti': 'changed', 'kod değişti': 'code changed' };
+  function csvSatir(line) {
+    var out = [], cur = '', q = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+      else if (ch === '"') q = true; else if (ch === ';') { out.push(cur); cur = ''; } else cur += ch;
+    }
+    out.push(cur); return out;
+  }
+  function csvHucre(v) { return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function csvIngilizce(text) {
+    var bom = text.charAt(0) === '\uFEFF' ? '\uFEFF' : '', lines = text.slice(bom.length).split('\r\n');
+    return bom + lines.map(function (l, i) {
+      return csvSatir(l).map(function (c) {
+        if (i === 0) return csvHucre(CSV_EN[c] || c);
+        if (Object.prototype.hasOwnProperty.call(CSV_DEGER, c)) return CSV_DEGER[c];
+        if (/^-?\d+,\d+$/.test(c)) return c.replace(',', '.');   // ondalık virgül → nokta
+        // Ekrandaki etiketlerden gelen değer ("Mevcut stok yerleşimi", "Sıralı") sözlükten; sözlükte olmayan veri aynen kalır
+        return csvHucre(window.T && /[A-Za-zÇĞİÖŞÜçğıöşü]{3}/.test(c) ? window.T(c) : c);
+      }).join(';');
+    }).join('\r\n');
+  }
+  function htmlIngilizce(html) {
+    if (!window.T || !window.DOMParser) return html;
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.documentElement.setAttribute('lang', 'en');
+    if (doc.title) doc.title = window.T(doc.title);
+    var w = doc.createTreeWalker(doc.body || doc.documentElement, 5);
+    for (var n = w.nextNode(); n; n = w.nextNode()) {
+      if (n.nodeType === 3) { var p = n.parentNode && n.parentNode.nodeName; if (p !== 'SCRIPT' && p !== 'STYLE') n.nodeValue = window.T(n.nodeValue); }
+      else ['title', 'placeholder', 'aria-label', 'alt'].forEach(function (a) { var v = n.getAttribute(a); if (v) n.setAttribute(a, window.T(v)); });
+    }
+    return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+  }
+  ui.csvIngilizce = csvIngilizce; ui.htmlIngilizce = htmlIngilizce;   // testler için
+
   ui.downloadText = function (text, name, type) {
+    if (window.DIL === 'en') {
+      if (type === 'text/html') text = htmlIngilizce(text);
+      else if (type === 'text/csv') text = csvIngilizce(text);
+    }
     var blob = new Blob([text], { type: (type || 'text/plain') + ';charset=utf-8' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name;

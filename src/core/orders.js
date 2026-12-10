@@ -67,7 +67,7 @@
     if (!rows.length) return res;
     var h = rows[0].map(WDL.util.headerKey);
     function col(names) { for (var i = 0; i < h.length; i++) if (names.indexOf(h[i]) >= 0) return i; return -1; }
-    var co = col(['siparis_no', 'siparis', 'order', 'order_id']), cs = col(['sku', 'urun', 'item']), cq = col(['miktar', 'qty', 'adet']), cd = col(['tarih', 'date', 'siparis_tarihi']);
+    var co = col(['siparis_no', 'siparis', 'order', 'order_id', 'order_no']), cs = col(['sku', 'urun', 'item']), cq = col(['miktar', 'qty', 'adet', 'quantity']), cd = col(['tarih', 'date', 'siparis_tarihi', 'order_date']);
     if (co < 0 || cs < 0) { res.rejected.push({ row: 1, reason: 'Başlıkta siparis_no ve sku sütunları olmalı' }); return res; }
     for (var i = 1; i < rows.length; i++) {
       var r = rows[i], o = String(r[co] || '').trim(), s = String(r[cs] || '').trim(), q = cq >= 0 ? Number(String(r[cq] || '1').replace(',', '.')) : 1;

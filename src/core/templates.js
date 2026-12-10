@@ -152,7 +152,9 @@
     });
 
     if (q.crossAisles) {
-      var c1 = q.codeStart + '-BAŞ', c2 = q.codeStart + '-SON';
+      // Ara koridor kodu ekleri arayüz diliyle üretilir (kod veridir; sonradan çevrilmez). Çekirdek DOM'suz da çalışır (Node, MCP).
+      var en = typeof window !== 'undefined' && window.DIL === 'en';
+      var c1 = q.codeStart + (en ? '-START' : '-BAŞ'), c2 = q.codeStart + (en ? '-END' : '-SON');
       [c1, c2].forEach(function (c) { if (taken[c.toUpperCase()]) throw new Error('Ara koridor kodu zaten var: ' + c); });
       objects.push(place('aisle', worldBox(along0, cw, 0, stackTotal), vertical ? 0 : 90, { code: c1, name: 'Ara koridor (baş)', addressable: false }));
       objects.push(place('aisle', worldBox(along0 + cw + q.rackLength, cw, 0, stackTotal), vertical ? 0 : 90, { code: c2, name: 'Ara koridor (son)', addressable: false }));
