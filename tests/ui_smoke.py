@@ -5,7 +5,7 @@ Gerçek Chrome'da index.html'i file:// ile açar ve temel kullanıcı akışlar�
 Gereksinim: pip install playwright  (ve yerel bir Chrome/Chromium)
 Çalıştırma:  python3 tests/ui_smoke.py [--chrome /usr/bin/google-chrome] [--file dist/wdl.html]
 """
-import json, pathlib, re, sys, tempfile
+import json, os, pathlib, re, sys, tempfile
 
 from playwright.sync_api import sync_playwright
 
@@ -36,6 +36,8 @@ def find_obj(pg, js_pred):
 
 
 TR_HARF = re.compile('[çğıöşüÇĞİÖŞÜ]')
+# İngilizce ekranda kalabilecek özel adlar (ürün adı, dil düğmesi)
+IZINLI_EN = ['Warehouse Decision Lab', 'Türkçe', 'ANA']  # ANA: örnek verideki ana koridor kodu (veri değeri)
 GORUNEN_JS = """() => { const out = new Set(); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) { const p = n.parentElement; if (!p || p.closest('script,style,[translate=no],textarea,input')) continue;
     const r = p.getBoundingClientRect(); if (!r.width && !r.height) continue; const t = n.nodeValue.trim(); if (t) out.add(t); }
@@ -46,6 +48,10 @@ GORUNEN_JS = """() => { const out = new Set(); const w = document.createTreeWalk
 # (ör. erişilebilirlik etiketi "01 · Level"). Bütün kelimeleri sözlüğün İngilizce tarafında olan metin eksik sayılmaz.
 EKSIK_JS = """() => { const soz = new Set(); Object.values(window.I18N_EN || {}).forEach(v => String(v).toLowerCase().split(/[^a-z]+/).forEach(k => k && soz.add(k)));
   return i18nEksik().filter(s => /[çğıöşüÇĞİÖŞÜ]/.test(s) || s.toLowerCase().split(/[^a-zçğıöşü]+/).some(k => k.length > 2 && !soz.has(k))); }"""
+
+
+# Türkçe harfsiz Türkçe kelime ("gece", "oturum"): ortak yardımcı katalogdaki Türkçe kelime kümesiyle karşılaştırır
+GORUNEN_TR = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools', 'i18n', 'gorunen_turkce.js'), encoding='utf-8').read()
 
 
 def ingilizce(browser):
@@ -60,6 +66,7 @@ def ingilizce(browser):
         for x in pg.evaluate(EKSIK_JS): bulgu.setdefault(x, yer)
         for x in pg.evaluate(GORUNEN_JS):
             if TR_HARF.search(x): bulgu.setdefault(x, yer)
+        for x in pg.evaluate(GORUNEN_TR, {'izin': IZINLI_EN}): bulgu.setdefault(x, yer)
 
     def bas(sec, bekle=1500):
         if pg.is_visible(sec) and pg.is_enabled(sec):

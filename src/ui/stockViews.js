@@ -125,7 +125,7 @@
       var key = save.getAttribute('data-capsave'), tr = save.closest('tr'), entry = {};
       tr.querySelectorAll('[data-cf]').forEach(function (i) { entry[i.getAttribute('data-cf')] = i.value; });
       var errs = C.check(entry);
-      if (errs.length) { msg = 'Hata: ' + errs.join(' '); rerender(); return; }
+      if (errs.length) { msg = __('Hata: {0}', [errs.join(' ')]); rerender(); return; }
       var path = key === 'default' ? ['default'] : [key.split(':')[0], key.split(':').slice(1).join(':')];
       store.exec(C.setLevelCommand(p, path, entry, 'Kapasite: ' + tr.querySelector('b').textContent));
       return;
@@ -136,7 +136,7 @@
       if (!ids.length) { msg = __('Eşleşen adres yok.'); rerender(); return; }
       var en = ca.getAttribute('data-capaddr') === 'clear' ? {} : { carriers: document.getElementById('capC').value, maxWeightKg: document.getElementById('capW').value, maxHeightM: document.getElementById('capH').value };
       var er = C.check(en);
-      if (er.length) { msg = 'Hata: ' + er.join(' '); rerender(); return; }
+      if (er.length) { msg = __('Hata: {0}', [er.join(' ')]); rerender(); return; }
       if (ca.getAttribute('data-capaddr') === 'set' && !Object.keys(C.clean(en)).length) { msg = __('En az bir alan girin.'); rerender(); return; }
       var cmd = C.setAddressCommand(p, ids, en);
       msg = cmd.patches.length ? cmd.label + '.' : __('Değişiklik yok.');
@@ -186,7 +186,7 @@
         case 'move': var fm = readCarrierForm(); store.execStock(ST.moveCarrier(s.plan, p, String(fm.id).trim(), fm.addressCode)); msg = __('Taşıyıcı taşındı.'); rerender(); break;
       }
     } catch (err) {
-      msg = 'Hata: ' + err.message;
+      msg = __('Hata: {0}', [err.message]);
       var f2 = readCarrierForm(); formKeep = { id: f2.id, type: f2.type, addressCode: f2.addressCode, sku: f2.lines[0] ? f2.lines[0].sku : document.getElementById('cSku') && document.getElementById('cSku').value, qty: document.getElementById('cQty') && document.getElementById('cQty').value, weightKg: f2.weightKg, heightM: f2.heightM };
       rerender();
     }
