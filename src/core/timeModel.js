@@ -156,8 +156,8 @@
    * Kullanıcıya önce hangi değeri ölçmesi gerektiğini söyler. Toplama tiplerinde tanımlı aynı değer de birlikte oynatılır.
    * Dönüş: [{ key, label, unit, value, deltaH, deltaPct }] etkisi büyükten küçüğe.
    */
-  var SENS = [['speedMps', __('Yürüme / sürüş hızı'), 'm/sn'], ['perTourSec', __('Tur başı hazırlık'), 'sn'], ['perStopSec', __('Durak başı konumlanma'), 'sn'],
-    ['perLineSec', __('Satır başı alma'), 'sn'], ['perUnitSec', __('Adet başı'), 'sn'], ['perLevelSec', __('Raf katı başı ek süre'), 'sn'], ['distanceFactor', __('Mesafe katsayısı'), '×']];
+  var SENS = [['speedMps', __('Yürüme / sürüş hızı'), __('m/sn')], ['perTourSec', __('Tur başı hazırlık'), __('sn')], ['perStopSec', __('Durak başı konumlanma'), __('sn')],
+    ['perLineSec', __('Satır başı alma'), __('sn')], ['perUnitSec', __('Adet başı'), __('sn')], ['perLevelSec', __('Raf katı başı ek süre'), __('sn')], ['distanceFactor', __('Mesafe katsayısı'), '×']];
   function sensitivity(totals, params, daysInData, rate) {
     rate = rate || 0.2;
     var base = compute(totals, params, daysInData), p0 = normalize(params);

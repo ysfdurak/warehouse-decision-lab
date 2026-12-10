@@ -66,7 +66,7 @@
     var k = b.getAttribute('data-flb'), I = F.inb, O = F.out, s = S();
     try {
       read();
-      if (k === 'inbsyn') { I.rows = FL.syntheticInbound(store.stock.plan, { trucks: I.trucks || 12, from: I.from, to: I.to }); I.name = 'sentetik'; I.res = null; rerender(); }
+      if (k === 'inbsyn') { I.rows = FL.syntheticInbound(store.stock.plan, { trucks: I.trucks || 12, from: I.from, to: I.to }); I.name = __('sentetik'); I.res = null; rerender(); }
       if (k === 'inbimp') WDL.importer.open({ title: __('Gelen araç verisi (mal kabul)'), fields: [
         { key: 'truck', label: __('Araç / irsaliye no'), required: true, aliases: ['arac', 'aracno', 'plaka', 'irsaliye', 'truck'] },
         { key: 'time', label: __('Geliş saati'), required: true, aliases: ['saat', 'gelis', 'gelissaati', 'zaman', 'time', 'randevu'] },
@@ -88,7 +88,7 @@
           palletFill: O.palletFill || 0.8, linesPerPallet: O.linesPerPallet || 40, loadMin: O.loadMin, docks: O.docks || null, stagingPallets: O.stagingPallets || null });
         rerender();
       }
-    } catch (err) { F.msg = 'Hata: ' + err.message; rerender(); }
+    } catch (err) { F.msg = __('Hata: {0}', [err.message]); rerender(); }
   }
 
   WDL.flowViews = { IDS: ['inbound', 'outbound'], render: function (id, el) { WDL.simViews.ensure().then(function () { if (id === 'inbound') renderInbound(el); else renderOutbound(el); }); }, onClick: onClick, state: F };

@@ -19,8 +19,8 @@
 
   var METRICS = {
     lines: { label: __('Sipariş satırı'), unit: __('satır') },
-    visits: { label: __('Ziyaret (durak)'), unit: 'ziyaret' },
-    units: { label: __('Toplanan adet'), unit: 'adet' },
+    visits: { label: __('Ziyaret (durak)'), unit: __('ziyaret') },
+    units: { label: __('Toplanan adet'), unit: __('adet') },
     traffic: { label: __('Koridor trafiği'), unit: __('geçiş') }
   };
 

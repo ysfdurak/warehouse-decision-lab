@@ -69,10 +69,10 @@
     var h = '<div class="sec">' + esc(M.typeLabel(o)) + '</div><div class="form">';
     h += textField('id', __('Nesne ID (kalıcı)'), o.id, { readonly: true, full: true });
     if (o.type === 'aisle') h += textField('code', __('Koridor kodu'), o.code, { hint: __('Benzersiz olmalı') });
-    h += textField('name', 'Ad / not', o.name, o.type === 'aisle' ? {} : { full: true });
+    h += textField('name', __('Ad / not'), o.name, o.type === 'aisle' ? {} : { full: true });
     var oc = G.center(o);
     h += numField('cx', __('Merkez X (m)'), fmt(oc.x)) + numField('cy', __('Merkez Y (m)'), fmt(oc.y));
-    h += numField('length', 'Uzunluk (m)', fmt(o.length)) + numField('width', o.type === 'rack' ? 'Derinlik (m)' : __('Genişlik (m)'), fmt(o.width));
+    h += numField('length', __('Uzunluk (m)'), fmt(o.length)) + numField('width', o.type === 'rack' ? __('Derinlik (m)') : __('Genişlik (m)'), fmt(o.width));
     h += numField('height', __('Yükseklik (m)'), fmt(o.height)) + numField('rotation', __('Dönüş (°)'), fmt(o.rotation), { step: 15 });
     if (o.type === 'area') h += selField('subtype', __('Alan tipi'), o.subtype, Object.keys(M.AREA_SUBTYPES).map(function (k) { return [k, M.AREA_SUBTYPES[k]]; }), { full: true });
     h += selField('status', __('Kullanım durumu'), o.status, [['active', __('Aktif')], ['inactive', __('Kullanım dışı')], ['planned', __('Planlanan')]], { full: true });
@@ -84,7 +84,7 @@
       h += selField('rackType', __('Raf tipi'), o.rackType || 'pallet', Object.keys(M.RACK_TYPES).map(function (k) { return [k, M.RACK_TYPES[k].label]; }), { full: true });
       h += numField('levelHeight', __('Kat yüksekliği (m)'), fmt(o.levelHeight)) + numField('positionsPerBay', __('Gözdeki palet pozisyonu'), o.positionsPerBay, { step: 1, hint: __('Adresteki "sıra" birimi') });
       h += numField('slotsPerPosition', __('Palet alanı başına adres'), o.slotsPerPosition, { step: 1, hint: __('Palet rafı 1, minirack 3') });
-      h += numField('levelStart', __('İlk raf katı kodu'), o.levelStart || 1, { step: 1, hint: 'Palet 01, minirack 11 → 11, 12, 13' });
+      h += numField('levelStart', __('İlk raf katı kodu'), o.levelStart || 1, { step: 1, hint: __('Palet 01, minirack 11 → 11, 12, 13') });
       h += '<div class="field full"><div class="hint">' + __('Göz genişliği: {0} m · Palet pozisyonu genişliği: {1} m', [U.round(o.length / Math.max(1, o.bayCount), 3), U.round(o.length / Math.max(1, o.bayCount) / Math.max(1, o.positionsPerBay || 1), 3)]) + '<br>' + __('Adres birimi:') + ' <b>' + M.rackPositions(o) + '</b> ' + __('(kat × palet pozisyonu × bölme) · Zemin katı = 01') + '</div></div>';
       h += ('</div><div class="sec">' + __('Erişim yüzleri') + '</div><div class="form">');
       h += selField('faces.A.aisleId', __('A yüzü (üst kenar)'), o.faces.A.aisleId || '', aisleOptions());
@@ -185,7 +185,7 @@
     var racks = objs.filter(function (o) { return o.type === 'rack'; });
     if (racks.length) {
       function common(k) { var v = racks[0][k]; return racks.every(function (r) { return r[k] === v; }) ? fmt(v) : ''; }
-      h += '<div class="sec">' + __('Raf grubu parametreleri ({0} raf)', [racks.length]) + '</div><div class="form">' + numField('levels', __('Kat sayısı'), common('levels'), { step: 1, placeholder: __('karışık') }) + numField('bayCount', __('Göz sayısı'), common('bayCount'), { step: 1, placeholder: __('karışık') }) + numField('levelHeight', __('Kat yüksekliği (m)'), common('levelHeight'), { placeholder: __('karışık') }) + numField('height', __('Raf yüksekliği (m)'), common('height'), { placeholder: __('karışık') }) + numField('width', 'Derinlik (m)', common('width'), { placeholder: __('karışık'), hint: __('Merkez sabit kalmaz; konum kontrol edin') }) + numField('length', 'Uzunluk (m)', common('length'), { placeholder: __('karışık') }) + numField('positionsPerBay', __('Gözdeki palet pozisyonu'), common('positionsPerBay'), { step: 1, placeholder: __('karışık') }) + numField('slotsPerPosition', __('Palet alanı başına adres'), common('slotsPerPosition'), { step: 1, placeholder: __('karışık') }) + '</div><div class="btnrow"><button class="btn" data-act="autolink">' + __('Yüzleri otomatik bağla') + '</button></div>';
+      h += '<div class="sec">' + __('Raf grubu parametreleri ({0} raf)', [racks.length]) + '</div><div class="form">' + numField('levels', __('Kat sayısı'), common('levels'), { step: 1, placeholder: __('karışık') }) + numField('bayCount', __('Göz sayısı'), common('bayCount'), { step: 1, placeholder: __('karışık') }) + numField('levelHeight', __('Kat yüksekliği (m)'), common('levelHeight'), { placeholder: __('karışık') }) + numField('height', __('Raf yüksekliği (m)'), common('height'), { placeholder: __('karışık') }) + numField('width', __('Derinlik (m)'), common('width'), { placeholder: __('karışık'), hint: __('Merkez sabit kalmaz; konum kontrol edin') }) + numField('length', __('Uzunluk (m)'), common('length'), { placeholder: __('karışık') }) + numField('positionsPerBay', __('Gözdeki palet pozisyonu'), common('positionsPerBay'), { step: 1, placeholder: __('karışık') }) + numField('slotsPerPosition', __('Palet alanı başına adres'), common('slotsPerPosition'), { step: 1, placeholder: __('karışık') }) + '</div><div class="btnrow"><button class="btn" data-act="autolink">' + __('Yüzleri otomatik bağla') + '</button></div>';
     }
     h += '<div class="sec">' + __('Hizalama') + '</div><div class="btnrow">' + [['left', __('Sol')], ['hcenter', __('Yatay orta')], ['right', __('Sağ')], ['top', __('Üst')], ['vcenter', __('Dikey orta')], ['bottom', __('Alt')], ['hdist', __('Yatay dağıt')], ['vdist', __('Dikey dağıt')]]
         .map(function (a) { return '<button class="btn" data-align="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>';
@@ -311,7 +311,7 @@
     var pc = WDL.validation.counts(store.physicalIssues());
     var html = '<div class="info" style="margin-bottom:8px">' + __('{0}{1}{2} hata, {0}{3}{2} uyarı. Bir maddeye tıklayınca ilgili nesneler seçilir ve planda vurgulanır. {4}{5}', ['<b>', c.error, '</b>', c.warning, pc.error ? __('Fiziksel hatalar ({0}) giderilmeden plan onaylanamaz.', [pc.error]) + ' ' : '', store.stock ? __('"Stok" etiketli maddeler stok setinden gelir ve plan onayını engellemez.') : '']) + '</div><ul class="issues">';
     store.issues.slice(0, 500).forEach(function (is, i) {
-      html += '<li class="' + is.severity + '" data-issue="' + i + '"><div class="sev">' + (is.layer === 'stock' ? 'Stok · ' : '') + (is.severity === 'error' ? __('Hata') : is.severity === 'warning' ? __('Uyarı') : __('Bilgi')) + ' · ' + is.code + '</div><div>' + esc(is.message) + '</div><div class="fix">' + __('Nasıl düzeltilir: {0}', [esc(is.fix)]) + '</div></li>';
+      html += '<li class="' + is.severity + '" data-issue="' + i + '"><div class="sev">' + (is.layer === 'stock' ? __('Stok') + ' · ' : '') + (is.severity === 'error' ? __('Hata') : is.severity === 'warning' ? __('Uyarı') : __('Bilgi')) + ' · ' + is.code + '</div><div>' + esc(is.message) + '</div><div class="fix">' + __('Nasıl düzeltilir: {0}', [esc(is.fix)]) + '</div></li>';
     });
     if (store.issues.length > 500) html += '<li class="info">' + __('… ve {0} madde daha', [store.issues.length - 500]) + '</li>';
     el.innerHTML = html + '</ul>';
