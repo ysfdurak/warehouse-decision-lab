@@ -18,6 +18,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), readline = require('readline');
 const CORE = ['util', 'geometry', 'addressFormat', 'capacity', 'model', 'history', 'templates', 'validation', 'ops', 'addressing', 'stock', 'network', 'orders', 'slotting', 'picking', 'routing', 'heat', 'pickPath', 'timeModel', 'analysis', 'opsAnalysis', 'toolsKit', 'finance', 'flows', 'scene3d', 'serialization', 'params'];
+require(path.join(__dirname, '..', '..', 'src', 'i18n', 'i18n.js'));   // çekirdekteki __() (MCP cevapları Türkçe)
 CORE.forEach((f) => require(path.join(__dirname, '..', '..', 'src', 'core', f + '.js')));
 const W = globalThis.WDL;
 const VERSION = '0.1.0', PROTOCOL = '2025-06-18';

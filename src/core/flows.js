@@ -61,7 +61,7 @@
     var plan = ctx.plan, set = ctx.stockSet, recv = areaOf(plan, 'receiving')[0];
     var docks = p.docks || Math.max(1, doorsNear(plan, recv));
     var start = ctx.startPoint || (recv ? { key: 'recv', x: WDL.geometry.center(recv).x, y: WDL.geometry.center(recv).y, label: recv.name } : null);
-    if (!start) throw new Error('Mal kabul alanı yok: planda "Mal kabul alanı" türünde alan tanımlayın veya başlangıç noktası seçin.');
+    if (!start) throw new Error(__('Mal kabul alanı yok: planda "Mal kabul alanı" türünde alan tanımlayın veya başlangıç noktası seçin.'));
     var g = ctx.graph || N.build(plan, [start]), src = g.keyNode[start.key];
     if (src === undefined) { g = N.build(plan, [start]); src = g.keyNode[start.key]; }
     var dist = N.dijkstra(g, src).dist;
@@ -122,7 +122,7 @@
     var docks = p.docks || Math.max(1, doorsNear(plan, ship));
     var cap = p.stagingPallets || (ship ? Math.floor(ship.length * ship.width * p.usable / p.palletFootM2) : null);
     var by = WDL.orders.byOrder(ctx.orderSet), ids = Object.keys(by).sort(), W = p.waves.slice().sort(function (a, b) { return a - b; });
-    if (!W.length) throw new Error('En az bir çıkış saati (dalga) girin.');
+    if (!W.length) throw new Error(__('En az bir çıkış saati (dalga) girin.'));
     var per = Math.ceil(ids.length / W.length), waves = W.map(function (h) { return { departure: h, orders: [], pallets: 0, lines: 0, volM3: 0, unknownVol: 0 }; });
     ids.forEach(function (oid, i) {
       var w = waves[Math.min(W.length - 1, Math.floor(i / per))], vol = 0, unk = 0;

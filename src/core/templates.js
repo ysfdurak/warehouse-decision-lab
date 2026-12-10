@@ -32,34 +32,34 @@
 
   function num(v, name, min) {
     var n = Number(v);
-    if (!isFinite(n)) throw new Error(name + ' sayı olmalı.');
-    if (min !== undefined && n < min) throw new Error(name + ' en az ' + min + ' olmalı.');
+    if (!isFinite(n)) throw new Error(__('{0} sayı olmalı.', [name]));
+    if (min !== undefined && n < min) throw new Error(__('{0} en az {1} olmalı.', [name, min]));
     return n;
   }
 
   function normalize(p) {
     var q = {};
     Object.keys(DEFAULTS).forEach(function (k) { q[k] = p && p[k] !== undefined && p[k] !== '' ? p[k] : DEFAULTS[k]; });
-    q.originX = num(q.originX, 'Başlangıç X');
-    q.originY = num(q.originY, 'Başlangıç Y');
-    q.rackLength = num(q.rackLength, 'Raf uzunluğu', 0.1);
-    q.rackDepth = num(q.rackDepth, 'Raf derinliği', 0.1);
-    q.rackHeight = num(q.rackHeight, 'Raf yüksekliği', 0.1);
-    q.bayCount = Math.round(num(q.bayCount, 'Göz sayısı', 1));
-    q.levels = Math.round(num(q.levels, 'Kat sayısı', 1));
-    q.levelHeight = num(q.levelHeight, 'Kat yüksekliği', 0.1);
-    if (!M.RACK_TYPES[q.rackType]) throw new Error('Geçersiz raf tipi.');
-    q.positionsPerBay = Math.round(num(q.positionsPerBay, 'Gözdeki palet pozisyonu', 1));
-    q.slotsPerPosition = Math.round(num(q.slotsPerPosition, 'Palet alanı başına bölme', 1));
-    q.levelStart = Math.round(num(q.levelStart, 'İlk raf katı kodu', 0));
-    q.aisleWidth = num(q.aisleWidth, 'Koridor genişliği', 0.1);
-    q.flueGap = num(q.flueGap, 'Sırt boşluğu', 0);
-    q.unitGap = num(q.unitGap, 'Blok arası boşluk', 0);
-    q.crossAisleWidth = num(q.crossAisleWidth, 'Ara koridor genişliği', 0.1);
+    q.originX = num(q.originX, __('Başlangıç X'));
+    q.originY = num(q.originY, __('Başlangıç Y'));
+    q.rackLength = num(q.rackLength, __('Raf uzunluğu'), 0.1);
+    q.rackDepth = num(q.rackDepth, __('Raf derinliği'), 0.1);
+    q.rackHeight = num(q.rackHeight, __('Raf yüksekliği'), 0.1);
+    q.bayCount = Math.round(num(q.bayCount, __('Göz sayısı'), 1));
+    q.levels = Math.round(num(q.levels, __('Kat sayısı'), 1));
+    q.levelHeight = num(q.levelHeight, __('Kat yüksekliği'), 0.1);
+    if (!M.RACK_TYPES[q.rackType]) throw new Error(__('Geçersiz raf tipi.'));
+    q.positionsPerBay = Math.round(num(q.positionsPerBay, __('Gözdeki palet pozisyonu'), 1));
+    q.slotsPerPosition = Math.round(num(q.slotsPerPosition, __('Palet alanı başına bölme'), 1));
+    q.levelStart = Math.round(num(q.levelStart, __('İlk raf katı kodu'), 0));
+    q.aisleWidth = num(q.aisleWidth, __('Koridor genişliği'), 0.1);
+    q.flueGap = num(q.flueGap, __('Sırt boşluğu'), 0);
+    q.unitGap = num(q.unitGap, __('Blok arası boşluk'), 0);
+    q.crossAisleWidth = num(q.crossAisleWidth, __('Ara koridor genişliği'), 0.1);
     q.crossAisles = q.crossAisles === true || q.crossAisles === 'true' || q.crossAisles === 'on';
     q.group = q.group === true || q.group === 'true' || q.group === 'on';
-    if (['single', 'facing', 'backToBack'].indexOf(q.layout) < 0) throw new Error('Geçersiz yerleşim tipi.');
-    if (['horizontal', 'vertical'].indexOf(q.orientation) < 0) throw new Error('Geçersiz yön.');
+    if (['single', 'facing', 'backToBack'].indexOf(q.layout) < 0) throw new Error(__('Geçersiz yerleşim tipi.'));
+    if (['horizontal', 'vertical'].indexOf(q.orientation) < 0) throw new Error(__('Geçersiz yön.'));
     return q;
   }
 
@@ -91,7 +91,7 @@
     var codes = U.codeRange(q.codeStart, q.codeEnd, 200);
     var taken = {}; (existingCodes || []).forEach(function (c) { taken[String(c).toUpperCase()] = true; });
     var dup = codes.filter(function (c) { return taken[c.toUpperCase()]; });
-    if (dup.length) throw new Error('Bu koridor kodları planda zaten var: ' + dup.slice(0, 5).join(', ') + (dup.length > 5 ? '…' : ''));
+    if (dup.length) throw new Error(__('Bu koridor kodları planda zaten var: {0}{1}', [dup.slice(0, 5).join(', '), dup.length > 5 ? '…' : '']));
 
     var vertical = q.orientation === 'vertical';
     var rotation = vertical ? 90 : 0;
@@ -146,7 +146,7 @@
         var aid = r.faces[side].aisleId;
         if (aid) {
           var a = aisleObjs.filter(function (x) { return x.id === aid; })[0];
-          r.name = a.code + ' raf (' + (side === 'A' ? 'A yüzü' : 'B yüzü') + ')';
+          r.name = __('{0} raf ({1})', [a.code, side === 'A' ? __('A yüzü') : __('B yüzü')]);
         }
       });
     });
@@ -155,17 +155,17 @@
       // Ara koridor kodu ekleri arayüz diliyle üretilir (kod veridir; sonradan çevrilmez). Çekirdek DOM'suz da çalışır (Node, MCP).
       var en = typeof window !== 'undefined' && window.DIL === 'en';
       var c1 = q.codeStart + (en ? '-START' : '-BAŞ'), c2 = q.codeStart + (en ? '-END' : '-SON');
-      [c1, c2].forEach(function (c) { if (taken[c.toUpperCase()]) throw new Error('Ara koridor kodu zaten var: ' + c); });
-      objects.push(place('aisle', worldBox(along0, cw, 0, stackTotal), vertical ? 0 : 90, { code: c1, name: 'Ara koridor (baş)', addressable: false }));
-      objects.push(place('aisle', worldBox(along0 + cw + q.rackLength, cw, 0, stackTotal), vertical ? 0 : 90, { code: c2, name: 'Ara koridor (son)', addressable: false }));
+      [c1, c2].forEach(function (c) { if (taken[c.toUpperCase()]) throw new Error(__('Ara koridor kodu zaten var: {0}', [c])); });
+      objects.push(place('aisle', worldBox(along0, cw, 0, stackTotal), vertical ? 0 : 90, { code: c1, name: __('Ara koridor (baş)'), addressable: false }));
+      objects.push(place('aisle', worldBox(along0 + cw + q.rackLength, cw, 0, stackTotal), vertical ? 0 : 90, { code: c2, name: __('Ara koridor (son)'), addressable: false }));
     }
 
-    if (objects.length > LIMIT_OBJECTS) throw new Error('Tek işlemde en fazla ' + LIMIT_OBJECTS + ' nesne oluşturulabilir.');
+    if (objects.length > LIMIT_OBJECTS) throw new Error(__('Tek işlemde en fazla {0} nesne oluşturulabilir.', [LIMIT_OBJECTS]));
 
-    var layoutName = { single: 'Tekli', facing: 'Karşılıklı', backToBack: 'Sırt sırta' }[q.layout];
+    var layoutName = { single: __('Tekli'), facing: __('Karşılıklı'), backToBack: __('Sırt sırta') }[q.layout];
     var group = groupId ? {
       id: groupId, kind: 'rackBlock',
-      name: layoutName + ' blok ' + codes[0] + '–' + codes[codes.length - 1],
+      name: __('{0} blok {1}–{2}', [layoutName, codes[0], codes[codes.length - 1]]),
       params: q, createdAt: new Date().toISOString()
     } : null;
 
@@ -186,11 +186,11 @@
     var codes = U.codeRange(p.codeStart, p.codeEnd, 300);
     var taken = {}; (existingCodes || []).forEach(function (c) { taken[String(c).toUpperCase()] = true; });
     var dup = codes.filter(function (c) { return taken[c.toUpperCase()]; });
-    if (dup.length) throw new Error('Bu koridor kodları planda zaten var: ' + dup.slice(0, 5).join(', '));
-    var ox = num(p.originX, 'Başlangıç X'), oy = num(p.originY, 'Başlangıç Y');
-    var len = num(p.length, 'Koridor uzunluğu', 0.1), w = num(p.width, 'Koridor genişliği', 0.1);
-    var pitch = num(p.pitch, 'Koridorlar arası mesafe (eksen)', 0.1);
-    if (pitch < w) throw new Error('Eksenler arası mesafe koridor genişliğinden küçük olamaz (koridorlar üst üste biner).');
+    if (dup.length) throw new Error(__('Bu koridor kodları planda zaten var: {0}', [dup.slice(0, 5).join(', ')]));
+    var ox = num(p.originX, __('Başlangıç X')), oy = num(p.originY, __('Başlangıç Y'));
+    var len = num(p.length, __('Koridor uzunluğu'), 0.1), w = num(p.width, __('Koridor genişliği'), 0.1);
+    var pitch = num(p.pitch, __('Koridorlar arası mesafe (eksen)'), 0.1);
+    if (pitch < w) throw new Error(__('Eksenler arası mesafe koridor genişliğinden küçük olamaz (koridorlar üst üste biner).'));
     var vertical = p.orientation !== 'horizontal';
     var objects = codes.map(function (code, i) {
       var box = vertical ? { x: ox + i * pitch, y: oy, w: w, h: len } : { x: ox, y: oy + i * pitch, w: len, h: w };

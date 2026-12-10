@@ -10,9 +10,9 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">WDL <small>Warehouse Decision Lab</small></div>
-  <button type="button" class="menubtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menuPanel">☰ Menü <span class="cur"></span></button>
-  <nav class="mainnav" id="mainNav" aria-label="Ekranlar"></nav>
+  <div class="brand">WDL <small data-i18n>Warehouse Decision Lab</small></div>
+  <button type="button" class="menubtn" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menuPanel"><span data-i18n>☰ Menü</span> <span class="cur"></span></button>
+  <nav data-i18n-attr="aria-label" class="mainnav" id="mainNav" aria-label="Ekranlar"></nav>
   <div class="menupanel" id="menuPanel" hidden></div>
   <div class="planinfo">
     <span class="pname" id="planName"></span>
@@ -45,18 +45,18 @@
         <div class="heat-legend hidden" id="heatLegend"></div>
         <div class="anim-ctl hidden" id="animCtl"></div>
         <div class="zoomctl">
-          <button id="zoomIn" title="Yakınlaştır">+</button>
-          <button id="zoomOut" title="Uzaklaştır">−</button>
-          <button id="zoomFit" title="Tümünü göster">⤢</button>
+          <button data-i18n-attr="title" id="zoomIn" title="Yakınlaştır">+</button>
+          <button data-i18n-attr="title" id="zoomOut" title="Uzaklaştır">−</button>
+          <button data-i18n-attr="title" id="zoomFit" title="Tümünü göster">⤢</button>
         </div>
         <div class="welcome hidden" id="welcome"></div>
       </div>
       <aside class="side" id="side">
         <div class="sheet-handle" id="sheetHandle"></div>
         <div class="tabs" id="tabs">
-          <button data-tab="props" class="active">Özellikler</button>
-          <button data-tab="history">İşlem Adımları</button>
-          <button data-tab="issues">Doğrulama <span class="count hidden" id="issueCount"></span></button>
+          <button data-i18n data-tab="props" class="active">Özellikler</button>
+          <button data-i18n data-tab="history">İşlem Adımları</button>
+          <button data-tab="issues"><span data-i18n>Doğrulama</span> <span class="count hidden" id="issueCount"></span></button>
         </div>
         <div class="tabbody" id="tab-props"></div>
         <div class="tabbody hidden" id="tab-history"></div>
@@ -74,9 +74,9 @@
 <input type="file" id="fileInput" accept=".json,application/json" class="hidden">
 <div id="toastHost"></div>
 
-<!-- Dil: metinler kaynakta Türkçe; ?lang=en ya da dil düğmesiyle İngilizce (ortak çevirmen, ysfdurak.com/araclar/ceviri) -->
-<script src="src/i18n/ceviri-en.js"></script>
-<script src="src/i18n/ceviri.js"></script>
+<!-- Dil: metin kodda __() ile işaretli, katalog src/i18n/i18n-en.js; ?lang=en ya da dil düğmesi (ortak kaynak ysfdurak.com/araclar/i18n) -->
+<script src="src/i18n/i18n-en.js"></script>
+<script src="src/i18n/i18n.js"></script>
 <!-- Çekirdek (DOM bağımsız, Node testleriyle aynı kod) -->
 <script src="src/core/util.js"></script>
 <script src="src/core/geometry.js"></script>

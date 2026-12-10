@@ -18,10 +18,10 @@
   'use strict';
 
   var METRICS = {
-    lines: { label: 'Sipariş satırı', unit: 'satır' },
-    visits: { label: 'Ziyaret (durak)', unit: 'ziyaret' },
-    units: { label: 'Toplanan adet', unit: 'adet' },
-    traffic: { label: 'Koridor trafiği', unit: 'geçiş' }
+    lines: { label: __('Sipariş satırı'), unit: __('satır') },
+    visits: { label: __('Ziyaret (durak)'), unit: 'ziyaret' },
+    units: { label: __('Toplanan adet'), unit: 'adet' },
+    traffic: { label: __('Koridor trafiği'), unit: __('geçiş') }
   };
 
   /** Göz hücresi anahtarı (katlar toplanır); minirack eki bölmeleri ayrı hücredir */
@@ -46,7 +46,7 @@
 
   function fromPick(plan, res, metric) {
     metric = METRICS[metric] ? metric : 'lines';
-    if (!res.heat) throw new Error('Simülasyon ısı verisi olmadan çalıştırılmış.');
+    if (!res.heat) throw new Error(__('Simülasyon ısı verisi olmadan çalıştırılmış.'));
     if (metric === 'traffic') {
       var by = {}, mx = 0;
       Object.keys(res.heat.aisleM).forEach(function (id) { var o = plan.objects[id]; if (!o || !(o.length > 0)) return; var v = res.heat.aisleM[id] / o.length; by[id] = v; if (v > mx) mx = v; });

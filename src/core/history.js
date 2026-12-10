@@ -15,7 +15,7 @@
   var U = WDL.util;
 
   function createHistory() {
-    var root = { id: 'root', parent: null, children: [], type: 'root', label: 'Plan açıldı', time: new Date().toISOString(), patches: [], redoChild: null };
+    var root = { id: 'root', parent: null, children: [], type: 'root', label: __('Plan açıldı'), time: new Date().toISOString(), patches: [], redoChild: null };
     return { nodes: { root: root }, current: 'root', seq: 0 };
   }
 
@@ -161,7 +161,7 @@
     ids.forEach(function (id) { if (!keepIds[id]) { delete h.nodes[id]; removed++; } });
     var nr = h.nodes[newRootId];
     delete h.nodes[newRootId];
-    var root = { id: 'root', parent: null, children: nr.children, type: 'root', label: 'Önceki ' + (removed + 1) + ' adım özetlendi (' + nr.label + ' dahil)', time: nr.time, patches: [], redoChild: nr.redoChild };
+    var root = { id: 'root', parent: null, children: nr.children, type: 'root', label: __('Önceki {0} adım özetlendi ({1} dahil)', [removed + 1, nr.label]), time: nr.time, patches: [], redoChild: nr.redoChild };
     h.nodes.root = root;
     root.children.forEach(function (c) { h.nodes[c].parent = 'root'; });
     if (h.current === newRootId) h.current = 'root';

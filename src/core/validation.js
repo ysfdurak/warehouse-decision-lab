@@ -73,10 +73,10 @@
     // 1) Ölçüler
     var good = [];
     all.forEach(function (o) {
-      if (!validDims(o)) add('error', 'DIM_INVALID', [o.id], label(o) + ': uzunluk/genişlik sıfırdan büyük olmalı, değerler sayı olmalı.', 'Özellikler sekmesinde uzunluk ve genişliğe pozitif bir değer girin.');
+      if (!validDims(o)) add('error', 'DIM_INVALID', [o.id], __('{0}: uzunluk/genişlik sıfırdan büyük olmalı, değerler sayı olmalı.', [label(o)]), __('Özellikler sekmesinde uzunluk ve genişliğe pozitif bir değer girin.'));
       else good.push(o);
       if (o.type === 'rack' && validDims(o) && (!(o.levels >= 1) || !(o.bayCount >= 1)))
-        add('error', 'DIM_INVALID', [o.id], label(o) + ': göz ve kat sayısı en az 1 olmalı.', 'Özellikler sekmesinde göz/kat sayısını düzeltin.');
+        add('error', 'DIM_INVALID', [o.id], __('{0}: göz ve kat sayısı en az 1 olmalı.', [label(o)]), __('Özellikler sekmesinde göz/kat sayısını düzeltin.'));
     });
 
     // 2) Sınır ve yükseklik
@@ -84,9 +84,9 @@
     good.forEach(function (o) {
       var b = G.aabb(o), e = 1e-6;
       if (b.minX < -e || b.minY < -e || b.maxX > S.width + e || b.maxY > S.depth + e)
-        add('error', 'OUT_OF_BOUNDS', [o.id], label(o) + ' depo sınırının dışına taşıyor.', 'Nesneyi depo alanının içine taşıyın veya Plan ayarlarından depo ölçülerini büyütün.');
+        add('error', 'OUT_OF_BOUNDS', [o.id], __('{0} depo sınırının dışına taşıyor.', [label(o)]), __('Nesneyi depo alanının içine taşıyın veya Plan ayarlarından depo ölçülerini büyütün.'));
       if (S.height && o.height && o.height > S.height && o.type !== 'wall')
-        add('warning', 'HEIGHT_EXCEEDS', [o.id], label(o) + ' yüksekliği (' + o.height + ' m) depo iç yüksekliğini (' + S.height + ' m) aşıyor.', 'Nesne yüksekliğini düşürün veya depo iç yüksekliğini güncelleyin.');
+        add('warning', 'HEIGHT_EXCEEDS', [o.id], __('{0} yüksekliği ({1} m) depo iç yüksekliğini ({2} m) aşıyor.', [label(o), o.height, S.height]), __('Nesne yüksekliğini düşürün veya depo iç yüksekliğini güncelleyin.'));
     });
 
     // 3) Çakışmalar
@@ -111,10 +111,10 @@
         var d = G.overlapDepth(a, b);
         if (d <= TOL.overlap) return;
         var cm = Math.round(d * 100);
-        if (rule === 'OVERLAP') add('error', rule, [a.id, b.id], label(a) + ' ile ' + label(b) + ' çakışıyor (~' + cm + ' cm).', 'Nesnelerden birini taşıyın veya boyutunu küçültün. Yapışma (snap) açıkken sürüklemek kenarları hizalar.');
-        else if (rule === 'RACK_IN_AISLE') add('error', rule, [a.id, b.id], label(pick('rack')) + ', ' + label(pick('aisle')) + ' içine ~' + cm + ' cm taşıyor.', 'Rafı koridor kenarına kadar geri çekin ya da koridor genişliğini daraltın.');
-        else if (rule === 'BLOCKS_AISLE') add('warning', rule, [a.id, b.id], label(pick('aisle')) + ' içinde ' + label(notT('aisle')) + ' var; geçiş daralıyor.', 'Engeli koridor dışına alın veya bunun bilinçli bir daralma olduğunu not edin.');
-        else add('warning', rule, [a.id, b.id], label(pick('rack')) + ', ' + label(pick('area')) + ' ile kesişiyor.', 'Rafı operasyon alanının dışına taşıyın veya alan sınırını güncelleyin.');
+        if (rule === 'OVERLAP') add('error', rule, [a.id, b.id], __('{0} ile {1} çakışıyor (~{2} cm).', [label(a), label(b), cm]), __('Nesnelerden birini taşıyın veya boyutunu küçültün. Yapışma (snap) açıkken sürüklemek kenarları hizalar.'));
+        else if (rule === 'RACK_IN_AISLE') add('error', rule, [a.id, b.id], __('{0}, {1} içine ~{2} cm taşıyor.', [label(pick('rack')), label(pick('aisle')), cm]), __('Rafı koridor kenarına kadar geri çekin ya da koridor genişliğini daraltın.'));
+        else if (rule === 'BLOCKS_AISLE') add('warning', rule, [a.id, b.id], __('{0} içinde {1} var; geçiş daralıyor.', [label(pick('aisle')), label(notT('aisle'))]), __('Engeli koridor dışına alın veya bunun bilinçli bir daralma olduğunu not edin.'));
+        else add('warning', rule, [a.id, b.id], __('{0}, {1} ile kesişiyor.', [label(pick('rack')), label(pick('area'))]), __('Rafı operasyon alanının dışına taşıyın veya alan sınırını güncelleyin.'));
       });
     });
 
@@ -123,14 +123,14 @@
     var byCode = {};
     aisles.forEach(function (a) {
       var c = String(a.code || '').trim().toUpperCase();
-      if (!c) { add('warning', 'AISLE_CODE_EMPTY', [a.id], 'Kodu olmayan koridor var.', 'Koridoru seçip Özellikler sekmesinde bir kod girin (ör. A11).'); return; }
+      if (!c) { add('warning', 'AISLE_CODE_EMPTY', [a.id], __('Kodu olmayan koridor var.'), __('Koridoru seçip Özellikler sekmesinde bir kod girin (ör. A11).')); return; }
       (byCode[c] = byCode[c] || []).push(a.id);
       var fmt = WDL.addressFormat && WDL.addressFormat.normalize((plan.settings || {}).address);
       if (fmt && a.addressable !== false && !WDL.addressFormat.aisleFits(a.code, fmt.widths.aisle))
-        add('warning', 'AISLE_CODE_WIDTH', [a.id], 'Koridor kodu "' + a.code + '" adres biçimindeki ' + fmt.widths.aisle + ' haneye sığmıyor.', 'Kodu kısaltın veya Plan ayarlarında koridor hane sayısını artırın.');
+        add('warning', 'AISLE_CODE_WIDTH', [a.id], __('Koridor kodu "{0}" adres biçimindeki {1} haneye sığmıyor.', [a.code, fmt.widths.aisle]), __('Kodu kısaltın veya Plan ayarlarında koridor hane sayısını artırın.'));
     });
     Object.keys(byCode).forEach(function (c) {
-      if (byCode[c].length > 1) add('error', 'AISLE_CODE_DUP', byCode[c], '"' + c + '" koridor kodu ' + byCode[c].length + ' kez kullanılmış.', 'Koridorlardan birinin kodunu değiştirin; kodlar benzersiz olmalı.');
+      if (byCode[c].length > 1) add('error', 'AISLE_CODE_DUP', byCode[c], __('"{0}" koridor kodu {1} kez kullanılmış.', [c, byCode[c].length]), __('Koridorlardan birinin kodunu değiştirin; kodlar benzersiz olmalı.'));
     });
 
     // 5) Koridor ağı bağlantısı
@@ -160,8 +160,8 @@
         rest.forEach(function (k) {
           var ids = comps[k].map(function (a) { return a.id; });
           add('warning', 'AISLE_DISCONNECTED', ids,
-            'Koridor ağından kopuk: ' + comps[k].map(function (a) { return a.code || '(kodsuz)'; }).slice(0, 6).join(', ') + (ids.length > 6 ? '…' : '') + '. Bu koridorlara ana ağdan yürünerek ulaşılamaz.',
-            'Bu koridorları ana koridora değecek şekilde uzatın veya aralarına bir ara koridor ekleyin.');
+            __('Koridor ağından kopuk: {0}{1}. Bu koridorlara ana ağdan yürünerek ulaşılamaz.', [comps[k].map(function (a) { return a.code || '(kodsuz)'; }).slice(0, 6).join(', '), ids.length > 6 ? '…' : '']),
+            __('Bu koridorları ana koridora değecek şekilde uzatın veya aralarına bir ara koridor ekleyin.'));
         });
       }
     }
@@ -177,15 +177,15 @@
         linked++;
         var a = plan.objects[aid];
         if (!a || a.type !== 'aisle') {
-          add('error', 'RACK_FACE_LINK_BAD', [r.id], label(r) + ' ' + side + ' yüzü artık var olmayan bir koridora bağlı.', 'Özellikler sekmesinde ' + side + ' yüzü için geçerli bir koridor seçin veya "Otomatik bağla"yı kullanın.');
+          add('error', 'RACK_FACE_LINK_BAD', [r.id], __('{0} {1} yüzü artık var olmayan bir koridora bağlı.', [label(r), side]), __('Özellikler sekmesinde {0} yüzü için geçerli bir koridor seçin veya "Otomatik bağla"yı kullanın.', [side]));
           return;
         }
         if (!validDims(a)) return;
         var f = G.faceInfo(r, side);
         var ok = [0.15, 0.5, 0.85].some(function (t) { return G.pointInObj(a, f.probe(t, TOL.faceProbe), 0.02); });
-        if (!ok) add('error', 'RACK_FACE_NOT_ADJ', [r.id, a.id], label(r) + ' ' + side + ' yüzü, bağlı olduğu ' + label(a) + ' koridoruna bakmıyor/bitişik değil.', 'Rafı koridorun kenarına taşıyın, döndürün veya "Otomatik bağla" ile yüzü doğru koridora bağlayın.');
+        if (!ok) add('error', 'RACK_FACE_NOT_ADJ', [r.id, a.id], __('{0} {1} yüzü, bağlı olduğu {2} koridoruna bakmıyor/bitişik değil.', [label(r), side, label(a)]), __('Rafı koridorun kenarına taşıyın, döndürün veya "Otomatik bağla" ile yüzü doğru koridora bağlayın.'));
       });
-      if (!linked) add('warning', 'RACK_NO_ACCESS', [r.id], label(r) + ' hiçbir koridora bağlı değil; erişilemez.', 'Rafı bir koridorun yanına yerleştirip "Otomatik bağla"yı kullanın veya yüz bağlantısını elle seçin.');
+      if (!linked) add('warning', 'RACK_NO_ACCESS', [r.id], __('{0} hiçbir koridora bağlı değil; erişilemez.', [label(r)]), __('Rafı bir koridorun yanına yerleştirip "Otomatik bağla"yı kullanın veya yüz bağlantısını elle seçin.'));
     });
 
     // 7) Adres katmanı kuralları (Aşama 2)
@@ -212,20 +212,20 @@
     var ids = {}; fl.forEach(function (f) { ids[f.id] = f; });
     var lifts = Object.values(plan.objects).filter(function (o) { return o.type === 'lift' && o.status !== 'inactive'; });
     Object.values(plan.objects).forEach(function (o) {
-      if (o.floorId && !ids[o.floorId]) add('error', 'FLOOR_UNKNOWN', [o.id], label(o) + ' tanımsız bir kata bağlı (' + o.floorId + ').', 'Nesneyi bir kata taşıyın veya katı geri ekleyin.');
+      if (o.floorId && !ids[o.floorId]) add('error', 'FLOOR_UNKNOWN', [o.id], __('{0} tanımsız bir kata bağlı ({1}).', [label(o), o.floorId]), __('Nesneyi bir kata taşıyın veya katı geri ekleyin.'));
       var f = ids[M.floorOf(plan, o)];
       if (f && f.kind === 'mezzanine' && f.bounds && o.type !== 'lift') {
         var bb = G.aabb(o), b = f.bounds;
-        if (bb.minX < b.x - 0.01 || bb.minY < b.y - 0.01 || bb.maxX > b.x + b.w + 0.01 || bb.maxY > b.y + b.h + 0.01) add('warning', 'MEZZ_OUTSIDE', [o.id], label(o) + ', asma kat "' + f.name + '" sınırının dışında.', 'Nesneyi asma kat sınırı içine alın veya sınırı büyütün.');
+        if (bb.minX < b.x - 0.01 || bb.minY < b.y - 0.01 || bb.maxX > b.x + b.w + 0.01 || bb.maxY > b.y + b.h + 0.01) add('warning', 'MEZZ_OUTSIDE', [o.id], __('{0}, asma kat "{1}" sınırının dışında.', [label(o), f.name]), __('Nesneyi asma kat sınırı içine alın veya sınırı büyütün.'));
       }
     });
-    lifts.forEach(function (L) { if ((L.floors || []).length < 2) add('warning', 'LIFT_ONE_FLOOR', [L.id], label(L) + ' en az iki kata bağlanmalı.', 'Özelliklerden bağlı katları seçin.'); (L.floors || []).forEach(function (f) { if (!ids[f]) add('error', 'FLOOR_UNKNOWN', [L.id], label(L) + ' tanımsız bir kata bağlı.', 'Bağlı katları düzeltin.'); }); });
+    lifts.forEach(function (L) { if ((L.floors || []).length < 2) add('warning', 'LIFT_ONE_FLOOR', [L.id], __('{0} en az iki kata bağlanmalı.', [label(L)]), __('Özelliklerden bağlı katları seçin.')); (L.floors || []).forEach(function (f) { if (!ids[f]) add('error', 'FLOOR_UNKNOWN', [L.id], __('{0} tanımsız bir kata bağlı.', [label(L)]), __('Bağlı katları düzeltin.')); }); });
     if (fl.length > 1) {
       var reach = {}; reach[fl[0].id] = 1; var changed = true;
       while (changed) { changed = false; lifts.forEach(function (L) { if (L.forPicking === false) return; var fs = L.floors || []; if (fs.some(function (f) { return reach[f]; })) fs.forEach(function (f) { if (!reach[f]) { reach[f] = 1; changed = true; } }); }); }
       fl.slice(1).forEach(function (f) {
         var has = Object.values(plan.objects).some(function (o) { return o.type === 'aisle' && M.floorOf(plan, o) === f.id; });
-        if (has && !reach[f.id]) add('warning', 'FLOOR_UNREACHABLE', [], '"' + f.name + '" katına toplayıcının geçebileceği bir kat geçişi (asansör, rampa, VRC) yok.', 'Kat geçişi ekleyin veya bu katı ayrı bölge olarak toplayın (toplama tipinde kat ve başlangıç noktası).');
+        if (has && !reach[f.id]) add('warning', 'FLOOR_UNREACHABLE', [], __('"{0}" katına toplayıcının geçebileceği bir kat geçişi (asansör, rampa, VRC) yok.', [f.name]), __('Kat geçişi ekleyin veya bu katı ayrı bölge olarak toplayın (toplama tipinde kat ve başlangıç noktası).'));
       });
     }
   }

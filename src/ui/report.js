@@ -48,36 +48,30 @@
     var css = 'body{font:13px/1.45 Arial,Helvetica,sans-serif;color:#1d2430;margin:24px;max-width:1000px}h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px;border-bottom:1px solid #d9dee5;padding-bottom:4px}' +
       'table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eceff3;padding:5px 6px;text-align:left;font-size:12px}table.kv th{width:38%;color:#5f6b7a;font-weight:600}.lead{color:#5f6b7a}' +
       '.box{border:1px solid #d9dee5;border-radius:8px;padding:10px 12px;background:#f8fafc}.warn{color:#b54708}.ok{color:#067647}.btn{padding:6px 12px;border:1px solid #1f5fa8;background:#1f5fa8;color:#fff;border-radius:6px;cursor:pointer}@media print{.noprint{display:none}body{margin:10mm}}';
-    var h = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>WDL karar raporu — ' + esc(p.name) + '</title><style>' + css + '</style></head><body>' +
-      '<div class="noprint" style="text-align:right"><button class="btn" id="yazdir" type="button">Yazdır / PDF olarak kaydet</button></div>' +
-      '<h1>Karar raporu — ' + esc(p.name) + '</h1><p class="lead">' + new Date().toLocaleString('tr-TR') + ' · plan v' + p.version + ' (' + (p.status === 'approved' ? 'onaylı' : 'taslak') + ', ' + (p.kind === 'scenario' ? 'senaryo' : 'operasyonel') + ') · Warehouse Decision Lab ' + esc(WDL.serialization.APP_VERSION) + '</p>';
-    h += '<h2>Özet</h2><div class="box">' + (best && base && best !== base
-      ? 'En iyi sonuç: <b>' + esc(best.label) + '</b>. Mevcut yerleşime göre sipariş başı süre <b>' + TM.fmtDuration(base.tm.perOrderSec) + ' → ' + TM.fmtDuration(best.tm.perOrderSec) + '</b>, günlük iş yükü <b>' + U.round(saveH, 1) + ' kişi-saat</b> azalır (yıllık ≈ <b>' + Math.round(saveH * t.hourlyCost * t.workDays).toLocaleString('tr-TR') + ' TL</b>).' +
-        (best.moves ? ' Gereken hareket: ' + best.moves + ' (' + U.round(TM.moveEconomics(best.moves, saveH, t).hours, 1) + ' kişi-saat).' : '')
-      : 'Karşılaştırılan yerleşimler arasında mevcut yerleşimden daha iyi bir sonuç yok.') +
-      '<br><span class="warn">Sonuçlar modeldir; aşağıdaki varsayımlar ve "geçici" kurallar onaylanmadan karar dayanağı olarak kullanılmamalıdır.</span></div>';
-    h += '<h2>Karşılaştırma</h2>' + WDL.simViews.compareTable(compare).replace(/style="color:var\(--ok\)"/g, 'class="ok"').replace(/style="color:var\(--danger\)"/g, 'class="warn"').replace(/style="color:var\(--warn\)"/g, 'class="warn"');
-    h += '<h2>Plan</h2>' + planSvg(p, { occupancy: store.rackOccupancy });
-    if (WDL.labViews) { var cf = WDL.labViews.confidence(compare.time); h += '<h2>Model güveni</h2><p><b>' + esc(cf.label) + '</b> — ' + esc(cf.text) + '</p>'; }
-    h += '<h2>Varsayımlar</h2>' + kv([
-      ['Sipariş seti', esc(compare.orderName) + (compare.period ? ' · dönem ' + esc(compare.period) : '')],
-      ['Başlangıç / bitiş', esc(compare.startLabel)], ['Rota yöntemi', esc(((WDL.picking.STRATEGIES || {})[compare.strategy || 'nearest'] || { label: compare.strategy || 'En yakın sonraki lokasyon' }).label)], ['Parti', compare.batch + ' sipariş / tur'],
-      ['Ekipman profili', esc(pr.label) + ' · ' + pr.speedMps + ' m/sn'],
-      ['Sabit süreler', 'tur ' + t.perTourSec + ' sn · durak ' + t.perStopSec + ' sn · satır ' + t.perLineSec + ' sn · adet ' + t.perUnitSec + ' sn · kat başı ' + t.perLevelSec + ' sn'],
-      ['Yanal mesafe / mesafe katsayısı', (t.lateral ? 'dahil' : 'hariç') + ' / ' + t.distanceFactor + (t.distanceFactor === 1 ? ' <span class="warn">(kalibre edilmedi)</span>' : '')],
-      ['Günlük sipariş · iş günü · saatlik maliyet', (t.ordersPerDay || 'veriden') + ' · ' + t.workDays + ' gün · ' + t.hourlyCost + ' TL'],
-      ['Palet hareketi', t.moveMin + ' dk / hareket'],
-      ['ABC eşikleri', 'A %' + Math.round(ctx.rules.aShare * 100) + ' · A+B %' + Math.round(ctx.rules.bShare * 100) + ' (sipariş satır adedi) · kat cezası ' + ctx.rules.levelPenalty + ' m']
+    var h = '<!DOCTYPE html><html lang="' + (window.DIL === 'en' ? 'en' : 'tr') + '"><head><meta charset="utf-8"><title>' + __('WDL karar raporu — {0}', [esc(p.name)]) + '</title><style>' + css + '</style></head><body><div class="noprint" style="text-align:right"><button class="btn" id="yazdir" type="button">' + __('Yazdır / PDF olarak kaydet') + '</button></div><h1>' + __('Karar raporu — {0}', [esc(p.name)]) + '</h1><p class="lead">' + __('{0} · plan v{1} ({2}, {3}) · Warehouse Decision Lab {4}', [new Date().toLocaleString('tr-TR'), p.version, p.status === 'approved' ? __('onaylı') : 'taslak', p.kind === 'scenario' ? 'senaryo' : 'operasyonel', esc(WDL.serialization.APP_VERSION)]) + '</p>';
+    h += '<h2>' + __('Özet') + '</h2><div class="box">' + (best && base && best !== base
+      ? __('En iyi sonuç:') + ' <b>' + esc(best.label) + '</b>' + __('. Mevcut yerleşime göre sipariş başı süre') + ' <b>' + TM.fmtDuration(base.tm.perOrderSec) + ' → ' + TM.fmtDuration(best.tm.perOrderSec) + '</b>' + __(', günlük iş yükü {0}{1} kişi-saat{2} azalır (yıllık ≈', ['<b>', U.round(saveH, 1), '</b>']) + ' <b>' + Math.round(saveH * t.hourlyCost * t.workDays).toLocaleString('tr-TR') + ' TL</b>).' + (best.moves ? ' ' + __('Gereken hareket: {0} ({1} kişi-saat).', [best.moves, U.round(TM.moveEconomics(best.moves, saveH, t).hours, 1)]) : '')
+      : __('Karşılaştırılan yerleşimler arasında mevcut yerleşimden daha iyi bir sonuç yok.')) + '<br><span class="warn">' + __('Sonuçlar modeldir; aşağıdaki varsayımlar ve "geçici" kurallar onaylanmadan karar dayanağı olarak kullanılmamalıdır.') + '</span></div>';
+    h += '<h2>' + __('Karşılaştırma') + '</h2>' + WDL.simViews.compareTable(compare).replace(/style="color:var\(--ok\)"/g, 'class="ok"').replace(/style="color:var\(--danger\)"/g, 'class="warn"').replace(/style="color:var\(--warn\)"/g, 'class="warn"');
+    h += '<h2>' + __('Plan') + '</h2>' + planSvg(p, { occupancy: store.rackOccupancy });
+    if (WDL.labViews) { var cf = WDL.labViews.confidence(compare.time); h += '<h2>' + __('Model güveni') + '</h2><p><b>' + esc(cf.label) + '</b> — ' + esc(cf.text) + '</p>'; }
+    h += '<h2>' + __('Varsayımlar') + '</h2>' + kv([
+      [__('Sipariş seti'), esc(compare.orderName) + (compare.period ? ' ' + __('· dönem {0}', [esc(compare.period)]) : '')],
+      [__('Başlangıç / bitiş'), esc(compare.startLabel)], [__('Rota yöntemi'), esc(((WDL.picking.STRATEGIES || {})[compare.strategy || 'nearest'] || { label: compare.strategy || __('En yakın sonraki lokasyon') }).label)], [__('Parti'), __('{0} sipariş / tur', [compare.batch])],
+      [__('Ekipman profili'), __('{0} · {1} m/sn', [esc(pr.label), pr.speedMps])],
+      [__('Sabit süreler'), __('tur {0} sn · durak {1} sn · satır {2} sn · adet {3} sn · kat başı {4} sn', [t.perTourSec, t.perStopSec, t.perLineSec, t.perUnitSec, t.perLevelSec])],
+      [__('Yanal mesafe / mesafe katsayısı'), (t.lateral ? 'dahil' : __('hariç')) + ' / ' + t.distanceFactor + (t.distanceFactor === 1 ? (' <span class="warn">' + __('(kalibre edilmedi)') + '</span>') : '')],
+      [__('Günlük sipariş · iş günü · saatlik maliyet'), __('{0} · {1} gün · {2} TL', [t.ordersPerDay || 'veriden', t.workDays, t.hourlyCost])],
+      [__('Palet hareketi'), __('{0} dk / hareket', [t.moveMin])],
+      [__('ABC eşikleri'), __('A %{0} · A+B %{1} (sipariş satır adedi) · kat cezası {2} m', [Math.round(ctx.rules.aShare * 100), Math.round(ctx.rules.bShare * 100), ctx.rules.levelPenalty])]
     ]);
-    h += '<h2>Veri ve doğrulama durumu</h2>' + kv([
-      ['Fiziksel plan', phys.error + ' hata · ' + phys.warning + ' uyarı'],
-      ['Stok', store.stock ? Object.keys(store.stock.plan.carriers).length + ' taşıyıcı · ' + stockIssues.length + ' stok bulgusu' : 'stok seti yok'],
-      ['Adres', Object.keys(p.addresses).length + ' adres'],
-      ['Senaryo güncelliği', compare.rows.filter(function (r) { return r.stale && r.stale.length; }).map(function (r) { return esc(r.label) + ': ' + esc(r.stale.join(', ')); }).join('<br>') || '<span class="ok">tüm senaryolar güncel</span>']
+    h += '<h2>' + __('Veri ve doğrulama durumu') + '</h2>' + kv([
+      [__('Fiziksel plan'), __('{0} hata · {1} uyarı', [phys.error, phys.warning])],
+      [__('Stok'), store.stock ? __('{0} taşıyıcı · {1} stok bulgusu', [Object.keys(store.stock.plan.carriers).length, stockIssues.length]) : __('stok seti yok')],
+      [__('Adres'), __('{0} adres', [Object.keys(p.addresses).length])],
+      [__('Senaryo güncelliği'), compare.rows.filter(function (r) { return r.stale && r.stale.length; }).map(function (r) { return esc(r.label) + ': ' + esc(r.stale.join(', ')); }).join('<br>') || ('<span class="ok">' + __('tüm senaryolar güncel') + '</span>')]
     ]);
-    h += '<p class="lead" style="margin-top:24px">Bu rapor yerel olarak üretildi; içerdiği veriler cihaz dışına gönderilmedi.</p>' +
-      // İndirilen rapor ayrı bir belgedir; satır içi onclick yerine tek küçük betik (WDL sayfasının CSP denetimi satır içi işleyiciye izin vermez)
-      '<scr' + 'ipt>document.getElementById("yazdir").addEventListener("click",function(){window.print();});</scr' + 'ipt></body></html>';
+    h += '<p class="lead" style="margin-top:24px">' + __('Bu rapor yerel olarak üretildi; içerdiği veriler cihaz dışına gönderilmedi.') + '</p><script>document.getElementById("yazdir").addEventListener("click",function(){window.print();});</script></body></html>';
     return h;
   }
 

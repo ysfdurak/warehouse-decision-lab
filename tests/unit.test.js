@@ -7,6 +7,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
+require(path.join(__dirname, '..', 'src', 'i18n', 'i18n.js'));   // __() çekirdekte de kullanılır; Node'da dil Türkçe
 ['util', 'geometry', 'addressFormat', 'capacity', 'model', 'history', 'templates', 'validation', 'ops', 'addressing', 'stock', 'network', 'orders', 'slotting', 'picking', 'routing', 'heat', 'pickPath', 'timeModel', 'analysis', 'opsAnalysis', 'toolsKit', 'finance', 'flows', 'scene3d', 'serialization', 'params', 'sample']
   .forEach((f) => require(path.join(__dirname, '..', 'src', 'core', f + '.js')));
 const { util: U, geometry: G, addressFormat: AF, addressing: A, capacity: C, stock: ST, network: NW, orders: OR, slotting: SL, picking: PK, heat: HT, timeModel: TM, model: M, history: H, templates: T, validation: V, ops: O, serialization: S, sample } = globalThis.WDL;

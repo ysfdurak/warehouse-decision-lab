@@ -5,6 +5,7 @@
  */
 'use strict';
 const path = require('path'), fs = require('fs');
+require(require('path').join(__dirname, '..', 'src', 'i18n', 'i18n.js'));   // çekirdekteki __()
 ['util', 'geometry', 'addressFormat', 'capacity', 'model', 'history', 'templates', 'validation', 'ops', 'addressing', 'stock', 'network', 'orders', 'slotting', 'picking', 'timeModel', 'serialization', 'sample']
   .forEach((f) => require(path.join(__dirname, '..', 'src', 'core', f + '.js')));
 const W = globalThis.WDL, D = path.join(__dirname, '..', 'samples'), F = path.join(__dirname, '..', 'tests', 'fixtures');

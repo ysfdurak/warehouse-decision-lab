@@ -70,8 +70,8 @@
   }
 
   var STRATEGIES = {
-    nearest: { label: 'En yakın sonraki lokasyon', fn: nearestTour },
-    sequence: { label: 'Toplama yolu sırası (tanımlı yol)', fn: sequenceTour, needsPath: true }
+    nearest: { label: __('En yakın sonraki lokasyon'), fn: nearestTour },
+    sequence: { label: __('Toplama yolu sırası (tanımlı yol)'), fn: sequenceTour, needsPath: true }
   };
 
   /** Adres → toplama tipi kimliği. types boşsa her adres '_all'. Uymayan → '_none'. */
@@ -244,7 +244,7 @@
       var tid = split === 'type' ? gk : split === 'zone' ? (zd && zd.typeId) || (types.length ? '_none' : '_all') : gk.split('|')[1];
       if (!totals.byType[tid]) totals.byType[tid] = emptyTotals();
       var T = totals.byType[tid], bs = (split === 'zone' ? zd && Number(zd.batchSize) : batchOf[tid]) || (zd && Number(zd.batchSize)) || opts.batchSize;
-      var GR = totals.byGroup[gk] = Object.assign(emptyTotals(), { zone: zid, zoneName: zd ? zd.name : zid === '_nozone' ? 'Bölge dışı' : 'Tüm depo', type: tid, pickers: zd && zd.pickers ? Number(zd.pickers) : null });
+      var GR = totals.byGroup[gk] = Object.assign(emptyTotals(), { zone: zid, zoneName: zd ? zd.name : zid === '_nozone' ? __('Bölge dışı') : __('Tüm depo'), type: tid, pickers: zd && zd.pickers ? Number(zd.pickers) : null });
       if (opts.batching === 'similar' && bs > 1) list = similarBatches(list, bs, function (l) { var n = (skuNodesByType[l.sku] || [])[0]; return n === undefined ? null : g.nodes[n].aisleId; });
       var cap = (opts.capByType || {})[tid] || (opts.capByType || {})._default || null;
       // R21.8 Tipe özel başlangıç/bitiş (ör. katın konveyör/asansör noktası): bölgesel kat toplaması

@@ -15,7 +15,7 @@
   var U = WDL.util;
 
   var FIELDS = ['carriers', 'maxWeightKg', 'maxHeightM'];
-  var LEVEL_NAMES = ['depo', 'raf tipi', 'raf katı', 'adres'];
+  var LEVEL_NAMES = ['depo', __('raf tipi'), __('raf katı'), 'adres'];
 
   var BASE = { carriers: 1 };   // yeni planın depo düzeyi adres kapasitesi (parametre: params.js)
   function defaults() {
@@ -38,7 +38,7 @@
       chain.forEach(function (lvl, i) { if (isSet(lvl[f])) { out[f] = lvl[f]; out.sources[f] = LEVEL_NAMES[i]; } });
     });
     if (!isSet(out.carriers)) { out.carriers = 1; out.sources.carriers = 'sistem'; }
-    if (!isSet(out.maxHeightM) && rack && rack.levelHeight) { out.maxHeightM = rack.levelHeight; out.sources.maxHeightM = 'raf kat yüksekliği'; }
+    if (!isSet(out.maxHeightM) && rack && rack.levelHeight) { out.maxHeightM = rack.levelHeight; out.sources.maxHeightM = __('raf kat yüksekliği'); }
     return out;
   }
 
@@ -59,9 +59,9 @@
   /** Kapasite girdisi kontrolü: { carriers, maxWeightKg, maxHeightM } (boş = devral). */
   function check(entry) {
     var errs = [];
-    if (isSet(entry.carriers) && !(Number(entry.carriers) >= 0 && Math.round(entry.carriers) === Number(entry.carriers))) errs.push('Taşıyıcı adedi 0 veya pozitif tam sayı olmalı.');
-    if (isSet(entry.maxWeightKg) && !(Number(entry.maxWeightKg) > 0)) errs.push('Azami ağırlık 0\'dan büyük olmalı.');
-    if (isSet(entry.maxHeightM) && !(Number(entry.maxHeightM) > 0)) errs.push('Azami yükseklik 0\'dan büyük olmalı.');
+    if (isSet(entry.carriers) && !(Number(entry.carriers) >= 0 && Math.round(entry.carriers) === Number(entry.carriers))) errs.push(__('Taşıyıcı adedi 0 veya pozitif tam sayı olmalı.'));
+    if (isSet(entry.maxWeightKg) && !(Number(entry.maxWeightKg) > 0)) errs.push(__('Azami ağırlık 0\'dan büyük olmalı.'));
+    if (isSet(entry.maxHeightM) && !(Number(entry.maxHeightM) > 0)) errs.push(__('Azami yükseklik 0\'dan büyük olmalı.'));
     return errs;
   }
 
@@ -80,7 +80,7 @@
       cap[path[0]] = cap[path[0]] || {};
       if (Object.keys(c).length) cap[path[0]][path[1]] = c; else delete cap[path[0]][path[1]];
     }
-    return WDL.ops.updatePlanMeta(plan, { capacity: cap }, label || 'Kapasite ayarı değiştirildi');
+    return WDL.ops.updatePlanMeta(plan, { capacity: cap }, label || __('Kapasite ayarı değiştirildi'));
   }
 
   /** Adres bazında istisna (boş entry → istisnayı kaldırır). */
@@ -92,7 +92,7 @@
       if (Object.keys(c).length) n.capacity = c; else delete n.capacity;
       if (JSON.stringify(n) !== JSON.stringify(a)) patches.push({ coll: 'addresses', id: id, before: U.clone(a), after: n });
     });
-    return { type: 'capacity', label: Object.keys(c).length ? addressIds.length + ' adrese kapasite istisnası' : addressIds.length + ' adresin kapasite istisnası kaldırıldı', patches: patches };
+    return { type: 'capacity', label: Object.keys(c).length ? __('{0} adrese kapasite istisnası', [addressIds.length]) : __('{0} adresin kapasite istisnası kaldırıldı', [addressIds.length]), patches: patches };
   }
 
   /** Özet: fiziksel yuva sayısı ve toplam adres kapasitesi. */

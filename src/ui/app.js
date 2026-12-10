@@ -19,7 +19,7 @@
   var toastTimer;
   function toast(opts) {
     var host = $('toastHost');
-    host.innerHTML = '<div class="toast" role="status"><span>' + esc(opts.text) + '</span>' + (opts.undo ? '<button data-undo>Geri al</button>' : '') + '</div>';
+    host.innerHTML = '<div class="toast" role="status"><span>' + esc(opts.text) + '</span>' + (opts.undo ? ('<button data-undo>' + __('Geri al') + '</button>') : '') + '</div>';
     var b = host.querySelector('[data-undo]');
     if (b) b.addEventListener('click', function () { store.undo(); host.innerHTML = ''; });
     clearTimeout(toastTimer);
@@ -31,7 +31,7 @@
   // ---------------- Menü ----------------
   function buildNav() {
     $('mainNav').innerHTML = WDL.views.MODULES.map(function (m) {
-      return '<button data-view="' + m.id + '">' + m.name + (m.status === 'none' ? '<span class="soon">(yakında)</span>' : '') + '</button>';
+      return '<button data-view="' + m.id + '">' + m.name + (m.status === 'none' ? ('<span class="soon">' + __('(yakında)') + '</span>') : '') + '</button>';
     }).join('');
     $('mainNav').addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b) showView(b.getAttribute('data-view')); });
     document.addEventListener('click', function (e) {
@@ -59,8 +59,8 @@
     }
   }
   /** Menü grupları: kullanıcının sorusuna göre (planla · simüle et · sonuç · ayarlar). Üst çubuk değişmez; bu yalnız menü listesidir. */
-  var MENU_GROUPS = [['Başla', ['overview']], ['Depoyu tanımla', ['layout', 'address']], ['Simüle et', ['slotting', 'picking', 'inbound', 'outbound']],
-    ['Gör ve karşılaştır', ['view3d', 'results']], ['Ayarlar ve veri', ['params', 'data']]];
+  var MENU_GROUPS = [[__('Başla'), ['overview']], [__('Depoyu tanımla'), ['layout', 'address']], [__('Simüle et'), ['slotting', 'picking', 'inbound', 'outbound']],
+    [__('Gör ve karşılaştır'), ['view3d', 'results']], [__('Ayarlar ve veri'), ['params', 'data']]];
   function closeMenu() { var mp = $('menuPanel'), mb = $('menuBtn'); if (mp && !mp.hidden) { mp.hidden = true; mb.setAttribute('aria-expanded', 'false'); } }
   /** Üst çubuğa sığmayan kalem varsa menü düğmesi görünür ve etkin ekranın adı yanında yazar */
   function fitNav() {
@@ -92,40 +92,39 @@
 
   // ---------------- Araç çubuğu ----------------
   var TOOLS = [
-    ['tool', 'select', '⬚', 'Seç', 'Seçim modu (V)'],
-    ['tool', 'pan', '✋', 'Kaydır', 'Kaydırma modu (H) — Boşluk tuşuyla da kaydırılır'],
-    ['tool', 'measure', '📏', 'Ölç', 'İki nokta arası mesafe (M)'],
-    ['toggle', 'multi', '⧉', 'Çoklu', 'Dokunmatikte çoklu seçim: dokunuşlar seçime ekler/çıkarır'],
-    ['sep'], ['label', 'Yerleştir:'],
-    ['place', 'rack', '▭', 'Raf', 'Tek raf sırası yerleştir'],
-    ['place', 'aisle', '┅', 'Koridor', 'Tek koridor yerleştir'],
-    ['place', 'wall', '▬', 'Duvar', ''], ['place', 'column', '■', 'Kolon', ''], ['place', 'door', '⊓', 'Kapı', ''],
-    ['area'], ['place', 'obstacle', '⛝', 'Engel', 'Fiziksel engel (şarj istasyonu, ofis vb.)'], ['place', 'lift', '⇵', 'Kat geçişi', 'Asansör, rampa, VRC, konveyör veya merdiven (çok katlı depo)'],
+    ['tool', 'select', '⬚', __('Seç'), __('Seçim modu (V)')],
+    ['tool', 'pan', '✋', __('Kaydır'), __('Kaydırma modu (H) — Boşluk tuşuyla da kaydırılır')],
+    ['tool', 'measure', '📏', __('Ölç'), __('İki nokta arası mesafe (M)')],
+    ['toggle', 'multi', '⧉', __('Çoklu'), __('Dokunmatikte çoklu seçim: dokunuşlar seçime ekler/çıkarır')],
+    ['sep'], ['label', __('Yerleştir:')],
+    ['place', 'rack', '▭', __('Raf'), __('Tek raf sırası yerleştir')],
+    ['place', 'aisle', '┅', __('Koridor'), __('Tek koridor yerleştir')],
+    ['place', 'wall', '▬', __('Duvar'), ''], ['place', 'column', '■', __('Kolon'), ''], ['place', 'door', '⊓', __('Kapı'), ''],
+    ['area'], ['place', 'obstacle', '⛝', __('Engel'), __('Fiziksel engel (şarj istasyonu, ofis vb.)')], ['place', 'lift', '⇵', __('Kat geçişi'), __('Asansör, rampa, VRC, konveyör veya merdiven (çok katlı depo)')],
     ['floor'],
     ['sep'],
-    ['act', 'template', '▦', 'Şablon', 'Raf–koridor bloğunu toplu oluştur (önerilen yöntem)', 'primary'],
-    ['act', 'aisles', '≡', 'Toplu koridor', 'A1–A10 gibi kod aralığıyla koridor dizisi'],
+    ['act', 'template', '▦', __('Şablon'), __('Raf–koridor bloğunu toplu oluştur (önerilen yöntem)'), 'primary'],
+    ['act', 'aisles', '≡', __('Toplu koridor'), __('A1–A10 gibi kod aralığıyla koridor dizisi')],
     ['sep'],
-    ['act', 'undo', '↶', '', 'Geri al (Ctrl+Z)'], ['act', 'redo', '↷', '', 'Yinele (Ctrl+Y)'],
+    ['act', 'undo', '↶', '', __('Geri al (Ctrl+Z)')], ['act', 'redo', '↷', '', __('Yinele (Ctrl+Y)')],
     ['sep'],
-    ['act', 'duplicate', '⧉', 'Çoğalt', 'Seçileni çoğalt (Ctrl+D)'], ['act', 'rotate', '⟳', 'Döndür', '90° döndür (R)'],
-    ['act', 'delete', '🗑', 'Sil', 'Seçileni sil (Delete)'], ['act', 'group', '⊞', 'Grupla', 'Ctrl+G'], ['act', 'ungroup', '⊟', 'Çöz', 'Gruptan çıkar (Ctrl+Shift+G)'],
+    ['act', 'duplicate', '⧉', __('Çoğalt'), __('Seçileni çoğalt (Ctrl+D)')], ['act', 'rotate', '⟳', __('Döndür'), __('90° döndür (R)')],
+    ['act', 'delete', '🗑', __('Sil'), __('Seçileni sil (Delete)')], ['act', 'group', '⊞', __('Grupla'), 'Ctrl+G'], ['act', 'ungroup', '⊟', __('Çöz'), __('Gruptan çıkar (Ctrl+Shift+G)')],
     ['sep'],
-    ['toggle', 'snap', '⌗', 'Yapış', 'Grid ve nesne kenarlarına yapış (Alt basılıyken kapalı)'],
-    ['act', 'underlay', '🖼', 'Altlık', 'Plan görseli altlığı: yükle, konumla, ölçümle ölçekle'],
-    ['toggle', 'occ', '▥', 'Doluluk', 'Rafları stok doluluğuna göre renklendir (stok seti gerekir)'],
-    ['act', 'settings', '⚙', 'Plan', 'Plan ayarları, depo ölçüleri, onay'],
-    ['act', 'save', '💾', 'Kaydet', 'Yerel kaydet (Ctrl+S) — otomatik kayıt da açık'],
-    ['act', 'export', '⇩', 'Yedek', 'JSON yedek indir']
+    ['toggle', 'snap', '⌗', __('Yapış'), __('Grid ve nesne kenarlarına yapış (Alt basılıyken kapalı)')],
+    ['act', 'underlay', '🖼', __('Altlık'), __('Plan görseli altlığı: yükle, konumla, ölçümle ölçekle')],
+    ['toggle', 'occ', '▥', __('Doluluk'), __('Rafları stok doluluğuna göre renklendir (stok seti gerekir)')],
+    ['act', 'settings', '⚙', __('Plan'), __('Plan ayarları, depo ölçüleri, onay')],
+    ['act', 'save', '💾', __('Kaydet'), __('Yerel kaydet (Ctrl+S) — otomatik kayıt da açık')],
+    ['act', 'export', '⇩', __('Yedek'), __('JSON yedek indir')]
   ];
 
   function buildToolbar() {
     $('toolbar').innerHTML = TOOLS.map(function (t) {
       if (t[0] === 'sep') return '<span class="sep"></span>';
-      if (t[0] === 'floor') return '<span class="tb" style="padding:0 2px" title="Etkin kat (çok katlı depo)"><select id="floorSel"></select></span><button class="tb" data-act="floors" title="Katlar: ekle, düzenle, asma kat sınırı"><span class="ico">☰</span><span class="lbl">Katlar</span></button><button class="tb" data-toggle="ghost" title="Diğer katları soluk göster"><span class="ico">◌</span></button>';
+      if (t[0] === 'floor') return ('<span class="tb" style="padding:0 2px" title="' + __a('Etkin kat (çok katlı depo)') + '"><select id="floorSel"></select></span><button class="tb" data-act="floors" title="' + __a('Katlar: ekle, düzenle, asma kat sınırı') + '"><span class="ico">☰</span><span class="lbl">' + __('Katlar') + '</span></button><button class="tb" data-toggle="ghost" title="' + __a('Diğer katları soluk göster') + '"><span class="ico">◌</span></button>');
       if (t[0] === 'label') return '<span class="tbgroup-label">' + t[1] + '</span>';
-      if (t[0] === 'area') return '<button class="tb" data-place="area" title="Operasyon alanı yerleştir"><span class="ico">▨</span><span class="lbl">Alan</span></button><span class="tb" style="padding:0 2px"><select id="areaSub" title="Alan tipi">' +
-        Object.keys(M.AREA_SUBTYPES).map(function (k) { return '<option value="' + k + '">' + M.AREA_SUBTYPES[k].replace(' alanı', '') + '</option>'; }).join('') + '</select></span>';
+      if (t[0] === 'area') return '<button class="tb" data-place="area" title="' + __a('Operasyon alanı yerleştir') + '"><span class="ico">▨</span><span class="lbl">' + __('Alan') + '</span></button><span class="tb" style="padding:0 2px"><select id="areaSub" title="' + __a('Alan tipi') + '">' + Object.keys(M.AREA_SUBTYPES).map(function (k) { return '<option value="' + k + '">' + M.AREA_SUBTYPES[k].replace(' alanı', '') + '</option>'; }).join('') + '</select></span>';
       var attr = t[0] === 'tool' ? 'data-tool' : t[0] === 'place' ? 'data-place' : t[0] === 'toggle' ? 'data-toggle' : 'data-act';
       return '<button class="tb' + (t[5] ? ' ' + t[5] : '') + '" ' + attr + '="' + t[1] + '" title="' + esc(t[4] || t[3]) + '"><span class="ico">' + t[2] + '</span>' + (t[3] ? '<span class="lbl">' + t[3] + '</span>' : '') + '</button>';
     }).join('');
@@ -133,16 +132,16 @@
       var b = e.target.closest('button'); if (!b || b.disabled) return;
       var tool = b.getAttribute('data-tool'), place = b.getAttribute('data-place'), tog = b.getAttribute('data-toggle'), act = b.getAttribute('data-act');
       if (tool) IA.setMode(tool);
-      if (place) { if (store.isLocked()) return toast({ text: 'Onaylı plan kilitli.' }); IA.setMode('place', place, place === 'area' ? $('areaSub').value : null); }
+      if (place) { if (store.isLocked()) return toast({ text: __('Onaylı plan kilitli.') }); IA.setMode('place', place, place === 'area' ? $('areaSub').value : null); }
       if (tog === 'multi') { IA.state.multiToggle = !IA.state.multiToggle; store.emit('mode'); }
       if (tog === 'occ') {
-        if (!store.stock) { toast({ text: 'Doluluk görünümü için Adres Yönetimi → Stok ve doluluk sekmesinden bir stok seti açın.' }); return; }
+        if (!store.stock) { toast({ text: __('Doluluk görünümü için Adres Yönetimi → Stok ve doluluk sekmesinden bir stok seti açın.') }); return; }
         store.showOccupancy = !store.showOccupancy; R.render(); updateToolbar(); updateHud();
       }
       if (tog === 'ghost') { store.showGhost = !store.showGhost; R.render(); updateToolbar(); }
       if (tog === 'snap') {
         var st = Object.assign({}, store.plan.settings); st.snap = st.snap === false;
-        store.exec(O.updatePlanMeta(store.plan, { settings: st }, 'Yapışma ' + (st.snap ? 'açıldı' : 'kapatıldı')));
+        store.exec(O.updatePlanMeta(store.plan, { settings: st }, __('Yapışma {0}', [st.snap ? __('açıldı') : __('kapatıldı')])));
       }
       if (act) doAction(act);
     });
@@ -165,7 +164,7 @@
       case 'ungroup': ui.groupAction('ungroup'); break;
       case 'settings': WDL.dialogs.planSettings(); break;
       case 'underlay': WDL.dialogs.underlay(); break;
-      case 'save': store.saveNow().then(function () { toast({ text: 'Yerel olarak kaydedildi.' }); }); break;
+      case 'save': store.saveNow().then(function () { toast({ text: __('Yerel olarak kaydedildi.') }); }); break;
       case 'export': exportJson(); break;
     }
   }
@@ -174,11 +173,11 @@
     var sel = store.selection;
     if (store.isLocked() || !sel.length) return;
     if (kind === 'group') {
-      if (sel.length < 2) return toast({ text: 'Gruplamak için en az 2 nesne seçin.' });
+      if (sel.length < 2) return toast({ text: __('Gruplamak için en az 2 nesne seçin.') });
       store.exec(O.group(store.plan, sel));
     } else {
       var cmd = O.ungroup(store.plan, sel);
-      if (!cmd.patches.length) toast({ text: 'Seçili nesneler bir grupta değil.' }); else store.exec(cmd);
+      if (!cmd.patches.length) toast({ text: __('Seçili nesneler bir grupta değil.') }); else store.exec(cmd);
     }
   };
 
@@ -200,7 +199,7 @@
     ['duplicate', 'rotate', 'delete', 'group', 'ungroup'].forEach(function (a) { q('[data-act=' + a + ']').disabled = locked || !hasSel; });
     ['template', 'aisles'].forEach(function (a) { q('[data-act=' + a + ']').disabled = locked; });
     var lb = $('lockbar');
-    if (locked) { lb.classList.remove('hidden'); lb.innerHTML = '🔒 Bu plan <b>onaylı (v' + store.plan.version + ')</b> ve kilitli. Değiştirmek için <button class="btn" id="lbDraft">Taslak kopya oluştur</button>'; $('lbDraft').onclick = ui.createDraftCopy; }
+    if (locked) { lb.classList.remove('hidden'); lb.innerHTML = __('🔒 Bu plan {0}onaylı (v{1}){2} ve kilitli. Değiştirmek için', ['<b>', store.plan.version, '</b>']) + ' <button class="btn" id="lbDraft">' + __('Taslak kopya oluştur') + '</button>'; $('lbDraft').onclick = ui.createDraftCopy; }
     else lb.classList.add('hidden');
   }
 
@@ -208,30 +207,24 @@
     var p = store.plan;
     if (!p) { $('planName').textContent = ''; return; }
     $('planName').textContent = p.name + ' · v' + p.version;
-    $('planKind').textContent = p.kind === 'scenario' ? 'Senaryo' : 'Operasyonel';
+    $('planKind').textContent = p.kind === 'scenario' ? __('Senaryo') : __('Operasyonel');
     $('planKind').className = 'badge ' + p.kind;
-    $('planStatus').textContent = p.status === 'approved' ? 'Onaylı' : 'Taslak';
+    $('planStatus').textContent = p.status === 'approved' ? __('Onaylı') : __('Taslak');
     $('planStatus').className = 'badge ' + p.status;
   }
 
   function updateSaveState() {
     var s = store.saveState, el = $('saveState');
-    var mem = WDL.db.mode() === 'memory' ? ' (geçici bellek!)' : '';
-    el.textContent = s === 'saving' ? 'Kaydediliyor…' : s === 'dirty' ? 'Kaydedilmedi' : s === 'error' ? '⚠ Kayıt hatası' :
-      s === 'saved' ? 'Kaydedildi ' + store.lastSaved.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) + mem : '';
+    var mem = WDL.db.mode() === 'memory' ? (' ' + __('(geçici bellek!)')) : '';
+    el.textContent = s === 'saving' ? __('Kaydediliyor…') : s === 'dirty' ? __('Kaydedilmedi') : s === 'error' ? __('⚠ Kayıt hatası') :
+      s === 'saved' ? __('Kaydedildi {0}{1}', [store.lastSaved.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), mem]) : '';
   }
 
   var lastPointer = null;
   function updateHud() {
     if (!store.state) return;
     var v = R.view, p = lastPointer;
-    $('hud').innerHTML = IA.modeDescription() + '<br>' +
-      (p ? 'X ' + U.round(p.x, 2) + ' m · Y ' + U.round(p.y, 2) + ' m · ' : '') + 'Ölçek ' + U.round(v.scale, 1) + ' px/m' +
-      (store.selection.length ? ' · <b>' + store.selection.length + ' seçili</b>' : '') + ' · Yapışma ' + (store.plan.settings.snap !== false ? 'açık (' + store.plan.settings.gridStep + ' m)' : 'kapalı') +
-      (R.overlay.route ? '<br><b>Rota:</b> ' + R.overlay.route.label + ' (Esc: temizle)' : '') +
-      (WDL.model.floorsOf(store.plan).length > 1 ? '<br><b>Kat:</b> ' + esc((WDL.model.floorsOf(store.plan).filter(function (x) { return x.id === store.floorId(); })[0] || {}).name) + ' (yalnız bu kat seçilebilir)' : '') +
-      (R.overlay.heat ? '<br><b>Isı haritası:</b> ' + R.overlay.heat.label + ' — uzakta raf, yakınlaşınca göz (≥ ' + R.LOD.heatCells + ' px/m)' : '') +
-      (store.showOccupancy && store.stock ? '<br>Doluluk: açık = boş → koyu mavi = dolu · kırmızı kenar = aşım' : '');
+    $('hud').innerHTML = IA.modeDescription() + '<br>' + __('{0}Ölçek {1} px/m{2} · Yapışma {3}{4}{5}{6}{7}', [p ? __('X {0} m · Y {1} m ·', [U.round(p.x, 2), U.round(p.y, 2)]) + ' ' : '', U.round(v.scale, 1), store.selection.length ? ' · <b>' + __('{0} seçili', [store.selection.length]) + '</b>' : '', store.plan.settings.snap !== false ? __('açık ({0} m)', [store.plan.settings.gridStep]) : __('kapalı'), R.overlay.route ? '<br>' + __('{0}Rota:{1} {2} (Esc: temizle)', ['<b>', '</b>', R.overlay.route.label]) : '', WDL.model.floorsOf(store.plan).length > 1 ? '<br>' + __('{0}Kat:{1} {2} (yalnız bu kat seçilebilir)', ['<b>', '</b>', esc((WDL.model.floorsOf(store.plan).filter(function (x) { return x.id === store.floorId(); })[0] || {}).name)]) : '', R.overlay.heat ? '<br>' + __('{0}Isı haritası:{1} {2} — uzakta raf, yakınlaşınca göz (≥ {3} px/m)', ['<b>', '</b>', R.overlay.heat.label, R.LOD.heatCells]) : '', store.showOccupancy && store.stock ? ('<br>' + __('Doluluk: açık = boş → koyu mavi = dolu · kırmızı kenar = aşım')) : '']);
   }
 
   // ---------------- Plan açma / oluşturma ----------------
@@ -251,7 +244,7 @@
 
   ui.openPlan = function (id) {
     return (store.state ? store.saveNow() : Promise.resolve()).then(function () { return WDL.db.loadPlan(id); }).then(function (rec) {
-      if (!rec) return toast({ text: 'Plan bulunamadı.' });
+      if (!rec) return toast({ text: __('Plan bulunamadı.') });
       M.migratePlan(rec.plan);
       if (store.stock) store.saveStockNow();
       store.load(rec.plan, rec.history && rec.history.nodes ? rec.history : H.createHistory());
@@ -290,15 +283,15 @@
       r.onload = function () {
         try {
           var b = JSON.parse(String(r.result));
-          if (!b || b.format !== 'wdl-stock-bundle') throw new Error('Bu dosya bir WDL stok yedeği değil (format "wdl-stock-bundle" olmalı).');
+          if (!b || b.format !== 'wdl-stock-bundle') throw new Error(__('Bu dosya bir WDL stok yedeği değil (format "wdl-stock-bundle" olmalı).'));
           var set = WDL.stock.checkSet(b.set);
           WDL.db.loadStock(set.id).then(function (ex) {
             if (ex) set.id = U.newId('stk');
             store.loadStock(set, b.history && b.history.nodes ? b.history : H.createHistory());
             store.saveStockNow();
-            toast({ text: 'Stok yedeği yüklendi: ' + set.name + (set.lineageId !== store.plan.lineageId ? ' (başka plana ait; gerekirse "Kodla yeniden eşleştir")' : '') });
+            toast({ text: __('Stok yedeği yüklendi: {0}{1}', [set.name, set.lineageId !== store.plan.lineageId ? (' ' + __('(başka plana ait; gerekirse "Kodla yeniden eşleştir")')) : '']) });
           });
-        } catch (e) { toast({ text: 'Stok yedeği yüklenemedi: ' + e.message }); }
+        } catch (e) { toast({ text: __('Stok yedeği yüklenemedi: {0}', [e.message]) }); }
       };
       r.readAsText(f);
     };
@@ -319,7 +312,7 @@
     return ui.startPlan(function () {
       var st = WDL.sample.buildSamplePlan(), A = WDL.addressing;
       H.execute(st, A.prepare(st.plan, A.generate(st.plan, {}), 'keep').cmd);
-      st.plan.name = 'Örnek depo (sentetik veri)';
+      st.plan.name = __('Örnek depo (sentetik veri)');
       return st;
     }).then(function () {
       var set = WDL.stock.synthetic(store.plan, { fill: 0.7, seed: 7 });
@@ -328,8 +321,8 @@
     }).then(function () { return WDL.simViews.ensure(); }).then(function () {
       var skus = {}; Object.values(store.stock.plan.carriers).forEach(function (c) { (c.lines || []).forEach(function (l) { skus[l.sku] = 1; }); });
       var set = WDL.orders.synthetic(Object.keys(skus), { orders: 500, avgLines: 3, skew: 1.1, days: 20, seed: 11, lineageId: store.plan.lineageId });
-      return WDL.simViews.api.useOrderSet(set, 'Örnek veri hazır: plan, adresler, stok ve 500 siparişlik sentetik set. "Simülasyonu çalıştır" ile başlayın.');
-    }).then(function () { showView('picking'); toast({ text: 'Örnek veri hazır (tamamen sentetik). Toplama simülasyonunu çalıştırabilirsiniz.' }); });
+      return WDL.simViews.api.useOrderSet(set, __('Örnek veri hazır: plan, adresler, stok ve 500 siparişlik sentetik set. "Simülasyonu çalıştır" ile başlayın.'));
+    }).then(function () { showView('picking'); toast({ text: __('Örnek veri hazır (tamamen sentetik). Toplama simülasyonunu çalıştırabilirsiniz.') }); });
   };
 
   ui.createDraftCopy = function () {
@@ -339,9 +332,9 @@
       p.id = U.newId('plan'); p.version = src.version + 1; p.status = 'draft'; p.approvedAt = null;
       p.parentPlanId = src.id; p.createdAt = p.updatedAt = new Date().toISOString();
       var h = H.createHistory();
-      h.nodes.root.label = 'v' + p.version + ' taslağı oluşturuldu (kaynak: onaylı v' + src.version + ')';
+      h.nodes.root.label = __('v{0} taslağı oluşturuldu (kaynak: onaylı v{1})', [p.version, src.version]);
       return { plan: p, history: h };
-    }).then(function () { toast({ text: 'Yeni taslak sürüm (v' + store.plan.version + ') açıldı. Onaylı v' + (store.plan.version - 1) + ' korunuyor.' }); });
+    }).then(function () { toast({ text: __('Yeni taslak sürüm (v{0}) açıldı. Onaylı v{1} korunuyor.', [store.plan.version, store.plan.version - 1]) }); });
   };
 
   // ---------------- JSON yedek ----------------
@@ -357,13 +350,13 @@
     a.download = 'wdl-' + safe + '-v' + store.plan.version + '-' + new Date().toISOString().slice(0, 10) + '.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    toast({ text: 'JSON yedek indirildi. Dosya yalnızca bu cihaza kaydedildi.' });
+    toast({ text: __('JSON yedek indirildi. Dosya yalnızca bu cihaza kaydedildi.') });
   }
   ui.exportJson = exportJson;
 
-  /* İngilizce kipte indirilen dosya da İngilizce olur: ekrandaki çevirmen DOM'u çevirir, indirilen metni çevirmez.
-     HTML (karar raporu, iş emri, toplama listesi, etiketler) ayrıştırılıp metin düğümleri ve ipuçları sözlükten çevrilir;
-     CSV'de başlıklar ve sabit değerler İngilizce anahtara çevrilir (içe aktarım iki dili de tanır). JSON yedekler dile bağlı değildir. */
+  /* İngilizce kipte indirilen dosya da İngilizce olur. HTML çıktılar (karar raporu, iş emri…) __() ile kurulduğu için zaten
+     İngilizcedir; CSV'de başlıklar ve sabit değerler veri anahtarıdır, İngilizce anahtara çevrilir (içe aktarım iki dili de tanır).
+     JSON yedekler dile bağlı değildir. */
   var CSV_EN = { siparis_no: 'order_no', miktar: 'qty', tarih: 'date', palet_id: 'pallet_id', tip: 'type', adres: 'location', agirlik_kg: 'weight_kg',
     yukseklik_m: 'height_m', adres_kodu: 'site_code', koridor: 'aisle', sira: 'position', raf_kati: 'level', durum: 'status', kaynak: 'source', adres_id: 'location_id',
     raf_id: 'rack_id', raf_adi: 'rack_name', yuz: 'face', goz: 'bay', palet_pozisyonu: 'pallet_position', bolme: 'compartment', tur: 'kind', kategori: 'category',
@@ -391,29 +384,15 @@
         if (i === 0) return csvHucre(CSV_EN[c] || c);
         if (Object.prototype.hasOwnProperty.call(CSV_DEGER, c)) return CSV_DEGER[c];
         if (/^-?\d+,\d+$/.test(c)) return c.replace(',', '.');   // ondalık virgül → nokta
-        // Ekrandaki etiketlerden gelen değer ("Mevcut stok yerleşimi", "Sıralı") sözlükten; sözlükte olmayan veri aynen kalır
-        return csvHucre(window.T && /[A-Za-zÇĞİÖŞÜçğıöşü]{3}/.test(c) ? window.T(c) : c);
+        return csvHucre(c);   // ekran etiketinden gelen değer zaten __() ile üretildi
       }).join(';');
     }).join('\r\n');
   }
-  function htmlIngilizce(html) {
-    if (!window.T || !window.DOMParser) return html;
-    var doc = new DOMParser().parseFromString(html, 'text/html');
-    doc.documentElement.setAttribute('lang', 'en');
-    if (doc.title) doc.title = window.T(doc.title);
-    var w = doc.createTreeWalker(doc.body || doc.documentElement, 5);
-    for (var n = w.nextNode(); n; n = w.nextNode()) {
-      if (n.nodeType === 3) { var p = n.parentNode && n.parentNode.nodeName; if (p !== 'SCRIPT' && p !== 'STYLE') n.nodeValue = window.T(n.nodeValue); }
-      else ['title', 'placeholder', 'aria-label', 'alt'].forEach(function (a) { var v = n.getAttribute(a); if (v) n.setAttribute(a, window.T(v)); });
-    }
-    return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
-  }
-  ui.csvIngilizce = csvIngilizce; ui.htmlIngilizce = htmlIngilizce;   // testler için
+  ui.csvIngilizce = csvIngilizce;   // testler için
 
   ui.downloadText = function (text, name, type) {
     if (window.DIL === 'en') {
-      if (type === 'text/html') text = htmlIngilizce(text);
-      else if (type === 'text/csv') text = csvIngilizce(text);
+      if (type === 'text/csv') text = csvIngilizce(text);   // HTML çıktılar (rapor, iş emri) zaten __() ile kuruldu
     }
     var blob = new Blob([text], { type: (type || 'text/plain') + ';charset=utf-8' });
     var a = document.createElement('a');
@@ -427,22 +406,22 @@
     try { raw = JSON.parse(text); } catch (e) { /* importBundle açıklamalı hata verir */ }
     if (raw && Array.isArray(raw.assets)) raw.assets.forEach(function (a) { if (a && a.id && a.dataUrl) { store.assetCache[a.id] = a.dataUrl; WDL.db.put('assets', a); } });
     try { res = S.importBundle(text); }
-    catch (e) { toast({ text: 'İçe aktarılamadı: ' + e.message }); return Promise.resolve(false); }
+    catch (e) { toast({ text: __('İçe aktarılamadı: {0}', [e.message]) }); return Promise.resolve(false); }
     return WDL.db.loadPlan(res.plan.id).then(function (existing) {
       var note = '';
-      if (existing) { res.plan.id = U.newId('plan'); note = ' Aynı kimlikli plan zaten vardı; mevcut plan korunup bu dosya yeni kopya olarak açıldı.'; }
-      return ui.startPlan(function () { return res; }).then(function () { toast({ text: 'Yedek yüklendi: ' + res.plan.name + '.' + note }); return true; });
+      if (existing) { res.plan.id = U.newId('plan'); note = (' ' + __('Aynı kimlikli plan zaten vardı; mevcut plan korunup bu dosya yeni kopya olarak açıldı.')); }
+      return ui.startPlan(function () { return res; }).then(function () { toast({ text: __('Yedek yüklendi: {0}.{1}', [res.plan.name, note]) }); return true; });
     });
   }
   ui.importText = importText;
 
   ui.importWorkspaceText = function (text, mode) {
     var b;
-    try { b = JSON.parse(text); } catch (e) { toast({ text: 'Dosya okunamadı: ' + e.message }); return Promise.resolve(); }
+    try { b = JSON.parse(text); } catch (e) { toast({ text: __('Dosya okunamadı: {0}', [e.message]) }); return Promise.resolve(); }
     return WDL.workspace.importAll(b, mode).then(function (r) {
-      toast({ text: 'Tam yedek yüklendi: ' + r.added + ' kayıt eklendi, ' + r.overwritten + ' güncellendi, ' + r.skipped + ' korundu.' });
+      toast({ text: __('Tam yedek yüklendi: {0} kayıt eklendi, {1} güncellendi, {2} korundu.', [r.added, r.overwritten, r.skipped]) });
       return WDL.db.getSetting('lastPlanId').then(function (id) { if (!store.state && id) return ui.openPlan(id); });
-    }).catch(function (e) { toast({ text: 'Geri yüklenemedi: ' + e.message }); });
+    }).catch(function (e) { toast({ text: __('Geri yüklenemedi: {0}', [e.message]) }); });
   };
 
   function importJson() { $('fileInput').value = ''; $('fileInput').click(); }
@@ -451,9 +430,7 @@
   // ---------------- Karşılama ----------------
   function showWelcome() {
     var w = $('welcome');
-    w.innerHTML = '<div class="card"><h3>Warehouse Decision Lab\'e hoş geldiniz</h3><p>Bu tarayıcıda kayıtlı bir plan yok. Başlamak için bir seçenek seçin. Tüm veriler bu cihazda kalır.</p>' +
-      '<div class="actions"><button class="btn primary" data-w="example">Örnek veriyle dene</button><button class="btn" data-w="sample">Yalnız örnek plan (adressiz)</button><button class="btn" data-w="new">Boş plan oluştur</button><button class="btn" data-w="import">JSON yedeği yükle</button></div>' +
-      '<p class="hint" style="margin-top:10px"><b>Örnek veriyle dene</b> örnek depo planını adresleri, sentetik stoğu ve sipariş setiyle birlikte kurar; doğrudan simülasyona geçersiniz. Hiçbiri gerçek veri değildir.</p></div>';
+    w.innerHTML = '<div class="card"><h3>' + __('Warehouse Decision Lab\'e hoş geldiniz') + '</h3><p>' + __('Bu tarayıcıda kayıtlı bir plan yok. Başlamak için bir seçenek seçin. Tüm veriler bu cihazda kalır.') + '</p><div class="actions"><button class="btn primary" data-w="example">' + __('Örnek veriyle dene') + '</button><button class="btn" data-w="sample">' + __('Yalnız örnek plan (adressiz)') + '</button><button class="btn" data-w="new">' + __('Boş plan oluştur') + '</button><button class="btn" data-w="import">' + __('JSON yedeği yükle') + '</button></div><p class="hint" style="margin-top:10px">' + __('{0}Örnek veriyle dene{1} örnek depo planını adresleri, sentetik stoğu ve sipariş setiyle birlikte kurar; doğrudan simülasyona geçersiniz. Hiçbiri gerçek veri değildir.', ['<b>', '</b>']) + '</p></div>';
     w.classList.remove('hidden');
     w.onclick = function (e) {
       var b = e.target.closest('[data-w]'); if (!b) return;
@@ -475,7 +452,7 @@
     $('zoomFit').onclick = function () { if (store.state) R.fitSite(); };
     $('fileInput').addEventListener('change', function () {
       var f = this.files[0]; if (!f) return;
-      if (f.size > 50 * 1024 * 1024) return toast({ text: 'Dosya çok büyük (50 MB sınırı).' });
+      if (f.size > 50 * 1024 * 1024) return toast({ text: __('Dosya çok büyük (50 MB sınırı).') });
       var r = new FileReader(); r.onload = function () { importText(String(r.result)); }; r.readAsText(f);
     });
     $('view-data').addEventListener('click', function (e) { if (e.target.closest('#dataLab')) WDL.dataLab.onClick(e); if (e.target.closest('#diffLab')) WDL.labViews.onDiffClick(e); });
@@ -488,7 +465,7 @@
       if (a === 'stocksets') WDL.stockViews.setsDialog(); if (a === 'stockjson') ui.importStockJson();
       if (a === 'wsexp') WDL.workspace.exportAll().then(function (bdl) {
         ui.downloadText(JSON.stringify(bdl), 'wdl-tam-yedek-' + new Date().toISOString().slice(0, 10) + '.json', 'application/json');
-        var sm = WDL.workspace.summary(bdl); toast({ text: 'Tam yedek indirildi: ' + sm.plans + ' plan, ' + sm.stock + ' stok seti, ' + sm.orders + ' sipariş seti, ' + sm.scenarios + ' senaryo.' });
+        var sm = WDL.workspace.summary(bdl); toast({ text: __('Tam yedek indirildi: {0} plan, {1} stok seti, {2} sipariş seti, {3} senaryo.', [sm.plans, sm.stock, sm.orders, sm.scenarios]) });
       });
       if (a === 'wsimp') {
         var ow = document.getElementById('wsOverwrite') && document.getElementById('wsOverwrite').checked;

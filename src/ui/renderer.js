@@ -84,7 +84,7 @@
     s += '<rect class="body" x="' + f(-hl) + '" y="' + f(-hw) + '" width="' + f(L) + '" height="' + f(W) + '" vector-effect="non-scaling-stroke" stroke-width="' + sw + '"' + occStyle + '/>' + heatCells;
     if (heat && occStyle && (o.type === 'rack' || o.type === 'aisle') && sc < LOD.heatCells) {
       var tv = o.type === 'rack' ? heat.byRack[o.id] : heat.byAisle[o.id];
-      s += '<title>' + esc((o.type === 'rack' ? 'Raf' : 'Koridor ' + (o.code || '')) + ' · ' + heat.label + ': ' + fmtV(tv || 0) + ' ' + heat.unit) + '</title>';
+      s += '<title>' + esc((o.type === 'rack' ? __('Raf') : __('Koridor {0}', [o.code || ''])) + ' · ' + heat.label + ': ' + fmtV(tv || 0) + ' ' + heat.unit) + '</title>';
     }
     var flip = (o.rotation % 360 + 360) % 360 > 90 && (o.rotation % 360 + 360) % 360 <= 270 ? ' transform="rotate(180 0 0)"' : '';
     if (o.type === 'rack') {
@@ -100,7 +100,7 @@
       var t = Math.min(W * 0.22, 4 / sc + 0.04);
       if (o.faces && o.faces.A && o.faces.A.aisleId) s += '<rect class="face" x="' + f(-hl) + '" y="' + f(-hw) + '" width="' + f(L) + '" height="' + f(t) + '"/>';
       if (o.faces && o.faces.B && o.faces.B.aisleId) s += '<rect class="face" x="' + f(-hl) + '" y="' + f(hw - t) + '" width="' + f(L) + '" height="' + f(t) + '"/>';
-      if (sc >= LOD.rackLabel && !(sc >= LOD.addressLabel && store.addressIndex[o.id])) s += '<g' + flip + '>' + textEl(0, 0, (o.bayCount || 0) + ' göz × ' + (o.levels || 0) + ' kat', 10) + '</g>';
+      if (sc >= LOD.rackLabel && !(sc >= LOD.addressLabel && store.addressIndex[o.id])) s += '<g' + flip + '>' + textEl(0, 0, __('{0} göz × {1} kat', [o.bayCount || 0, o.levels || 0]), 10) + '</g>';
     } else if (o.type === 'aisle') {
       s += '<line class="mid" x1="' + f(-hl) + '" y1="0" x2="' + f(hl) + '" y2="0" vector-effect="non-scaling-stroke"/>';
       if (sc >= LOD.aisleLabel) {
@@ -109,7 +109,7 @@
         s += tx;
       }
     } else if (o.type === 'area' && sc >= LOD.areaLabel) {
-      s += '<g' + flip + '>' + textEl(0, 0, o.name || M.AREA_SUBTYPES[o.subtype] || 'Alan', 12) + '</g>';
+      s += '<g' + flip + '>' + textEl(0, 0, o.name || M.AREA_SUBTYPES[o.subtype] || __('Alan'), 12) + '</g>';
     } else if ((o.type === 'obstacle' || o.type === 'door') && sc >= 8 && o.name) {
       s += '<g' + flip + '>' + textEl(0, o.type === 'door' ? -W / 2 - 8 / sc : 0, o.name, 10) + '</g>';
     }
@@ -131,7 +131,7 @@
       // Ekli sütunda: ek bölmeleri koridor tarafı yarıda, üstteki palet katları arka yarıda
       var split = hasIns[a.face + '|' + a.bay + '|' + a.pos], hh = split ? hw / 2 : hw;
       var y = a.face === 'A' ? (split && !ins ? -hw / 2 : -hw) : (split && ins ? hw / 2 : 0);
-      out += '<rect x="' + f(x + g) + '" y="' + f(y + g) + '" width="' + f(w - 2 * g) + '" height="' + f(hh - 2 * g) + '" fill="' + (v > 0 ? WDL.heat.color(WDL.heat.norm(v, heat.max.cell)) : '#f6f7f9') + '"><title>' + esc((ins ? a.code + ' (minirack eki, tüm alt katlar)' : a.code + ' (tüm katlar)') + ' · ' + heat.label + ': ' + fmtV(v) + ' ' + heat.unit) + '</title></rect>';
+      out += '<rect x="' + f(x + g) + '" y="' + f(y + g) + '" width="' + f(w - 2 * g) + '" height="' + f(hh - 2 * g) + '" fill="' + (v > 0 ? WDL.heat.color(WDL.heat.norm(v, heat.max.cell)) : '#f6f7f9') + '"><title>' + esc((ins ? __('{0} (minirack eki, tüm alt katlar)', [a.code]) : __('{0} (tüm katlar)', [a.code])) + ' · ' + heat.label + ': ' + fmtV(v) + ' ' + heat.unit) + '</title></rect>';
     });
     return out;
   }
@@ -141,15 +141,11 @@
     var el = document.getElementById('heatLegend'); if (!el) return;
     var h = overlay.heat;
     if (!h) { el.classList.add('hidden'); el.innerHTML = ''; return; }
-    var lvl = h.metric === 'traffic' ? 'koridor' : view.scale >= LOD.heatCells ? 'göz (katlar toplamı)' : 'raf';
+    var lvl = h.metric === 'traffic' ? 'koridor' : view.scale >= LOD.heatCells ? __('göz (katlar toplamı)') : 'raf';
     var mx = h.metric === 'traffic' ? h.maxAisle : view.scale >= LOD.heatCells ? h.max.cell : h.max.rack;
     var stops = [0, 0.25, 0.5, 0.75, 1].map(function (t) { return WDL.heat.color(t); });
     el.classList.remove('hidden');
-    el.innerHTML = '<div class="hl-top"><b>' + esc(h.label) + '</b><button type="button" id="heatClose" title="Isı haritasını kapat">×</button></div>' +
-      '<div class="hl-sub">' + esc(h.source || '') + ' · birim: ' + lvl + '</div>' +
-      '<div class="hl-bar" style="background:linear-gradient(90deg,' + stops.join(',') + ')"></div>' +
-      '<div class="hl-ax"><span>0</span><span>' + fmtV(mx / 4) + '</span><span>' + fmtV(mx) + ' ' + esc(h.unit) + '</span></div>' +
-      '<div class="hl-sub">Karekök ölçek · beyaz = hiç yok · üzerine gelince değer</div>';
+    el.innerHTML = '<div class="hl-top"><b>' + esc(h.label) + '</b><button type="button" id="heatClose" title="' + __a('Isı haritasını kapat') + '">×</button></div><div class="hl-sub">' + __('{0} · birim: {1}', [esc(h.source || ''), lvl]) + '</div><div class="hl-bar" style="background:linear-gradient(90deg,' + stops.join(',') + ')"></div><div class="hl-ax"><span>0</span><span>' + fmtV(mx / 4) + '</span><span>' + fmtV(mx) + ' ' + esc(h.unit) + '</span></div><div class="hl-sub">' + __('Karekök ölçek · beyaz = hiç yok · üzerine gelince değer') + '</div>';
   }
 
   function gridSvg(vr) {
@@ -195,7 +191,7 @@
     list.sort(function (a, b) { return (ORDER[a.type] || 0) - (ORDER[b.type] || 0); });
     var ghost = multi && store.showGhost ? '<g class="ghost" pointer-events="none">' + all.filter(function (o) { return !store.onActiveFloor(o) && o.length > 0; }).map(function (o) { var cs = G.corners(o); return '<polygon points="' + cs.map(function (p) { return f(p.x) + ',' + f(p.y); }).join(' ') + '" fill="#98a2b3" fill-opacity="0.12" stroke="#98a2b3" stroke-opacity="0.5" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>'; }).join('') + '</g>' : '';
     var fl = multi ? WDL.model.floorsOf(store.plan).filter(function (x) { return x.id === store.floorId(); })[0] : null, mz = '';
-    if (fl && fl.kind === 'mezzanine' && fl.bounds) mz = '<rect pointer-events="none" x="' + f(fl.bounds.x) + '" y="' + f(fl.bounds.y) + '" width="' + f(fl.bounds.w) + '" height="' + f(fl.bounds.h) + '" fill="none" stroke="#7a5af8" stroke-width="2" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"><title>Asma kat sınırı: ' + esc(fl.name) + '</title></rect>';
+    if (fl && fl.kind === 'mezzanine' && fl.bounds) mz = '<rect pointer-events="none" x="' + f(fl.bounds.x) + '" y="' + f(fl.bounds.y) + '" width="' + f(fl.bounds.w) + '" height="' + f(fl.bounds.h) + '" fill="none" stroke="#7a5af8" stroke-width="2" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"><title>' + __('Asma kat sınırı: {0}', [esc(fl.name)]) + '</title></rect>';
     gObj.innerHTML = ghost + mz + list.map(objectSvg).join('') + addressLabels(list);
     gGrid.innerHTML = gridSvg(vr);
   }

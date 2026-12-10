@@ -14,7 +14,7 @@
   function compress(codes) { return codes.length > 10 ? codes.slice(0, 4).join(', ') + ' … ' + codes.slice(-2).join(', ') : codes.join(', '); }
   function optSummary(o) {
     o = Object.assign({}, A.DEFAULT_OPTIONS, o || {});
-    return 'Model ' + o.model + (o.model === 'A' ? ' · tek: ' + (o.oddSide === 'left' ? 'sol' : 'sağ') : '') + ' · başlangıç ' + o.start + ' · ' + (o.direction === 'desc' ? 'azalan' : 'artan') + ' · adım ' + o.step + ' · kapalı göz: ' + (o.disabledBays === 'skip' ? 'atla' : 'ayır') + ' · ardışık raf: ' + (o.perRack === 'restart' ? 'baştan' : 'devam');
+    return __('Model {0}{1} · başlangıç {2} · {3} · adım {4} · kapalı göz: {5} · ardışık raf: {6}', [o.model, o.model === 'A' ? ' ' + __('· tek: {0}', [o.oddSide === 'left' ? 'sol' : __('sağ')]) : '', o.start, o.direction === 'desc' ? 'azalan' : 'artan', o.step, o.disabledBays === 'skip' ? 'atla' : __('ayır'), o.perRack === 'restart' ? __('baştan') : 'devam']);
   }
   function sel(id, val, list) { return '<select id="' + id + '">' + list.map(function (x) { return '<option value="' + x[0] + '"' + (String(x[0]) === String(val) ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>'; }
 
@@ -24,30 +24,13 @@
     var unassigned = addressable.filter(function (a) { return !pc.owner[a.id]; });
     var ed = editId ? list.filter(function (x) { return x.id === editId; })[0] : null, o = Object.assign({}, A.DEFAULT_OPTIONS, ed ? ed.options : {});
     var dis = locked ? ' disabled' : '';
-    var h = '<div class="page"><h1>Adres Yönetimi</h1>' + tabs +
-      '<p class="lead">Adresleme kuralları koridor gruplarına <b>profil</b> olarak atanır; örneğin palet bölgesinde Model A, minirack bölgesinde Model B. "Profillere göre" adres oluşturulduğunda profili olmayan koridorlar adreslenmez.</p>' +
-      (locked ? '<div class="info warn">Onaylı plan kilitli.</div>' : '') +
-      (pc.conflicts.length ? '<div class="info warn">Çakışma: ' + esc(pc.conflicts.join(', ')) + '</div>' : '');
-    h += list.length ? '<table class="simple"><tr><th>Profil</th><th>Koridorlar</th><th>Kurallar</th><th></th></tr>' + list.map(function (x) {
+    var h = '<div class="page"><h1>' + __('Adres Yönetimi') + '</h1>' + tabs + '<p class="lead">' + __('Adresleme kuralları koridor gruplarına {0}profil{1} olarak atanır; örneğin palet bölgesinde Model A, minirack bölgesinde Model B. "Profillere göre" adres oluşturulduğunda profili olmayan koridorlar adreslenmez.', ['<b>', '</b>']) + '</p>' + (locked ? ('<div class="info warn">' + __('Onaylı plan kilitli.') + '</div>') : '') + (pc.conflicts.length ? '<div class="info warn">' + __('Çakışma: {0}', [esc(pc.conflicts.join(', '))]) + '</div>' : '');
+    h += list.length ? '<table class="simple"><tr><th>' + __('Profil') + '</th><th>' + __('Koridorlar') + '</th><th>' + __('Kurallar') + '</th><th></th></tr>' + list.map(function (x) {
       var cs = codesOf(x.aisleIds || []);
-      return '<tr><td><b>' + esc(x.name) + '</b></td><td>' + cs.length + ' koridor<br><small>' + esc(compress(cs)) + '</small></td><td><small>' + esc(optSummary(x.options)) + '</small></td><td><button class="btn" data-pf-ed="' + x.id + '"' + dis + '>Düzenle</button> <button class="btn danger" data-pf-del="' + x.id + '"' + dis + '>Sil</button></td></tr>'; }).join('') + '</table>'
-      : '<div class="empty">Henüz profil yok. Profil olmadan adres oluşturma tüm koridorlara tek kural uygular.</div>';
-    h += '<div class="info" style="margin-top:8px">Profili olmayan adres taşıyan koridor: <b>' + unassigned.length + '</b>' + (unassigned.length ? ' (' + esc(compress(codesOf(unassigned.map(function (a) { return a.id; })))) + ')' : '') + '</div>';
-    h += '<h3 style="margin-top:20px">' + (ed ? 'Profili düzenle: ' + esc(ed.name) : 'Yeni profil') + '</h3><div class="card"><div class="form" style="grid-template-columns:1fr 2fr">' +
-      '<div class="field"><label>Profil adı</label><input id="pfName" value="' + esc(ed ? ed.name : 'Bölge ' + (list.length + 1)) + '"' + dis + '></div>' +
-      '<div class="field"><label>Koridorlar — "A01, A03", önek "B*", aralık "A01..A08"</label><input id="pfAisles" value="' + esc(ed ? codesOf(ed.aisleIds).join(', ') : '') + '"' + dis + '></div></div>' +
-      '<div class="btnrow" style="margin:6px 0"><button class="btn" data-pf="fromsel"' + dis + '>Depo Yerleşimi\'nde seçili koridorları al</button><button class="btn" data-pf="unassigned"' + dis + '>Profilsiz koridorların hepsini al</button></div>' +
-      '<div class="form" style="grid-template-columns:repeat(4,1fr)">' +
-      '<div class="field"><label>Model</label>' + sel('pfModel', o.model, [['A', 'A — tek/çift'], ['B', 'B — yüz başına kod']]) + '</div>' +
-      '<div class="field"><label>Tek numara / tek kod tarafı</label>' + sel('pfOdd', o.oddSide, [['left', 'Sol yüz'], ['right', 'Sağ yüz']]) + '</div>' +
-      '<div class="field"><label>Başlangıç numarası</label><input type="number" min="0" step="1" id="pfStart" value="' + o.start + '"></div>' +
-      '<div class="field"><label>Adım</label><input type="number" min="1" step="1" id="pfStep" value="' + o.step + '"></div>' +
-      '<div class="field"><label>Yön</label>' + sel('pfDir', o.direction, [['asc', 'Artan'], ['desc', 'Azalan']]) + '</div>' +
-      '<div class="field"><label>Kapalı gözler</label>' + sel('pfDis', o.disabledBays, [['reserve', 'Numara ayrılır'], ['skip', 'Atlanır']]) + '</div>' +
-      '<div class="field"><label>Aynı yüzde ardışık raflar</label>' + sel('pfRack', o.perRack, [['continue', 'Numara devam eder'], ['restart', 'Her rafta baştan']]) + '</div><div></div></div>' +
-      '<div class="btnrow"><button class="btn primary" data-pf="save"' + dis + '>' + (ed ? 'Profili güncelle' : 'Profil ekle') + '</button>' + (ed ? '<button class="btn" data-pf="cancel">Vazgeç</button>' : '') +
-      '<button class="btn" data-pf="generate"' + (list.length && !locked ? '' : ' disabled') + '>Profillere göre adres oluştur…</button></div>' +
-      (msg ? '<div class="info' + (/^Hata/.test(msg) ? ' warn' : '') + '" style="margin-top:8px">' + esc(msg) + '</div>' : '') + '</div></div>';
+      return '<tr><td><b>' + esc(x.name) + '</b></td><td>' + __('{0} koridor', [cs.length]) + '<br><small>' + esc(compress(cs)) + '</small></td><td><small>' + esc(optSummary(x.options)) + '</small></td><td><button class="btn" data-pf-ed="' + x.id + '"' + dis + '>' + __('Düzenle') + '</button> <button class="btn danger" data-pf-del="' + x.id + '"' + dis + '>' + __('Sil') + '</button></td></tr>'; }).join('') + '</table>'
+      : ('<div class="empty">' + __('Henüz profil yok. Profil olmadan adres oluşturma tüm koridorlara tek kural uygular.') + '</div>');
+    h += '<div class="info" style="margin-top:8px">' + __('Profili olmayan adres taşıyan koridor:') + ' <b>' + unassigned.length + '</b>' + (unassigned.length ? ' (' + esc(compress(codesOf(unassigned.map(function (a) { return a.id; })))) + ')' : '') + '</div>';
+    h += '<h3 style="margin-top:20px">' + (ed ? __('Profili düzenle: {0}', [esc(ed.name)]) : __('Yeni profil')) + '</h3><div class="card"><div class="form" style="grid-template-columns:1fr 2fr"><div class="field"><label>' + __('Profil adı') + '</label><input id="pfName" value="' + esc(ed ? ed.name : __('Bölge {0}', [list.length + 1])) + '"' + dis + '></div><div class="field"><label>' + __('Koridorlar — "A01, A03", önek "B*", aralık "A01..A08"') + '</label><input id="pfAisles" value="' + esc(ed ? codesOf(ed.aisleIds).join(', ') : '') + '"' + dis + '></div></div><div class="btnrow" style="margin:6px 0"><button class="btn" data-pf="fromsel"' + dis + '>' + __('Depo Yerleşimi\'nde seçili koridorları al') + '</button><button class="btn" data-pf="unassigned"' + dis + '>' + __('Profilsiz koridorların hepsini al') + '</button></div><div class="form" style="grid-template-columns:repeat(4,1fr)"><div class="field"><label>' + __('Model') + '</label>' + sel('pfModel', o.model, [['A', __('A — tek/çift')], ['B', __('B — yüz başına kod')]]) + '</div><div class="field"><label>' + __('Tek numara / tek kod tarafı') + '</label>' + sel('pfOdd', o.oddSide, [['left', __('Sol yüz')], ['right', __('Sağ yüz')]]) + '</div><div class="field"><label>' + __('Başlangıç numarası') + '</label><input type="number" min="0" step="1" id="pfStart" value="' + o.start + '"></div><div class="field"><label>' + __('Adım') + '</label><input type="number" min="1" step="1" id="pfStep" value="' + o.step + '"></div><div class="field"><label>' + __('Yön') + '</label>' + sel('pfDir', o.direction, [['asc', __('Artan')], ['desc', __('Azalan')]]) + '</div><div class="field"><label>' + __('Kapalı gözler') + '</label>' + sel('pfDis', o.disabledBays, [['reserve', __('Numara ayrılır')], ['skip', __('Atlanır')]]) + '</div><div class="field"><label>' + __('Aynı yüzde ardışık raflar') + '</label>' + sel('pfRack', o.perRack, [['continue', __('Numara devam eder')], ['restart', __('Her rafta baştan')]]) + '</div><div></div></div><div class="btnrow"><button class="btn primary" data-pf="save"' + dis + '>' + (ed ? __('Profili güncelle') : __('Profil ekle')) + '</button>' + (ed ? ('<button class="btn" data-pf="cancel">' + __('Vazgeç') + '</button>') : '') + '<button class="btn" data-pf="generate"' + (list.length && !locked ? '' : ' disabled') + '>' + __('Profillere göre adres oluştur…') + '</button></div>' + (msg ? '<div class="info' + (/^Hata/.test(msg) ? ' warn' : '') + '" style="margin-top:8px">' + esc(msg) + '</div>' : '') + '</div></div>';
     el.innerHTML = h; msg = '';
   }
 
@@ -59,8 +42,8 @@
     var ed = e.target.closest('[data-pf-ed]'); if (ed) { editId = ed.getAttribute('data-pf-ed'); rerender(); return; }
     var del = e.target.closest('[data-pf-del]');
     if (del) {
-      if (!del.getAttribute('data-confirm')) { del.setAttribute('data-confirm', '1'); del.textContent = 'Emin misiniz?'; return; }
-      store.exec(O.updatePlanMeta(p, { addressProfiles: list.filter(function (x) { return x.id !== del.getAttribute('data-pf-del'); }) }, 'Adres profili silindi'));
+      if (!del.getAttribute('data-confirm')) { del.setAttribute('data-confirm', '1'); del.textContent = __('Emin misiniz?'); return; }
+      store.exec(O.updatePlanMeta(p, { addressProfiles: list.filter(function (x) { return x.id !== del.getAttribute('data-pf-del'); }) }, __('Adres profili silindi')));
       return;
     }
     var b = e.target.closest('[data-pf]'); if (!b || b.disabled) return;
@@ -68,7 +51,7 @@
     if (k === 'cancel') { editId = null; rerender(); }
     if (k === 'fromsel') {
       var ids = store.selection.filter(function (id) { var o = p.objects[id]; return o && o.type === 'aisle' && o.addressable !== false; });
-      if (!ids.length) { msg = 'Hata: Depo Yerleşimi\'nde adres taşıyan koridor seçili değil.'; rerender(); return; }
+      if (!ids.length) { msg = __('Hata: Depo Yerleşimi\'nde adres taşıyan koridor seçili değil.'); rerender(); return; }
       document.getElementById('pfAisles').value = codesOf(ids).join(', ');
     }
     if (k === 'unassigned') {
@@ -77,17 +60,17 @@
     }
     if (k === 'save') {
       var r = A.aislesFromText(p, v('pfAisles'));
-      if (!r.ids.length) { msg = 'Hata: Koridor bulunamadı' + (r.unknown.length ? ' (' + r.unknown.join(', ') + ')' : '') + '.'; rerender(); return; }
+      if (!r.ids.length) { msg = __('Hata: Koridor bulunamadı{0}.', [r.unknown.length ? ' (' + r.unknown.join(', ') + ')' : '']); rerender(); return; }
       var start = Math.round(Number(v('pfStart'))), step = Math.round(Number(v('pfStep')));
-      if (!(start >= 0) || !(step >= 1)) { msg = 'Hata: başlangıç ≥ 0, adım ≥ 1 olmalı.'; rerender(); return; }
-      var prof = { id: editId || U.newId('prf'), name: v('pfName').trim() || 'Profil', aisleIds: r.ids,
+      if (!(start >= 0) || !(step >= 1)) { msg = __('Hata: başlangıç ≥ 0, adım ≥ 1 olmalı.'); rerender(); return; }
+      var prof = { id: editId || U.newId('prf'), name: v('pfName').trim() || __('Profil'), aisleIds: r.ids,
         options: { model: v('pfModel'), oddSide: v('pfOdd'), start: start, step: step, direction: v('pfDir'), disabledBays: v('pfDis'), perRack: v('pfRack') } };
       var next = editId ? list.map(function (x) { return x.id === editId ? prof : x; }) : list.concat([prof]);
       var pc2 = A.profileConflicts(p, next);
-      if (pc2.conflicts.length) { msg = 'Hata: ' + pc2.conflicts.join(', ') + '. Bir koridor yalnız bir profilde olabilir.'; rerender(); return; }
-      msg = (editId ? 'Profil güncellendi' : 'Profil eklendi') + ': ' + prof.name + ' (' + r.ids.length + ' koridor)' + (r.unknown.length ? '. Bulunamayan: ' + r.unknown.join(', ') : '') + '. Mevcut adresler değişmedi; uygulamak için "Profillere göre adres oluştur".';
+      if (pc2.conflicts.length) { msg = __('Hata: {0}. Bir koridor yalnız bir profilde olabilir.', [pc2.conflicts.join(', ')]); rerender(); return; }
+      msg = __('{0}: {1} ({2} koridor){3}. Mevcut adresler değişmedi; uygulamak için "Profillere göre adres oluştur".', [editId ? __('Profil güncellendi') : __('Profil eklendi'), prof.name, r.ids.length, r.unknown.length ? '. Bulunamayan: ' + r.unknown.join(', ') : '']);
       editId = null;
-      store.exec(O.updatePlanMeta(p, { addressProfiles: next }, 'Adres profili: ' + prof.name));
+      store.exec(O.updatePlanMeta(p, { addressProfiles: next }, __('Adres profili: {0}', [prof.name])));
     }
     if (k === 'generate') WDL.dialogs.addressGenerate({ scope: 'profiles' });
   }

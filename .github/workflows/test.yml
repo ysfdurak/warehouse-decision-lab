@@ -25,8 +25,8 @@ jobs:
         run: node --test tests/unit.test.js tests/mcp.test.js
       - name: Python + SQLite testleri
         run: python3 -m unittest tests/test_python_sqlite.py
-      - name: Çeviri denetimi (kaynaktaki her arayüz metninin İngilizcesi var)
-        run: python3 tools/ceviri/ceviri_kontrol.py
+      - name: Çeviri denetimi (her __() iletisi katalogda, yer tutucular uyumlu, __() dışında metin yok)
+        run: python3 tools/i18n/i18n_kontrol.py
       - name: Tek dosya sürümünü derle (dist/wdl.html + dist/3b)
         run: node tools/build.js
       - name: CSP satır içi betik özetleri güncel (unsafe-inline yok)
