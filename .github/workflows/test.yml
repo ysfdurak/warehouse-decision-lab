@@ -38,7 +38,7 @@ jobs:
       - name: Tarayıcı testleri (tek dosya sürümü, çift tıklama koşulu)
         run: python3 tests/ui_smoke.py --chrome "$(command -v google-chrome)" --file dist/wdl.html
       - name: Dağıtım paketi (wdl.html + 3b klasörü)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: wdl-dagitim
           path: |
