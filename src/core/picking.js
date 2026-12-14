@@ -23,7 +23,7 @@
   'use strict';
   var N = WDL.network, O = WDL.orders, SL = WDL.slotting, ST = WDL.stock;
 
-  var DEFAULTS = { batchSize: 1, strategy: 'nearest', keepRoutes: 40, maxOrders: 5000, similarWindow: 400 };
+  var DEFAULTS = { batchSize: 1, strategy: 'nearest', keepRoutes: 40, maxOrders: 5000, similarWindow: 400, ageWeight: 0 };
 
   /** SKU → adres listesi (assignment: carrierId → addressId). Sıfır stok toplama lokasyonu sayılmaz (R7.8). */
   function locations(plan, stockSet, assignment) {
@@ -102,10 +102,16 @@
    * R7.22 Benzer sipariş partileme: kalan ilk sipariş tohum; partiye, koridor kümesi partinin koridor
    * kümesine en çok benzeyen (Jaccard) sipariş eklenir. Arama, sıradaki 400 siparişle sınırlı (performans).
    * Dönen liste, ardışık bs'lik dilimler parti olacak şekilde yeniden sıralanmış siparişlerdir.
+   * R7.30 Sipariş yaşı ağırlığı (ageWeight, 0–1; Grosz ve Schnaars 2026): benzerlik partilemesi koridoru
+   * kimseyle paylaşmayan siparişi sona iter, bekleyen eski sipariş birikir. ageWeight > 0 iken tohum en eski
+   * kalan siparişdir ve aday puanı = Jaccard + ageWeight × yaş payı (en eski = 1, en yeni = 0). Sipariş tarihi
+   * (date) yoksa yaş payı herkeste 0'dır; ageWeight = 0 eski davranışın birebir aynısıdır.
    */
-  function similarBatches(list, bs, aisleOf) {
+  function similarBatches(list, bs, aisleOf, ageWeight) {
     var sets = list.map(function (o) { var s = {}; o.lines.forEach(function (l) { var a = aisleOf(l); if (a) s[a] = 1; }); return s; });
+    var w = Number(ageWeight) || 0, age = ageShares(list);
     var left = list.map(function (o, i) { return i; }), out = [];
+    if (w > 0) left.sort(function (a, b) { return age[b] - age[a] || a - b; });   // en eski önce (kararlı)
     while (left.length) {
       var seed = left.shift(), batch = [seed], uni = Object.assign({}, sets[seed]);
       while (batch.length < bs && left.length) {
@@ -113,13 +119,36 @@
         for (var k = 0; k < lim; k++) {
           var s = sets[left[k]], inter = 0, n = Object.keys(uni).length;
           Object.keys(s).forEach(function (a) { if (uni[a]) inter++; else n++; });
-          var j = n ? inter / n : 0; if (j > bv) { bv = j; bi = k; }
+          var j = (n ? inter / n : 0) + w * age[left[k]]; if (j > bv) { bv = j; bi = k; }
         }
         var pick = left.splice(bi, 1)[0]; batch.push(pick); Object.assign(uni, sets[pick]);
       }
       batch.forEach(function (i) { out.push(list[i]); });
     }
     return out;
+  }
+
+  /** Sipariş yaş payı: en eski tarihli 1, en yeni 0; tarihsiz ya da tek tarihli listede hepsi 0. */
+  function ageShares(list) {
+    var ds = list.map(function (o) { var d = null; o.lines.forEach(function (l) { if (l.date && (!d || l.date < d)) d = l.date; }); return d; });
+    var t = ds.filter(Boolean).map(function (d) { return Date.parse(d + 'T00:00:00Z'); });
+    if (t.length < 2) return ds.map(function () { return 0; });
+    var lo = Math.min.apply(null, t), hi = Math.max.apply(null, t);
+    return ds.map(function (d) { return !d || hi === lo ? 0 : (hi - Date.parse(d + 'T00:00:00Z')) / (hi - lo); });
+  }
+
+  /**
+   * R7.30 Bekleme: partileme sırası, siparişlerin geliş sırasına (tarih, sonra sipariş no) göre kaç parti geride
+   * kaldığını ölçer. wait = sipariş partisinin sırası − ilk gelen ilk çıkar (FIFO) sırasındaki partisi (> 0 ise geç).
+   * En çok geride kalan sipariş, benzerlik partilemesinin "unutulan sipariş" riskidir.
+   */
+  function waitStats(list, ordered, bs) {
+    var key = function (o) { var d = '9999-99-99'; o.lines.forEach(function (l) { if (l.date && l.date < d) d = l.date; }); return d + '|' + o.oid; };
+    var fifo = list.slice().sort(function (a, b) { var x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; }), rank = {};
+    fifo.forEach(function (o, i) { rank[o.oid] = Math.floor(i / bs); });
+    var max = 0, sum = 0, late = 0, worst = null;
+    ordered.forEach(function (o, i) { var w = Math.floor(i / bs) - rank[o.oid]; if (w > 0) { sum += w; late++; } if (w > max) { max = w; worst = o.oid; } });
+    return { max: max, sum: sum, late: late, n: ordered.length, worst: worst, batches: Math.ceil(ordered.length / bs) };
   }
 
   /**
@@ -192,7 +221,7 @@
     var zones = (opts.zones || []).filter(function (z) { return z && z.id; }), split = zones.length ? (opts.split || 'zoneType') : 'type';
     var zoneOf = zoneClassifier(plan, zones), zoneIds = zones.length ? zones.map(function (z) { return z.id; }).concat(['_nozone']) : ['_all'];
     var zoneDef = {}; zones.forEach(function (z) { zoneDef[z.id] = z; });
-    var tours = [], totals = Object.assign(emptyTotals(), { unfoundSkus: {}, byType: {}, byGroup: {}, methods: {}, split: split });
+    var tours = [], totals = Object.assign(emptyTotals(), { unfoundSkus: {}, byType: {}, byGroup: {}, methods: {}, split: split, wait: { n: 0, late: 0, sum: 0, max: 0, worst: null, group: null, batches: 0 } });
     typeIds.forEach(function (id) { totals.byType[id] = emptyTotals(); });
     // SKU → tip → düğümler (R7.12: listede ilk gelen tip)
     var skuType = {}, skuZone = {}, skuNodesByType = {}, nodeLevel = {}, nodeAddr = {}, skuSeq = {}, pseq = opts.pickSeq || null;
@@ -245,7 +274,10 @@
       if (!totals.byType[tid]) totals.byType[tid] = emptyTotals();
       var T = totals.byType[tid], bs = (split === 'zone' ? zd && Number(zd.batchSize) : batchOf[tid]) || (zd && Number(zd.batchSize)) || opts.batchSize;
       var GR = totals.byGroup[gk] = Object.assign(emptyTotals(), { zone: zid, zoneName: zd ? zd.name : zid === '_nozone' ? __('Bölge dışı') : __('Tüm depo'), type: tid, pickers: zd && zd.pickers ? Number(zd.pickers) : null });
-      if (opts.batching === 'similar' && bs > 1) list = similarBatches(list, bs, function (l) { var n = (skuNodesByType[l.sku] || [])[0]; return n === undefined ? null : g.nodes[n].aisleId; });
+      var arrived = list;
+      if (opts.batching === 'similar' && bs > 1) list = similarBatches(list, bs, function (l) { var n = (skuNodesByType[l.sku] || [])[0]; return n === undefined ? null : g.nodes[n].aisleId; }, opts.ageWeight);
+      var ws = waitStats(arrived, list, bs), W = totals.wait;
+      W.n += ws.n; W.late += ws.late; W.sum += ws.sum; W.batches += ws.batches; if (ws.max > W.max) { W.max = ws.max; W.worst = ws.worst; W.group = gk; }
       var cap = (opts.capByType || {})[tid] || (opts.capByType || {})._default || null;
       // R21.8 Tipe özel başlangıç/bitiş (ör. katın konveyör/asansör noktası): bölgesel kat toplaması
       var tdef = types.filter(function (x) { return x.id === tid; })[0], dkey = (zd && zd.depot) || (tdef && tdef.depot), dk = dkey ? g.keyNode[dkey] : undefined;
@@ -302,6 +334,10 @@
     totals.avgPerOrder = totals.orders ? totals.distance / totals.orders : 0;
     totals.avgPerLine = totals.found ? totals.distance / totals.found : 0;
     totals.unfoundSkuCount = Object.keys(totals.unfoundSkus).length; delete totals.unfoundSkus;
+    totals.wait.avg = totals.wait.n ? totals.wait.sum / totals.wait.n : 0;
+    // R7.31 Bölge boşalma dengesi: bölgelerin yürüme yükü en az / en çok (1 = dengeli). Tek bölgede tanımsız.
+    var zd2 = Object.keys(totals.byGroup).map(function (k) { return totals.byGroup[k]; }).filter(function (x) { return x.tours > 0 && x.zone !== '_all'; });
+    totals.zoneBalance = zd2.length >= 2 ? (function () { var v = zd2.map(function (x) { return x.distance; }); var mx = Math.max.apply(null, v); return mx > 0 ? Math.min.apply(null, v) / mx : 1; })() : null;
     return { totals: totals, tours: tours, graph: g, startNode: sN, endNode: eN, params: opts, heat: heat, pickTypes: types, plan: plan, stockSet: ctx.stockSet, assignment: ctx.assignment };
   }
 
@@ -373,5 +409,5 @@
     return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, distance: d, kind: ev.kind, stop: ev.kind === 'stop' ? ev.stop : null, done: done };
   }
 
-  WDL.picking = { zoneClassifier: zoneClassifier, skuMetrics: skuMetrics, capChunks: capChunks, similarBatches: similarBatches, DEFAULTS: DEFAULTS, STRATEGIES: STRATEGIES, locations: locations, simulate: simulate, tourPolyline: tourPolyline, tourTimeline: tourTimeline, timelineAt: timelineAt, classifier: classifier };
+  WDL.picking = { ageShares: ageShares, waitStats: waitStats, zoneClassifier: zoneClassifier, skuMetrics: skuMetrics, capChunks: capChunks, similarBatches: similarBatches, DEFAULTS: DEFAULTS, STRATEGIES: STRATEGIES, locations: locations, simulate: simulate, tourPolyline: tourPolyline, tourTimeline: tourTimeline, timelineAt: timelineAt, classifier: classifier };
 })(globalThis.WDL = globalThis.WDL || {});

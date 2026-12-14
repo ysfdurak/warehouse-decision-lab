@@ -31,6 +31,13 @@ Toplama Simülasyonu → Rota yöntemi listesinde seçilir.
 2. Partiye, koridor kümesi partinin koridorlarına en çok benzeyen sipariş eklenir (Jaccard).
 3. Sıralı partilemeye göre aynı tur sayısında daha kısa mesafe hedeflenir. Birim test bunu doğrular.
 
+**Sipariş yaşı ağırlığı (R7.30, 14 Aralık 2026):** Benzerlik partilemesi koridoru kimseyle paylaşmayan siparişi
+sona iter; sahada bu "unutulan sipariş" demektir ve kesim saatini kaçırır (Grosz ve Schnaars 2026). Ağırlık 0'dan
+büyükse tohum en eski siparişdir ve aday puanı = Jaccard + ağırlık × yaş payı (en eski 1, en yeni 0). Ağırlık 0 eski
+davranışın birebir aynısıdır (birim testi). Sonuçta iki gösterge: **en çok bekleyen sipariş** (geliş sırasına göre
+kaç parti geç toplandı) ve bölge varsa **bölge boşalma dengesi** (en az / en çok yürüme, R7.31). Bedeli: biraz daha
+uzun yürüme. Hangisinin ağır bastığını Kural kıyası (aşağıda) söyler.
+
 ## C. Slotting takas + birliktelik (R6.13–R6.16)
 
 **Nerede:** Adresleme Simülasyonu → Yöntem → "Takas + birliktelik (mevcuttan)".
@@ -41,6 +48,12 @@ Toplama Simülasyonu → Rota yöntemi listesinde seçilir.
 - λ = 0 ise yalnızca hızlı ürünler yakına gelir. λ büyüdükçe aynı siparişte geçen ürünler birbirine yaklaşır.
 
 **Sonuç:** Hareket listesi artımlı slotting'deki gibi çıkar. Senaryo olarak kaydedilir ve karşılaştırmaya girer.
+
+**ABC ile kıyas (R6.18, 14 Aralık 2026):** Sonuçlar → "Birlikte sipariş: ABC ile kıyas". Aynı başlangıçtan iki takas
+yerleşimi kurulur: yalnız sıklık (λ = 0) ve sıklık + birliktelik (Parametreler'deki λ). Üçü (mevcut, yalnız ABC, ABC +
+birliktelik) aynı siparişlerle yürütülür; tablo toplam ve sipariş başı yürümeyi, hareket sayısını ve ABC'ye göre farkı
+verir. Altında en sık birlikte çıkan 5 ürün çifti. Neden: karışık rafta birlikte çıkan ürünü yakına koymak, yalnız
+ABC'nin göremediği kazancı yakalayabilir (Yamashita ve ark.); ama her depoda kazanç çıkmaz, kıyas bunu ölçer.
 
 ## D. Analizler
 
@@ -55,10 +68,33 @@ Toplama Simülasyonu → Rota yöntemi listesinde seçilir.
 | 7 | Kalibrasyon | Toplama | Gerçek toplama kaydından hız, durak, satır ve adet süresi önerisi (R², hata) |
 | 8 | Sürüm farkı | Veri Yönetimi | İki plan sürümü arasında taşınan / eklenen / silinen nesneler, adres kodu değişiklikleri, etkilenen stok |
 | 9 | Çıktılar | Toplama | Adres etiketi, hareket iş emri (toplama yolu sırasıyla), toplama listesi (HTML, yazdırılır) |
+| 10 | Kural kıyası (R8.8) | Sonuçlar | İki kural arasında sipariş başı süre farkı, %95 güven aralığı ve "anlamlı mı" |
+| 11 | Birlikte sipariş kıyası (R6.18) | Sonuçlar | Yalnız ABC ile ABC + birliktelik yerleşiminin yürüme farkı, en sık çiftler |
+| 12 | Yük adaleti ve olay günlüğü (R14.4–R14.5) | Toplama (Sıkışma kartı) | Jain endeksi; Disco/ProM/pm4py için olay günlüğü CSV |
+
+**Kural kıyası nasıl çalışır (Guerrazzi ve Vandin 2026):** Toplu deney tek bir sipariş setinde tek bir sayı verir;
+iki kuralın farkı o güne özgü olabilir. Kıyas siparişleri bloklara böler (5+ farklı gün varsa gün, yoksa 50
+siparişlik dilim), iki kuralı her blokta çalıştırır ve farkı blok blok eşleştirir (aynı siparişler, aynı gün: gün
+etkisi farktan düşer). Fark ortalamasının %95 güven aralığı t dağılımıyla hesaplanır. Aralık, A kuralının sipariş
+başı süresinin ±%5'ine daralınca (en az 5 blok) durur; yoksa bütün bloklar kullanılır. **Aralık sıfırı içeriyorsa
+fark rastlantıdan ayırt edilemez:** ekran bunu açıkça yazar. Simülasyon kuralları deterministik olduğu için
+"tekrar" aynı sonucu verir; belirsizlik sipariş karışımından gelir, bu yüzden tekrar birimi gündür.
+
+**Jain endeksi:** (Σx)² / (n·Σx²), x = toplamacı başına iş süresi. 1 = eşit, 1/n = bütün iş tek kişide. Toplam süre
+kısalırken yükün tek kişiye binip binmediğini gösterir.
+
+**Olay günlüğü:** Her tur bir vaka (case_id), olaylar tur başlangıcı, yürüme ve toplama durağı; kaynak = toplamacı
+(sıkışma hesabındaki ilk boşalan toplamacı ataması). Süreç haritası uygulamada çizilmez: CSV, süreç madenciliği
+araçlarının beklediği sütunlarla iner (case_id, activity, resource, start/end timestamp).
+
+**Referans senaryolar (`tests/referans.test.js`):** Cevabı elle bilinen 8 küçük durum her değişiklikte çalışır: tek
+durakta gidiş-dönüş = 2 × en kısa yol, aynı adreste ikinci satır mesafe eklemez, tek turdaki iki sipariş iki ayrı
+turdan uzun olamaz, tur süresi = elle hesap, vardiya akışında işlenen = kapasite × saat, Jain'in uç değerleri, güven
+aralığının elle hesabı, FIFO beklemesi. Beklenen değer kodun kendi çıktısından değil formülden gelir.
 
 **Kod:**
-- `src/core/analysis.js` (1–3)
-- `src/core/opsAnalysis.js` (4–6)
+- `src/core/analysis.js` (1–3, 10–11)
+- `src/core/opsAnalysis.js` (4–6, 12)
 - `src/core/toolsKit.js` (7–9)
 - Arayüz: `src/ui/labViews.js`
 
