@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Çevrimdışı: dış kaynak yüklenmez, veri dışarı gönderilmez -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; font-src 'self'; object-src 'none'">
+<meta name="geri-bildirim" data-proje="WDL">
 <title>Warehouse Decision Lab — Fiziksel Depo Editörü</title>
 <link rel="stylesheet" href="src/styles/app.css">
 </head>
@@ -131,5 +132,7 @@
 <script src="src/ui/view3d.js"></script>
 <script src="src/ui/paramViews.js"></script>
 <script src="src/ui/app.js"></script>
+<!-- Geri bildirim ver: ağ isteği göndermez; derlemede gömülür, ayar üstteki meta etiketinde (gizli depo: GitHub düğmesi çıkmaz; kurum adresi data-adres) -->
+<script src="src/geri-bildirim.js"></script>
 </body>
 </html>
