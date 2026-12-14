@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **192** kural: ✅ 42 · 🟡 133 · ⬜ 17.
+Toplam **198** kural: ✅ 42 · 🟡 139 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -172,6 +172,7 @@ Kod: `slotting.js` (`run`)
 | R6.15 | Kabul | Yalnız amacı düşüren takas (açgözlü); 20.000 deneme; tohumlu rastgele | 🟡 ⚙ | Sonuç |
 | R6.16 | Birliktelik | Aynı siparişte geçen SKU çiftleri (sipariş başına en çok 30 SKU, en çok 60.000 çift); önerilerin yarısı en sık birlikte geçen SKU'nun yakınına | 🟡 ⚙ | Sonuç |
 | R6.17 | Kullanılmayan adres | Pasif adres ve koridor ağına bağlı olmayan (erişilemeyen) adres yerleşime alınmaz | 🟡 | Sonuç |
+| R6.18 | Birlikte sipariş kıyası | Yalnız sıklık (ABC, λ = 0) ile sıklık + birliktelik (λ > 0) yerleşimi aynı siparişlerle toplam yürümede kıyaslanır; en sık 5 çift listelenir (Yamashita ve ark., karışık raf) | 🟡 | Sonuç |
 
 ## R7 — Toplama simülasyonu
 Kod: `network.js`, `picking.js`
@@ -205,6 +206,8 @@ Kod: `network.js`, `picking.js`
 | R7.27 | Bölge ayarları | Başlangıç/bitiş (kapı, alan, kat geçişi), parti, toplamacı (bölge bazında yük) — boş = tipin/genel değer | 🟡 ⌨ | Sonuç |
 | R7.28 | SKU'nun bölgesi | Önce tip (R7.12), sonra o tipin adreslerinden listede önce gelen bölge; toplama yolu tanımlıysa tek adres (R7.14) | 🟡 GEÇİCİ | Sonuç |
 | R7.29 | Bulunamayan satır | Lokasyonu olmayan (stokta bulunmayan) satır "bulunamadı" sayılır; mesafeye ve süreye katılmaz, sayısı raporlanır | 🟡 | Sonuç |
+| R7.30 | Sipariş yaşı ağırlığı | Benzer partilemede tohum en eski sipariş, aday puanı = Jaccard + ağırlık × yaş payı (0 = kapalı, eski davranış); bekleme = partinin FIFO sırasına göre kaç parti geride kaldığı (Grosz ve Schnaars 2026) | 🟡 ⚙ | Sonuç |
+| R7.31 | Bölge boşalma dengesi | Bölgelerin yürüme yükü en az / en çok (1 = dengeli); tek bölgede gösterilmez | 🟡 | Sonuç |
 
 ## R8 — Senaryo ve karşılaştırma
 Kod: `ui/simViews.js`
@@ -218,6 +221,7 @@ Kod: `ui/simViews.js`
 | R8.5 | Ölçütler | Yürüme, sipariş başı süre, kişi-saat/gün, yıllık maliyet, hareket, geri dönüş, bulunamayan satır | 🟡 | Kod/görünüm |
 | R8.6 | Senaryo güncelliği | Parmak izi: yerleşim, adres, kapasite, stok seti/güncelleme, sipariş seti; değişince "güncel değil" | 🟡 | Doğrulama |
 | R8.7 | Karar raporu | Özet, karşılaştırma, plan görseli, varsayımlar, veri/doğrulama durumu (HTML → PDF) | 🟡 | Kod/görünüm |
+| R8.8 | Kural kıyası (güven aralığı) | İki kural aynı sipariş bloklarında (5+ farklı gün varsa gün, yoksa 50'lik dilim) eşleştirilmiş; ölçü sipariş başı saniye; fark %95 güven aralığıyla; yarı genişlik A kuralının %5'ine inince (en az 5 blok) durur; aralık 0'ı içeriyorsa "anlamlı değil" (Guerrazzi ve Vandin 2026) | 🟡 ⚙ | Sonuç |
 
 ## R10 — Süre ve maliyet modeli
 Kod: `timeModel.js` — tüm değerler **birlikte değerlendirilecek**
@@ -253,6 +257,8 @@ Kod: `timeModel.js` — tüm değerler **birlikte değerlendirilecek**
 | R14.1 | Tur dağıtımı | Sıradaki tur ilk boşalan toplamacıya | 🟡 | Sonuç |
 | R14.2 | Çakışma | Aynı koridorda aynı anda ≥ 2 toplamacı | 🟡 | Sonuç |
 | R14.3 | Bekleme | Dar koridorda (< 2,5 m) çakışma süresinin %50'si; geniş koridorda 0 | 🟡 saha verisiyle ayarlanmalı ⚙ | Sonuç |
+| R14.4 | Yük adaleti | Jain endeksi (Σx)² / (n·Σx²) toplamacı başına iş süresiyle; 1 eşit, 1/n tek kişide | 🟡 | Sonuç |
+| R14.5 | Olay günlüğü | Her tur bir vaka; tur başlangıcı, yürüme, toplama durağı olayları; kaynak = toplamacı (R14.1 dağıtımı); CSV süreç madenciliği araçları (Disco, ProM, pm4py) için | 🟡 | Kod/görünüm |
 
 ## R15 — Vardiya akışı
 

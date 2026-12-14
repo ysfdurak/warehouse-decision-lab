@@ -1,5 +1,14 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-14 · makale önerileri
+
+- **Sipariş yaşı ağırlığı (R7.30, Ö-001):** Benzer partilemede eski siparişe öncelik; sonuçta "en çok bekleyen sipariş" (kaç parti geç) ve bölge boşalma dengesi (R7.31). Ağırlık 0 eski davranışla birebir.
+- **Kural kıyası (R8.8, Ö-013):** İki kural gün/dilim bloklarında eşleştirilmiş; fark %95 güven aralığıyla, aralık hedefe daralınca durur; "anlamlı değil" açıkça yazılır.
+- **Yük adaleti ve olay günlüğü (R14.4–R14.5, Ö-013):** Sıkışma kartında Jain endeksi; süreç madenciliği için olay günlüğü CSV.
+- **Birlikte sipariş: ABC ile kıyas (R6.18, Ö-027):** Yalnız ABC ile ABC + birliktelik yerleşimi aynı siparişlerle yürüme farkında; en sık çiftler.
+- **Referans senaryolar (Ö-005):** `tests/referans.test.js`, cevabı elle bilinen 8 senaryo; `npm test` ve CI'da.
+- 113 çekirdek/MCP/referans testi, 219 tarayıcı kontrolü (Türkçe ve İngilizce).
+
 ## 0.1.0 — 2026-12-09
 
 İlk sürüm (depoya ilk yükleme). Aşamalar 1–6 tek sürümde:

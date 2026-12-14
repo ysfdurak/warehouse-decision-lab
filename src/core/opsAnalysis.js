@@ -89,7 +89,44 @@
     });
     rows.sort(function (x, y) { return y.overlapSec - x.overlapSec; });
     var makespan = Math.max.apply(null, free);
-    return { rows: rows, pickers: pickers, tours: res.tours.length, workSec: work, makespanSec: makespan, overlapSec: overlapT, delaySec: delayT, delayShare: work ? delayT / work : 0, opts: opts };
+    return { rows: rows, pickers: pickers, tours: res.tours.length, workSec: work, makespanSec: makespan, overlapSec: overlapT, delaySec: delayT, delayShare: work ? delayT / work : 0, opts: opts,
+      perPickerSec: free.slice(), jain: jain(free) };
+  }
+
+  /**
+   * R14.4 Jain adalet endeksi: (Σx)² / (n·Σx²). 1 = herkese eşit yük, 1/n = bütün yük tek kişide.
+   * Toplamacı ya da ekipman başına iş süresiyle hesaplanır; kural kıyasında "toplam süre kısaldı ama yük
+   * tek kişiye mi bindi?" sorusunu cevaplar. Hepsi 0 ise 1 (kimse çalışmadı, adaletsizlik yok).
+   */
+  function jain(xs) {
+    var s = 0, q = 0; xs.forEach(function (x) { s += x; q += x * x; });
+    return q > 0 ? s * s / (xs.length * q) : 1;
+  }
+
+  /**
+   * R14.5 Olay günlüğü: sıkışma hesabındaki toplamacı ataması ve tur zaman çizelgeleriyle her tur bir vaka,
+   * her adım bir olay. Sütunlar süreç madenciliği araçlarının (Disco, ProM, pm4py) beklediği biçimde:
+   * vaka, etkinlik, kaynak, başlangıç ve bitiş zaman damgası. Süreç haritası bu dosyadan o araçlarda çizilir.
+   * t0: vardiya başlangıcı (ISO, isteğe bağlı; yoksa 2026-01-01T08:00:00Z).
+   */
+  function eventLog(res, timeParams, pickers, t0) {
+    pickers = Math.max(1, Math.round(pickers || 1));
+    var base = Date.parse(t0 || '2026-01-01T08:00:00Z'), free = [], rows = [];
+    for (var k = 0; k < pickers; k++) free.push(0);
+    var ad = { start: __('Tur başlangıcı'), walk: __('Yürüme'), stop: __('Toplama durağı') };
+    function iso(sec) { return new Date(base + Math.round(sec * 1000)).toISOString().replace('.000Z', 'Z'); }
+    res.tours.forEach(function (tour, i) {
+      if (!tour.stops) return;
+      var tl = PK.tourTimeline(res, tour, timeParams), p = 0;
+      for (var j = 1; j < free.length; j++) if (free[j] < free[p]) p = j;
+      var st = free[p]; free[p] += tl.totalSec;
+      tl.events.forEach(function (e) {
+        if (e.t1 <= e.t0 && e.kind !== 'start') return;
+        rows.push({ caseId: 'T' + (i + 1), activity: ad[e.kind] || e.kind, resource: __('Toplamacı {0}', [p + 1]), start: iso(st + e.t0), end: iso(st + e.t1),
+          orders: (tour.orders || []).join(' '), stop: e.kind === 'stop' ? (tl.stops[e.stop] || {}).skus.join(' ') : '' });
+      });
+    });
+    return rows;
   }
 
   // ---------- O3 Vardiya akışı ----------
@@ -124,5 +161,5 @@
     return false;
   }
 
-  WDL.opsAnalysis = { DEFAULTS: DEFAULTS, replenishment: replenishment, congestion: congestion, aisleIntervals: aisleIntervals, shiftFlow: shiftFlow, PROFILES: PROFILES, inShift: inShift };
+  WDL.opsAnalysis = { jain: jain, eventLog: eventLog, DEFAULTS: DEFAULTS, replenishment: replenishment, congestion: congestion, aisleIntervals: aisleIntervals, shiftFlow: shiftFlow, PROFILES: PROFILES, inShift: inShift };
 })(globalThis.WDL = globalThis.WDL || {});

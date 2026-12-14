@@ -9,13 +9,14 @@
   var L = {
     exp: { strategies: ['nearest', 'nearest2opt', 'sshape', 'largestgap'], bs: '1, 4, 8', bm: ['sequential', 'similar'], res: null },
     sens: null, period: { res: null }, rep: { pickLevels: 1, res: null }, cong: { pickers: null, narrow: 2.5, factor: 0.5, res: null },
-    shift: { profile: 'morning', start: 8, cutoff: 16, custom: '', res: null }, calib: { rows: null, name: '', gap: 10, res: null }, diff: { a: '', b: '', res: null, plans: null }
+    shift: { profile: 'morning', start: 8, cutoff: 16, custom: '', res: null }, calib: { rows: null, name: '', gap: 10, res: null }, rules: { a: 0, b: 1, res: null }, aff: { res: null }, diff: { a: '', b: '', res: null, plans: null }
   };
   function S() { return WDL.simViews.state; }
   function api() { return WDL.simViews.api; }
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function n1(x) { return x === null || x === undefined || !isFinite(x) ? '—' : U.round(x, 1).toLocaleString('tr-TR'); }
   function pct(x) { return x === null || x === undefined || !isFinite(x) ? '—' : (x > 0 ? '+' : '') + Math.round(100 * x) + '%'; }
+  function n2(x) { return x === null || x === undefined || !isFinite(x) ? '—' : U.round(x, 2).toLocaleString('tr-TR'); }
   function pc(x) { return x === null || x === undefined || !isFinite(x) ? '—' : '%' + Math.round(100 * x); }
   function stLabel(k) { return PK.STRATEGIES[k] ? PK.STRATEGIES[k].label : k; }
   function card(title, body) { return '<h3 style="margin-top:20px">' + title + '</h3><div class="card">' + body + '</div>'; }
@@ -49,9 +50,42 @@
       b += (r.overlap ? ('<div class="info warn">' + __('Eğitim ve sınama dönemleri çakışıyor; sonuç iyimser olur.') + '</div>') : '') + '<table class="simple"><tr><th>' + __('Dönem') + '</th><th>' + __('Satır') + '</th><th>' + __('Mevcut: m/satır') + '</th><th>' + __('Eğitim yerleşimi: m/satır') + '</th><th>' + __('Kazanç') + '</th></tr><tr><td>' + __('Eğitim') + '</td><td>' + r.train.lines + '</td><td>' + n1(r.train.cur.perLine) + '</td><td>' + n1(r.train.lay.perLine) + '</td><td>' + pc(r.train.gain) + '</td></tr><tr><td>' + __('Sınama') + '</td><td>' + r.test.lines + '</td><td>' + n1(r.test.cur.perLine) + '</td><td>' + n1(r.test.lay.perLine) + '</td><td>' + pc(r.test.gain) + '</td></tr></table><div class="kpi"><div><b>' + pc(r.retention) + '</b><span>' + __('sınamada korunan kazanç') + '</span></div><div><b>' + pc(r.aDrift) + '</b><span>' + __('eğitimde A olup sınamada A olmayan SKU') + '</span></div><div><b>' + r.moves + '</b><span>' + __('gereken hareket') + '</span></div></div>';
     }
     h += card(__('3 · Dönem sınaması (mevsimsellik)'), b);
+    h += rulesCard() + affinityCard();
     h += financeCard();
     void opts;
     return h;
+  }
+
+  // ================= Kural kıyası (R8.8) ve birlikte sipariş (R6.18) =================
+  var RULES = function () {
+    return [
+      { label: __('En yakın · tek sipariş'), strategy: 'nearest', batchSize: 1, batching: 'sequential' },
+      { label: __('En yakın · parti 4 · sıralı'), strategy: 'nearest', batchSize: 4, batching: 'sequential' },
+      { label: __('En yakın · parti 4 · benzer'), strategy: 'nearest', batchSize: 4, batching: 'similar' },
+      { label: __('En yakın · parti 4 · benzer + yaş'), strategy: 'nearest', batchSize: 4, batching: 'similar', ageWeight: 0.5 },
+      { label: __('S-şekli · parti 4 · sıralı'), strategy: 'sshape', batchSize: 4, batching: 'sequential' },
+      { label: __('En iyisini seç · parti 4 · benzer'), strategy: 'best', batchSize: 4, batching: 'similar' }
+    ].filter(function (r) { return PK.STRATEGIES[r.strategy]; });
+  };
+  function rulesCard() {
+    var R = L.rules, list = RULES();
+    function sel(id, v) { return '<select id="' + id + '">' + list.map(function (r, i) { return '<option value="' + i + '"' + (i === v ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</select>'; }
+    var b = '<p class="hint">' + __('İki kural aynı sipariş bloklarında (gün; tarih yoksa 50 siparişlik dilim) çalışır, fark blok blok eşleştirilir. Aralık A kuralının sipariş başı süresinin ±%5\'ine daralınca durur. Aralık sıfırı içeriyorsa fark rastlantıdan ayırt edilemez.') + '</p><div class="form" style="grid-template-columns:1fr 1fr"><div class="field"><label>' + __('Kural A (taban)') + '</label>' + sel('rlA', R.a) + '</div><div class="field"><label>' + __('Kural B') + '</label>' + sel('rlB', R.b) + '</div></div><div class="btnrow"><button class="btn primary" data-lab="rulerun">' + __('Kıyasla') + '</button></div>';
+    if (R.res) {
+      var r = R.res, d = r.diff, sn = function (x) { return n1(x) + ' ' + __('sn'); };
+      b += '<div class="kpi"><div><b>' + sn(r.a.mean) + '</b><span>' + esc(r.labels[0]) + '</span></div><div><b>' + sn(r.b.mean) + '</b><span>' + esc(r.labels[1]) + '</span></div><div><b style="color:' + (!r.significant ? 'inherit' : d.mean < 0 ? 'var(--ok)' : 'var(--danger)') + '">' + (d.mean > 0 ? '+' : '') + sn(d.mean) + '</b><span>' + __('fark (B − A), %95 aralık {0} … {1}', [n1(d.lo), n1(d.hi)]) + '</span></div><div><b>' + r.used + ' / ' + r.blocksAvailable + '</b><span>' + (r.basis === 'day' ? __('gün kullanıldı') : __('sipariş dilimi kullanıldı')) + '</span></div></div>'
+        + '<div class="info' + (r.significant ? '' : ' warn') + '">' + (r.significant ? __('Fark anlamlı: B kuralı sipariş başına {0} ({1}) {2}.', [sn(Math.abs(d.mean)), pct(r.rel), d.mean < 0 ? __('daha hızlı') : __('daha yavaş')]) : __('Fark anlamlı değil: aralık sıfırı içeriyor. Bu veriyle iki kural arasında seçim yapmak için daha çok gün ya da sipariş gerekir.')) + (r.stoppedEarly ? ' ' + __('Aralık hedefe daraldığı için {0} blokta durdu.', [r.used]) : '') + '</div>';
+    }
+    return card(__('Kural kıyası (güven aralığı) — R8.8'), b);
+  }
+  function affinityCard() {
+    var F = L.aff, b = '<p class="hint">' + __('Yalnız sıklığa göre (ABC, λ = 0) ve sıklık + birlikte sipariş (λ) ile kurulan takas yerleşimi aynı siparişlerle yürütülür. Birlikte sık çıkan ürünler yakın adrese gelince toplam yürüme kısalır mı? λ değeri Parametreler\'den.') + '</p><div class="btnrow"><button class="btn primary" data-lab="affrun">' + __('ABC ile kıyasla') + '</button></div>';
+    if (F.res) {
+      var r = F.res, ad = { current: __('Mevcut yerleşim'), abc: __('Yalnız ABC (λ = 0)'), affinity: __('ABC + birlikte sipariş (λ = {0})', [r.lambda]) };
+      b += '<table class="simple"><tr><th>' + __('Yerleşim') + '</th><th>' + __('Toplam yürüme') + '</th><th>' + __('Sipariş başı') + '</th><th>' + __('Hareket') + '</th><th>' + __('ABC\'ye göre') + '</th></tr>' + r.rows.map(function (x) { return '<tr><td>' + ad[x.key] + '</td><td>' + n1(x.distance) + ' m</td><td>' + n1(x.perOrder) + ' m</td><td>' + (x.moves === undefined ? '—' : x.moves) + '</td><td>' + (x.key === 'abc' ? '—' : pct(x.vsAbc)) + '</td></tr>'; }).join('') + '</table>'
+        + '<p class="hint">' + __('En sık birlikte çıkan ürün çiftleri ({0} sipariş):', [r.orders]) + ' ' + r.pairs.map(function (p) { return esc(p.a) + ' + ' + esc(p.b) + ' (' + p.orders + ')'; }).join(' · ') + '</p>';
+    }
+    return card(__('Birlikte sipariş: ABC ile kıyas — R6.18'), b);
   }
 
   // ================= Yatırım ve büyüme (R17–R18) =================
@@ -84,7 +118,7 @@
     b = '<p class="hint">' + __('Son toplama simülasyonunun ayarlarıyla tüm turlar üretilir (en fazla 2000), toplamacılara sırayla dağıtılır. Aynı koridorda aynı anda ≥2 kişi = çakışma; dar koridorda çakışmanın bir payı bekleme sayılır (geçici katsayı).') + '</p><div class="form" style="grid-template-columns:repeat(3,1fr)"><div class="field"><label>' + __('Eşzamanlı toplamacı') + '</label><input type="number" id="labCp" min="1" max="200" value="' + (C.pickers || defP) + '"></div><div class="field"><label>' + __('Dar koridor eşiği (m)') + '</label><input type="number" id="labCn" min="0" step="0.1" value="' + C.narrow + '"></div><div class="field"><label>' + __('Bekleme payı (dar koridorda)') + '</label><input type="number" id="labCf" min="0" max="1" step="0.05" value="' + C.factor + '"></div></div><div class="btnrow"><button class="btn primary" data-lab="congrun">' + __('Sıkışmayı hesapla') + '</button></div>';
     if (C.res) {
       var c = C.res;
-      b += '<div class="kpi"><div><b>' + c.tours + '</b><span>' + __('tur') + '</span></div><div><b>' + TM.fmtDuration(c.makespanSec) + '</b><span>' + __('bitiş süresi ({0} kişi)', [c.pickers]) + '</span></div><div><b>' + __('{0} sa', [n1(c.overlapSec / 3600)]) + '</b><span>' + __('koridor çakışması') + '</span></div><div><b>' + pc(c.delayShare) + '</b><span>' + __('tahmini bekleme / iş süresi') + '</span></div></div><table class="simple"><tr><th>' + __('Koridor') + '</th><th>' + __('Genişlik') + '</th><th>' + __('Kullanım') + '</th><th>' + __('Çakışma') + '</th><th>' + __('En çok aynı anda') + '</th><th>' + __('Tahmini bekleme') + '</th></tr>' + c.rows.slice(0, 15).map(function (r) { return '<tr><td>' + esc(r.code) + '</td><td>' + n1(r.width) + ' m' + (r.narrow ? ' · dar' : '') + '</td><td>' + TM.fmtDuration(r.busySec) + '</td><td>' + TM.fmtDuration(r.overlapSec) + '</td><td>' + r.peak + '</td><td>' + TM.fmtDuration(r.delaySec) + '</td></tr>'; }).join('') + '</table>';
+      b += '<div class="kpi"><div><b>' + c.tours + '</b><span>' + __('tur') + '</span></div><div><b>' + TM.fmtDuration(c.makespanSec) + '</b><span>' + __('bitiş süresi ({0} kişi)', [c.pickers]) + '</span></div><div><b>' + __('{0} sa', [n1(c.overlapSec / 3600)]) + '</b><span>' + __('koridor çakışması') + '</span></div><div><b>' + pc(c.delayShare) + '</b><span>' + __('tahmini bekleme / iş süresi') + '</span></div><div><b style="color:' + (c.jain < 0.8 ? 'var(--warn)' : 'inherit') + '" title="' + __a('1 = herkese eşit iş; 1/kişi = bütün iş tek kişide (R14.4)') + '">' + n2(c.jain) + '</b><span>' + __('yük adaleti (Jain)') + '</span></div></div><div class="btnrow"><button class="btn" data-lab="eventlog">' + __('Olay günlüğünü indir (CSV)') + '</button><span class="hint">' + __('Her tur bir vaka; Disco, ProM ya da pm4py ile süreç haritası çizilir (R14.5).') + '</span></div><table class="simple"><tr><th>' + __('Koridor') + '</th><th>' + __('Genişlik') + '</th><th>' + __('Kullanım') + '</th><th>' + __('Çakışma') + '</th><th>' + __('En çok aynı anda') + '</th><th>' + __('Tahmini bekleme') + '</th></tr>' + c.rows.slice(0, 15).map(function (r) { return '<tr><td>' + esc(r.code) + '</td><td>' + n1(r.width) + ' m' + (r.narrow ? ' · dar' : '') + '</td><td>' + TM.fmtDuration(r.busySec) + '</td><td>' + TM.fmtDuration(r.overlapSec) + '</td><td>' + r.peak + '</td><td>' + TM.fmtDuration(r.delaySec) + '</td></tr>'; }).join('') + '</table>';
     }
     h += card(__('5 · Koridor sıkışması — R14'), b);
     // 6 Vardiya akışı
@@ -187,6 +221,21 @@
       L.rep.res = OP.replenishment(p, store.stock.plan, A.orders().lines, A.daysInData() || 1, { pickLevels: L.rep.pickLevels, taskMin: s.time.moveMin }); A.rerender();
     } else if (k === 'repcsv') {
       csv([['sku', 'gunluk_talep', 'gozde_miktar', 'yedek_miktar', 'yedek_tasiyici', 'karsilama_gun', 'ikmal_gun', 'uyari']].concat(L.rep.res.rows.map(function (r) { return [r.sku, U.round(r.daily, 2), r.pickQty, r.resQty, r.resCarriers, isFinite(r.cover) ? U.round(r.cover, 2) : '', U.round(r.tasksPerDay, 2), r.flag]; })), 'wdl-ikmal.csv');
+    } else if (k === 'rulerun') {
+      var Rr = L.rules, lst = RULES(); Rr.a = +document.getElementById('rlA').value || 0; Rr.b = +document.getElementById('rlB').value || 0;
+      if (Rr.a === Rr.b) throw new Error(__('Kural kıyası: iki farklı kural seçin.'));
+      run(__('Kurallar blok blok karşılaştırılıyor…'), function () {
+        A.readTime(); var asg = A.assignmentFor(s.pickSource).assignment, ctx = A.baseCtx();
+        Rr.res = AN.compareRules(ctx, Object.assign({ assignment: asg }, lst[Rr.a]), Object.assign({ assignment: asg }, lst[Rr.b]), A.simOpts({ heat: false }), s.time, {});
+      });
+    } else if (k === 'affrun') {
+      run(__('İki takas yerleşimi kuruluyor…'), function () {
+        var ctx = A.baseCtx(); L.aff.res = AN.affinityCompare(ctx, SL.currentAssignment(p, store.stock.plan), { lambda: s.lambda, iters: s.iters }, A.simOpts({ heat: false }), 5);
+      });
+    } else if (k === 'eventlog') {
+      A.readTime(); var a2 = A.assignmentFor(s.pickSource), res2 = PK.simulate(Object.assign({ assignment: a2.assignment }, A.baseCtx()), A.simOpts({ heat: false, keepRoutes: 2000, maxOrders: 5000 }));
+      var ev = OP.eventLog(res2, s.time, L.cong.res ? L.cong.res.pickers : 1);
+      csv([['case_id', 'activity', 'resource', 'start_timestamp', 'end_timestamp', 'orders', 'skus']].concat(ev.map(function (e) { return [e.caseId, e.activity, e.resource, e.start, e.end, e.orders, e.stop]; })), 'wdl-olay-gunlugu.csv');
     } else if (k === 'congrun') {
       var C = L.cong; C.pickers = Math.max(1, +document.getElementById('labCp').value || 1); C.narrow = +document.getElementById('labCn').value || 0; C.factor = Math.max(0, Math.min(1, +document.getElementById('labCf').value || 0));
       run(__('Turlar ve koridor çakışmaları hesaplanıyor…'), function () {

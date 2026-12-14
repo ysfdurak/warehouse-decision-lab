@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Çekirdek ve MCP testleri (bağımlılıksız)
-        run: node --test tests/unit.test.js tests/mcp.test.js
+        run: node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js
       - name: Python + SQLite testleri
         run: python3 -m unittest tests/test_python_sqlite.py
       - name: Çeviri denetimi (her __() iletisi katalogda, yer tutucular uyumlu, __() dışında metin yok)

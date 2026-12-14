@@ -68,6 +68,7 @@
     ['pick.capWeightKg', 'R7.23', __('Araç ağırlık kapasitesi (boş = sınırsız)'), 'kg', null, 0, 1e5, [T + 'capWeightKg']],
     ['pick.capVolumeL', 'R7.23', __('Araç hacim kapasitesi (boş = sınırsız)'), 'L', null, 0, 1e6, [T + 'capVolumeL']],
     ['pick.twoOptIters', 'R7.19', __('2-opt iyileştirme tur sınırı'), __('tur'), 50, 1, 1000, ['routing.DEFAULTS.twoOptIters']],
+    ['pick.ageWeight', 'R7.30', __('Benzer partilemede sipariş yaşı ağırlığı (0 = kapalı)'), '', 0, 0, 1, ['picking.DEFAULTS.ageWeight', SV + 'ageWeight']],
     ['pick.similarWindow', 'R7.22', __('Benzer sipariş partilemede bakılan sipariş sayısı'), __('sipariş'), 400, 10, 20000, ['picking.DEFAULTS.similarWindow']],
     ['pick.keepRoutes', 'R22.13', __('Saklanan (listelenen ve oynatılan) tur sayısı'), __('tur'), 40, 1, 2000, ['picking.DEFAULTS.keepRoutes']],
     ['pick.maxOrders', 'R7.9', __('Bir simülasyonda işlenen en çok sipariş'), __('sipariş'), 5000, 10, 200000, ['picking.DEFAULTS.maxOrders']],

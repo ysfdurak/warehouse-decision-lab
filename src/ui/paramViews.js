@@ -112,7 +112,7 @@
       var S = WDL.simViews.state;
       S.time = P.planTime(S.time);
       S.rules = Object.assign({}, WDL.slotting.DEFAULTS, { startKey: S.rules && S.rules.startKey });
-      S.maxMoves = P.get('slot.maxMoves'); S.minGain = P.get('slot.minGain'); S.lambda = P.get('slot.lambda'); S.iters = P.get('slot.iters'); S.batchSize = P.get('pick.batchSize');
+      S.maxMoves = P.get('slot.maxMoves'); S.minGain = P.get('slot.minGain'); S.lambda = P.get('slot.lambda'); S.iters = P.get('slot.iters'); S.batchSize = P.get('pick.batchSize'); S.ageWeight = P.get('pick.ageWeight');
       S.lastSlot = S.lastPick = S.compare = null;
       return WDL.simViews.api.saveCfg();
     }).then(function () { rerender(__('“{0}” planının süre, kaynak ve slotting ayarları parametre setine döndürüldü. Toplama tipleri, bölgeler ve kalibrasyon kaydı korundu.', [store.plan.name])); });

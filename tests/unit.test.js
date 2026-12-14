@@ -1526,6 +1526,64 @@ test('duyarlılık: her süre değeri %20 artınca iş yükü artar, hız artın
 test('belgelerdeki sayılar içerikle aynı: README test sayısı', () => {
   const fs = require('fs'), R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const unit = (R('tests/unit.test.js').match(/^test\(/gm) || []).length, mcp = (R('tests/mcp.test.js').match(/^test\(/gm) || []).length;
-  const m = R('README.md').match(/# (\d+) çekirdek \+ (\d+) MCP/); assert.ok(m, 'README test satırı');
-  assert.deepEqual([Number(m[1]), Number(m[2])], [unit, mcp], 'README test sayısı');
+  const m = R('README.md').match(/# (\d+) çekirdek \+ (\d+) MCP süreç testi \+ (\d+) referans/); assert.ok(m, 'README test satırı');
+  const ref = (R('tests/referans.test.js').match(/^test\(/gm) || []).length;
+  assert.deepEqual([Number(m[1]), Number(m[2]), Number(m[3])], [unit, mcp, ref], 'README test sayısı');
+});
+
+// ---------- Makale önerileri (14 Aralık 2026) ----------
+test('Ö-001 sipariş yaşı: ağırlık 0 eski partilemeyle birebir; ağırlık > 0 en çok bekleyenin gecikmesini azaltır', () => {
+  const { ctx, p, stock } = simCtx();
+  const dated = Object.assign({}, ctx.orderSet, { lines: OR.withSyntheticDates ? ctx.orderSet.lines : ctx.orderSet.lines });
+  // Sipariş numarası sırasıyla ters tarih: alfabetik ilk sipariş en yeni → benzerlik partilemesi yaşı hiç görmez
+  const ids = [...new Set(dated.lines.map((l) => l.orderId))].sort();
+  const dayOf = {}; ids.forEach((o, i) => { dayOf[o] = '2026-01-' + String(28 - Math.floor(i * 27 / ids.length)).padStart(2, '0'); });
+  const lines = dated.lines.map((l) => Object.assign({}, l, { date: dayOf[l.orderId] }));
+  const asg = SL.currentAssignment(p, stock), c2 = Object.assign({ assignment: asg, orderLines: lines }, ctx);
+  const o = { batchSize: 6, batching: 'similar', maxOrders: 300, heat: false };
+  const w0 = PK.simulate(c2, o).totals, w0b = PK.simulate(c2, Object.assign({ ageWeight: 0 }, o)).totals;
+  assert.equal(w0.distance, w0b.distance, 'ağırlık 0 = önceki davranış');
+  const w1 = PK.simulate(c2, Object.assign({ ageWeight: 1 }, o)).totals;
+  assert.ok(w1.wait.max < w0.wait.max, w1.wait.max + ' < ' + w0.wait.max);
+  assert.equal(w1.orders, w0.orders);
+  assert.equal(PK.simulate(c2, { batchSize: 6, batching: 'sequential', maxOrders: 300 }).totals.wait.n, w0.wait.n);
+  assert.deepEqual(PK.ageShares([{ lines: [{}] }, { lines: [{}] }]), [0, 0], 'tarihsiz: yaş payı 0');
+});
+
+test('Ö-013 kural kıyası: aynı kural farkı 0 ve anlamsız; farklı kural güven aralıklı, eşleştirilmiş', () => {
+  const { ctx, p, stock } = simCtx();
+  const asg = SL.currentAssignment(p, stock);
+  const a = { label: 'A', assignment: asg, strategy: 'nearest', batchSize: 1 };
+  const same = AN.compareRules(ctx, a, Object.assign({}, a, { label: 'A2' }), { maxOrders: 5000 }, {}, { blockSize: 30 });
+  assert.equal(same.diff.mean, 0); assert.equal(same.significant, false); assert.equal(same.basis, "day", "sentetik siparişler tarihli");
+  const b = { label: 'B', assignment: asg, strategy: 'nearest', batchSize: 4 };
+  const r = AN.compareRules(ctx, a, b, { maxOrders: 5000 }, {}, { blockSize: 30 });
+  assert.ok(r.used >= 5 && r.diff.lo <= r.diff.mean && r.diff.mean <= r.diff.hi);
+  assert.ok(r.diff.mean < 0, 'parti 4 sipariş başı süreyi kısaltır');
+  assert.equal(r.significant, r.diff.hi < 0);
+  assert.equal(AN.orderBlocks(ctx.orderSet.lines.map((l) => Object.assign({}, l, { date: undefined })), 30).basis, 'chunk', 'tarihsiz: 30\'luk dilim');
+  const blk = AN.orderBlocks(ctx.orderSet.lines, 30);
+  assert.equal(blk.blocks.reduce((s, x) => s + x.lines.length, 0), ctx.orderSet.lines.length, 'bloklar bütün satırları kapsar');
+});
+
+test('Ö-013 olay günlüğü ve Jain: her tur vaka, olaylar zaman sıralı, kaynak sayısı = toplamacı', () => {
+  const { ctx, p, stock } = simCtx();
+  const res = PK.simulate(Object.assign({ assignment: SL.currentAssignment(p, stock) }, ctx), { batchSize: 2, keepRoutes: 1e9, maxOrders: 60 });
+  const ev = OP.eventLog(res, {}, 3, '2026-03-02T08:00:00Z');
+  const cases = new Set(ev.map((e) => e.caseId)), kaynak = new Set(ev.map((e) => e.resource));
+  assert.equal(cases.size, res.tours.filter((t) => t.stops).length); assert.ok(kaynak.size <= 3 && kaynak.size >= 1);
+  ev.forEach((e) => assert.ok(e.end >= e.start));
+  assert.ok(ev.some((e) => e.activity === 'Toplama durağı' && e.stop));
+  const c = OP.congestion(res, {}, 3);
+  assert.equal(c.perPickerSec.length, 3); assert.ok(c.jain > 1 / 3 - 1e-9 && c.jain <= 1 + 1e-9);
+  assert.ok(Math.abs(c.perPickerSec.reduce((s, x) => s + x, 0) - c.workSec) < 1e-6);
+});
+
+test('Ö-027 birlikte sipariş: yalnız ABC ve ABC + birliktelik aynı siparişlerle kıyaslanır; en sık çiftler sayılır', () => {
+  const { ctx, p, stock } = simCtx();
+  const r = AN.affinityCompare(ctx, SL.currentAssignment(p, stock), { iters: 3000, seed: 3, lambda: 2 }, { maxOrders: 300 }, 3);
+  assert.deepEqual(r.rows.map((x) => x.key), ['current', 'abc', 'affinity']);
+  assert.equal(r.rows[1].vsAbc, 0); assert.ok(r.rows.every((x) => x.found === r.rows[0].found), 'aynı satırlar toplanır');
+  assert.ok(r.rows[1].distance < r.rows[0].distance, 'ABC mevcut yerleşimden kısa');
+  assert.equal(r.pairs.length, 3); assert.ok(r.pairs[0].orders >= r.pairs[2].orders && r.pairs[0].a < r.pairs[0].b);
 });
