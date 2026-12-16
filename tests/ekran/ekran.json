@@ -491,5 +491,179 @@
     }
    ]
   }
+ ],
+ "duzen": [
+  {
+   "ad": "overview",
+   "adimlar": [
+    {
+     "js": "() => WDL.ui.showView('overview')"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "layout",
+   "adimlar": [
+    {
+     "js": "() => WDL.ui.showView('layout')"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "address",
+   "adimlar": [
+    {
+     "js": "() => WDL.ui.showView('address')"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "slotting",
+   "adimlar": [
+    {
+     "js": "() => WDL.ui.showView('slotting')"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "picking",
+   "adimlar": [
+    {
+     "js": "() => WDL.ui.showView('picking')"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "inbound",
+   "adimlar": [
+    {
+     "js": "() => WDL.ui.showView('inbound')"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "outbound",
+   "adimlar": [
+    {
+     "js": "() => WDL.ui.showView('outbound')"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "params",
+   "adimlar": [
+    {
+     "js": "() => WDL.ui.showView('params')"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "results",
+   "adimlar": [
+    {
+     "js": "() => WDL.ui.showView('results')"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "data",
+   "adimlar": [
+    {
+     "js": "() => WDL.ui.showView('data')"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  }
+ ],
+ "bos": [
+  {
+   "ad": "SKU ana verisi",
+   "adimlar": [
+    {
+     "js": "() => WDL.ui.showView('data')"
+    },
+    {
+     "bekle": 400
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ],
+   "gonder": "[data-dl=skuadd]",
+   "degismez": "() => Object.keys(WDL.store.stock.plan.skus).length"
+  }
+ ],
+ "dosya": [
+  {
+   "ad": "Yerleşim karşılaştırması",
+   "adimlar": [
+    {
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('results'); await tik('[data-sim=cmprun]'); }"
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ],
+   "indir": "[data-sim=cmpexp]"
+  }
  ]
 }

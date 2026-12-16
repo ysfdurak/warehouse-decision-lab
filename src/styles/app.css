@@ -127,7 +127,8 @@ table.simple td, table.simple th { border-bottom: 1px solid var(--line2); paddin
 .form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
 .form .full { grid-column: 1 / -1; }
 .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; font-weight: 600; }
-.field input, .field select { width: 100%; height: 34px; border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; background: #fff; }
+.field { min-width: 0; }
+.field input, .field select { min-width: 0; width: 100%; height: 34px; border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; background: #fff; }
 .field input[readonly] { background: var(--bg); color: var(--muted); }
 .field input[type=checkbox], .check input { width: 18px; height: 18px; flex-shrink: 0; }
 .field input.bad { border-color: var(--danger); background: var(--danger-weak); }
@@ -211,6 +212,7 @@ dialog::backdrop { background: rgba(16,24,40,.45); }
   .sheet-handle { display: block; height: 6px; width: 40px; background: #c4ccd6; border-radius: 3px; margin: 6px auto 0; }
   .tb { height: 40px; padding: 0 12px; }
   .tb .lbl { display: none; }
+  .form[style*=repeat], .form[style*="1fr 1fr"] { grid-template-columns: 1fr 1fr !important; }   /* 4–5 sütunlu formlar telefonda okunmuyordu */
   .field input, .field select { height: 40px; }
   .field input[type=checkbox] { height: 20px; width: 20px; }
   .btn { height: 40px; }

@@ -14,6 +14,9 @@
   var G = WDL.geometry, M = WDL.model, O = WDL.ops, V = WDL.validation, U = WDL.util;
   var store = WDL.store, R = WDL.renderer;
 
+  // Sayı alanı odaktayken sayfa kaydırılırsa tarayıcı değeri değiştirir; parametre fark edilmeden kayardı.
+  document.addEventListener('wheel', function (e) { if (e.target === document.activeElement && e.target.type === 'number') e.target.blur(); }, { passive: true });
+
   var I = {
     mode: 'select', placeType: null, placeSubtype: null,
     multiToggle: false, spaceDown: false, lastPointer: null
