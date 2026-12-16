@@ -9,6 +9,8 @@
  *     ve bir bağlantı kenarıyla birleştirilir (T, L ve + kavşaklar tek yöntemle çözülür).
  *  3. Her adresin erişim noktası: adres yuvasının, bağlı olduğu koridorun orta hattına izdüşümü.
  *  4. Başlangıç/bitiş noktaları (kapı, alan, serbest nokta) en yakın koridor orta hattına dik bağlanır.
+ *     Yan yana (paralel) ve ortak kenarı olan iki koridor tek geniş koridor gibidir: ortak kenar boyunca her
+ *     duraktan karşıya geçilir. Tek bağlantı konursa rota koridorun ucuna kadar dolanır (Aralık 2026 düzeltmesi).
  *  5. Aynı orta hat üzerindeki ardışık noktalar mesafeleri kadar ağırlıklı kenarlarla bağlanır.
  * Varsayım (GEÇİCİ): koridor içinde yanal yürüme (orta hattan raf yüzüne) mesafeye eklenmez; tek yön kısıtı yoktur.
  */
@@ -46,6 +48,37 @@
     return best;
   }
 
+  /** Paralel iki koridorun ortak kenarı: a üzerinde [t0, t1] aralığı; paralel değilse ya da yalnız uç uca değiyorsa null */
+  function sharedEdge(a, b) {
+    if (Math.abs(a.d.x * b.d.y - a.d.y * b.d.x) > 0.01) return null;
+    var p = (b.s.x - a.s.x) * a.d.x + (b.s.y - a.s.y) * a.d.y, q = (b.e.x - a.s.x) * a.d.x + (b.e.y - a.s.y) * a.d.y;
+    var t0 = Math.max(0, Math.min(p, q)), t1 = Math.min(a.L, Math.max(p, q));
+    return t1 - t0 > TOL.touch ? [t0, t1] : null;
+  }
+
+  /** Ortak kenar içindeki her durağı (adres, kavşak, kapı) karşı koridora dik bağlar. Üçüncü paralel koridora da ulaşsın
+   *  diye yeni durak eklenmeyene kadar yinelenir; 1 cm içindeki duraklar yeniden kullanıldığı için sonludur. */
+  function linkParallel(pairs, segs, pts, links) {
+    var seen = {};
+    function join(x, y) {
+      var sx = segs[x], sy = segs[y], r = sharedEdge(sx, sy), near = {}, n = 0, k = x + '|' + y;
+      seen[k] = seen[k] || new Set(); seen[y + '|' + x] = seen[y + '|' + x] || new Set();
+      pts[y].forEach(function (q) { near[Math.round(q.t * 100)] = q; });
+      pts[x].slice().forEach(function (p) {
+        if (seen[k].has(p) || p.t < r[0] - 1e-9 || p.t > r[1] + 1e-9) return;
+        var w = at(sx, p.t), t = project(sy, w), c = Math.round(t * 100), q = near[c] || near[c - 1] || near[c + 1], z;
+        if (!q) { q = { t: t }; pts[y].push(q); near[c] = q; n++; }
+        seen[k].add(p); seen[y + '|' + x].add(q);
+        z = at(sy, q.t); links.push({ p1: p, p2: q, w: Math.hypot(w.x - z.x, w.y - z.y) });
+      });
+      return n;
+    }
+    for (var pass = 0, added = 1; added && pass < 20; pass++) {
+      added = 0;
+      pairs.forEach(function (c) { added += join(c[0], c[1]) + join(c[1], c[0]); });
+    }
+  }
+
   /**
    * Ağı kur. extra: [{ key, x, y }] — başlangıç/bitiş gibi serbest noktalar.
    * Dönüş: { nodes[], adj[], addrNode{addressId: nodeIdx}, keyNode{key: nodeIdx}, unreachableAddr[] , stats }
@@ -65,10 +98,12 @@
     var segs = {}, pts = {};
     aisles.forEach(function (a) { segs[a.id] = segOf(a); pts[a.id] = [{ t: 0 }, { t: segs[a.id].L }]; });
     var links = []; // [{a, t1, b, t2, w}]
+    var parallel = []; // ortak kenarı olan paralel koridor çiftleri (aşağıda, bütün duraklar eklendikten sonra bağlanır)
     var idx = new V.SpatialIndex(aisles);
     aisles.forEach(function (a) {
       idx.query(idx.boxes[a.id], TOL.touch).forEach(function (b) {
         if (a.id >= b.id || G.overlapDepth(a, b) < -TOL.touch || fl(a) !== fl(b)) return;
+        if (sharedEdge(segs[a.id], segs[b.id])) { parallel.push([a.id, b.id]); return; }
         var c = closestParams(segs[a.id], segs[b.id]);
         var r1 = { t: c.t1 }, r2 = { t: c.t2 };
         pts[a.id].push(r1); pts[b.id].push(r2);
@@ -94,6 +129,7 @@
       var r = { t: best.t }; pts[best.a].push(r);
       keyRef[p.key] = { ref: r, connector: best.d, x: p.x, y: p.y, floorId: p.floorId || fl(plan.objects[best.a]) };
     });
+    linkParallel(parallel, segs, pts, links);
     // Düğümlere dönüştür (aynı koridorda 1 cm içindeki noktalar birleşir)
     var nodes = [], adj = [];
     function addNode(x, y, aisleId, f) { nodes.push({ x: x, y: y, aisleId: aisleId, f: f }); adj.push([]); return nodes.length - 1; }
@@ -167,5 +203,11 @@
     });
   }
 
-  WDL.network = { TOL: TOL, build: build, dijkstra: dijkstra, path: path, anchorOptions: anchorOptions, closestParams: closestParams, segOf: segOf };
+  /** Varsayılan başlangıç/bitiş: sevkiyat alanı, yoksa ilk kapı/alan. Etikete değil nesnenin tipine bakar (etiket dile göre değişir). */
+  function defaultAnchor(plan) {
+    var an = anchorOptions(plan);
+    return an.filter(function (a) { var o = plan.objects[a.objectId]; return o.type === 'area' && o.subtype === 'shipping'; })[0] || an[0] || null;
+  }
+
+  WDL.network = { defaultAnchor: defaultAnchor, TOL: TOL, build: build, dijkstra: dijkstra, path: path, anchorOptions: anchorOptions, closestParams: closestParams, segOf: segOf };
 })(globalThis.WDL = globalThis.WDL || {});
