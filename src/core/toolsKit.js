@@ -37,7 +37,7 @@
       var t = parseTime(r.time), aid = byCode[String(r.address || '').trim()];
       if (!isFinite(t)) { badTime++; return; } if (!aid) { badAddr++; return; }
       var k = String(r.user || '-') + (r.tour ? '#' + r.tour : '');
-      (groups[k] = groups[k] || []).push({ t: t, addressId: aid, qty: Number(r.qty) || 0, tour: r.tour });
+      (groups[k] = groups[k] || []).push({ t: t, addressId: aid, qty: U.parseNum(r.qty) || 0, tour: r.tour });
     });
     var tours = [];
     Object.keys(groups).forEach(function (k) {
@@ -186,7 +186,7 @@
   // ---------- K3 ----------
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function page(title, body, extraCss) {
-    return '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>' + esc(title) + '</title><style>body{font:12px system-ui,Segoe UI,Arial,sans-serif;color:#111;margin:16px}h1{font-size:18px;margin:0 0 4px}.meta{color:#555;margin-bottom:12px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}.chk{width:24px}@media print{.noprint{display:none}body{margin:8mm}}' + (extraCss || '') + '</style></head><body><h1>' + esc(title) + '</h1><div class="meta">' + __('WDL · {0} · sentetik/yerel veri — cihaz dışına gönderilmedi', [esc(new Date().toLocaleString('tr-TR'))]) + '</div>' + body + '</body></html>';
+    return '<!DOCTYPE html><html lang="' + (globalThis.DIL === 'en' ? 'en' : 'tr') + '"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>' + esc(title) + '</title><style>body{font:12px system-ui,Segoe UI,Arial,sans-serif;color:#111;margin:16px}h1{font-size:18px;margin:0 0 4px}.meta{color:#555;margin-bottom:12px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eee}.chk{width:24px}@media print{.noprint{display:none}body{margin:8mm}}' + (extraCss || '') + '</style></head><body><h1>' + esc(title) + '</h1><div class="meta">' + __('WDL · {0} · sentetik/yerel veri — cihaz dışına gönderilmedi', [esc(new Date().toLocaleString('tr-TR'))]) + '</div>' + body + '</body></html>';
   }
 
   /** Adres etiketleri: yalnız okunur kod (büyük) + koridor/sıra/kat; filtre = koridor metni ("A01..A03") */
@@ -197,15 +197,24 @@
     return page(__('Adres etiketleri ({0})', [addresses.length]), body, '.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6mm}.lbl{border:1.5px solid #000;border-radius:3mm;padding:4mm;break-inside:avoid}.code{font:700 22px ui-monospace,Consolas,monospace;letter-spacing:1px}.sub{color:#333;margin-top:2mm}');
   }
 
-  /** Hareket iş emri: moves [{carrierId, sku, fromCode, toCode}], sıra = eski adres koduna göre (yürüme sırasına yakın) */
-  function workOrderHtml(name, moves, seq) {
+  /**
+   * Hareket iş emri: moves [{carrierId, sku, from, to, fromCode, toCode}], sıra = eski adres koduna göre (yürüme sırasına yakın).
+   * ctx = { plan, stockSet } verilirse sıra uygulanabilir yapılır (R6.19): hedef boşalmadan hareket yazılmaz, kapalı takas döngüsü
+   * bir taşıyıcının geçici alana alınmasıyla açılır. Bugünkü stokla yapılamayan hareketler ayrı listelenir.
+   */
+  function workOrderHtml(name, moves, seq, ctx) {
     var list = moves.slice();
     if (seq) list.sort(function (a, b) { return (seq[a.from] === undefined ? 1e12 : seq[a.from]) - (seq[b.from] === undefined ? 1e12 : seq[b.from]); });
     else list.sort(function (a, b) { return String(a.fromCode).localeCompare(String(b.fromCode), 'tr', { numeric: true }); });
-    var body = '<table><tr><th class="chk">✓</th><th>#</th><th>' + __('Taşıyıcı') + '</th><th>SKU</th><th>' + __('Nereden') + '</th><th>' + __('Nereye') + '</th><th>' + __('İmza / not') + '</th></tr>' + list.map(function (m, i) {
+    var S = ctx ? WDL.slotting.sequenceMoves(ctx.plan, ctx.stockSet, list) : null, tmp = __('GEÇİCİ ALAN');
+    if (S) list = S.steps.map(function (s) { return Object.assign({}, s.move, { fromCode: s.kind === 'in' ? tmp : s.move.fromCode, toCode: s.kind === 'out' ? tmp : s.move.toCode }); });
+    var head = !S ? '' : '<p>' + __('Adımlar sırayla uygulanır; her adımda hedef adres boştur.') + (S.tempSteps ? ' ' + __('{0} adım geçici alan kullanır; geçici alanda aynı anda en çok {1} taşıyıcı durur.', [S.tempSteps, S.tempMax]) : '') + '</p>'
+      + (S.blocked.length ? '<p><b>' + __('{0} hareket bugünkü stokla yapılamaz (listenin sonunda). Senaryoyu yeniden oluşturun.', [S.blocked.length]) + '</b></p>' : '');
+    var body = head + '<table><tr><th class="chk">✓</th><th>#</th><th>' + __('Taşıyıcı') + '</th><th>SKU</th><th>' + __('Nereden') + '</th><th>' + __('Nereye') + '</th><th>' + __('İmza / not') + '</th></tr>' + list.map(function (m, i) {
       return '<tr><td class="chk">☐</td><td>' + (i + 1) + '</td><td>' + esc(m.carrierId) + '</td><td>' + esc(m.sku) + '</td><td><b>' + esc(m.fromCode) + '</b></td><td><b>' + esc(m.toCode) + '</b></td><td></td></tr>';
-    }).join('') + '</table><p>' + __('Takas hareketlerinde iki taşıyıcı yer değiştirir: önce birini ara stok alanına alın.') + '</p>';
-    return page(__('Hareket iş emri — {0} ({1} hareket)', [name, list.length]), body);
+    }).join('') + '</table>' + (S && S.blocked.length ? '<h1 style="margin-top:16px">' + __('Yapılamayan hareketler') + '</h1><table><tr><th>' + __('Taşıyıcı') + '</th><th>' + __('Nereden') + '</th><th>' + __('Nereye') + '</th><th>' + __('Neden') + '</th></tr>' + S.blocked.map(function (b) {
+      return '<tr><td>' + esc(b.move.carrierId) + '</td><td>' + esc(b.move.fromCode) + '</td><td>' + esc(b.move.toCode) + '</td><td>' + esc(b.reason) + '</td></tr>'; }).join('') + '</table>' : '');
+    return page(__('Hareket iş emri — {0} ({1} hareket)', [name, moves.length - (S ? S.blocked.length : 0)]), body);
   }
 
   /** Toplama listesi: tur seq sırasıyla (aynı düğüm = aynı durak) */
