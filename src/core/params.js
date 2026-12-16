@@ -56,7 +56,7 @@
     ['time.lateral', 'R10.4', __('Durakta yanal yürüme (koridor genişliği kadar) sayılsın'), '', true, null, null, [T + 'lateral']],
     ['time.distanceFactor', 'R10.5', __('Mesafe katsayısı (kalibrasyonla ayarlanır)'), '×', 1.0, 0.1, 5, [T + 'distanceFactor']],
     ['time.workDays', 'R10.6', __('Yıllık iş günü'), __('gün'), 300, 1, 366, [T + 'workDays']],
-    ['time.hourlyCost', 'R10.6', __('Saatlik işçilik maliyeti'), __('TL/sa'), 250, 0, 1e6, [T + 'hourlyCost']],
+    ['time.hourlyCost', 'R10.6', __('Saatlik işçilik maliyeti (boş = TL hesaplanmaz)'), __('TL/sa'), null, 0, 1e6, [T + 'hourlyCost']],
     ['time.moveMin', 'R10.7', __('Palet/taşıyıcı hareketi süresi'), __('dk'), 4, 0, 240, [T + 'moveMin']],
     ['time.shiftHours', 'R10.8', __('Vardiya süresi'), __('sa'), 8, 0.5, 24, [T + 'shiftHours', OA + 'shift.shiftHours']],
     ['time.shiftsPerDay', 'R10.8', __('Günlük vardiya sayısı'), __('adet'), 1, 1, 4, [T + 'shiftsPerDay', OA + 'shift.shiftsPerDay']],

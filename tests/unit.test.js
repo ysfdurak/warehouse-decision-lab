@@ -634,6 +634,8 @@ test('süre/maliyet: mesafe + elleçleme → sipariş başı süre, kişi-saat, 
   assert.equal(Math.round(r.perOrderSec), 233);
   assert.ok(Math.abs(r.hoursPerDay - 233 * 100 / 3600) < 0.1);
   assert.ok(Math.abs(r.costPerYear - r.hoursPerDay * 200 * 250) < 1);
+  const bos = TM.compute(t, { profile: 'yaya', ordersPerDay: 100 });
+  assert.ok(bos.hoursPerDay > 0 && bos.costPerDay === null && bos.costPerYear === null, 'saatlik maliyet girilmeden TL üretilmez');
   const fast = TM.compute(t, { profile: 'forklift', lateral: false });
   assert.ok(fast.travelSec < r.travelSec);
   assert.ok(TM.check({ distanceFactor: 0 }).length > 0);

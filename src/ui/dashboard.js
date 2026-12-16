@@ -36,7 +36,7 @@
       [__('Sipariş başı süre'), lp ? TM.fmtDuration(lp.perOrderSec) : '—', lp ? __('{0} kişi-saat/gün', [n1(lp.hoursPerDay)]) : __('toplama simülasyonu yok')],
       [__('Satır / kişi-saat'), lp ? Math.round(lp.resources.modelLinesPerHour).toLocaleString('tr-TR') : '—', lp ? 'model' : ''],
       [__('Gereken toplamacı'), lp ? n1(lp.resources.neededPerShift) : '—', lp && s.time.pickers ? __('mevcut {0} · yük %{1}', [s.time.pickers, Math.round(100 * (lp.resources.load || 0))]) : __('vardiya başı')],
-      [__('Yıllık toplama maliyeti'), lp ? Math.round(lp.costPerYear).toLocaleString('tr-TR') + ' TL' : '—', lp ? __('{0} TL/sa', [s.time.hourlyCost]) : ''],
+      [__('Yıllık toplama maliyeti'), lp && lp.costPerYear !== null ? Math.round(lp.costPerYear).toLocaleString('tr-TR') + ' TL' : '—', !lp ? '' : lp.costPerYear === null ? __('saatlik maliyet girilmedi') : __('{0} TL/sa', [s.time.hourlyCost])],
       [__('İkmal yükü'), lab && lab.rep.res ? __('{0} sa/gün', [n1(lab.rep.res.hoursPerDay)]) : '—', lab && lab.rep.res ? __('{0} görev', [Math.round(lab.rep.res.tasksPerDay)]) : __('Toplama → İkmal')],
       [__('Senaryo'), s ? String(s.scenarios.length) : '0', __('kayıtlı slotting senaryosu')],
       [__('Model güveni'), conf ? conf.label : '—', conf ? conf.text : '']

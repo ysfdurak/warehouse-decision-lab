@@ -495,6 +495,12 @@ def main():
         # ---- Öncelik listesi 1–5 ----
         print('Öncelik listesi')
         pg.click('[data-lab=finrun]'); pg.wait_for_timeout(400)
+        check('Yatırım: saatlik maliyet girilmeden hesaplanmaz', pg.evaluate('WDL.simViews.state.time.hourlyCost') is None and pg.evaluate('WDL.labViews.state.fin.res') is None)
+        pg.click('#mainNav [data-view=picking]'); pg.wait_for_timeout(400)
+        pg.fill('[data-tm=hourlyCost]', '250'); pg.dispatch_event('[data-tm=hourlyCost]', 'change'); pg.wait_for_timeout(200)
+        pg.click('#mainNav [data-view=results]'); pg.wait_for_timeout(300)
+        pg.click('[data-sim=cmprun]'); pg.wait_for_timeout(2500)
+        pg.click('[data-lab=finrun]'); pg.wait_for_timeout(400)
         fin = pg.evaluate('WDL.labViews.state.fin.res')
         check('Yatırım: NPV, geri ödeme ve yıllık nakit tablosu', fin and len(fin['rows']) == 6 and 'net bugünkü değer' in pg.inner_text('#view-module'))
         check('Büyüme: yıl yıl toplamacı ve depolama doluluğu', pg.evaluate('WDL.labViews.state.fin.gr.rows.length') == 6 and 'Depolama' in pg.inner_text('#view-module'))
