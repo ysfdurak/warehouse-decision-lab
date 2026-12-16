@@ -1201,7 +1201,6 @@ window.I18N_EN = {
  "SKU listesini içe aktarın veya kodu düzeltin.": "Import the SKU list or correct the code.",
  "SKU silindi: {0}": "SKU deleted: {0}",
  "Saatlik akış": "Hourly flow",
- "Saatlik işçilik maliyeti": "Hourly labour cost",
  "Saatlik kapı kullanımı (kapı başına doluluk)": "Hourly dock use (occupancy per dock)",
  "Saatlik maliyet (TL)": "Hourly cost (TL)",
  "Saatlik maliyet negatif olamaz.": "Hourly cost cannot be negative.",
@@ -2397,5 +2396,12 @@ window.I18N_EN = {
  "✓ Kural ihlali yok.": "✓ No rule violations.",
  "✓ Çakışma veya sınır ihlali yok.": "✓ No overlaps or boundary violations.",
  "⟳ Yenile": "⟳ Refresh",
- "🔒 Bu plan {0}onaylı (v{1}){2} ve kilitli. Değiştirmek için": "🔒 This plan {0}is approved (v{1}){2} and locked. To change it, use"
+ "🔒 Bu plan {0}onaylı (v{1}){2} ve kilitli. Değiştirmek için": "🔒 This plan {0}is approved (v{1}){2} and locked. To change it, use",
+ "Saatlik işçilik maliyeti (boş = TL hesaplanmaz)": "Hourly labour cost (blank = no TL figures)",
+ "boş = TL yok": "blank = no TL",
+ "yıllık toplama maliyeti (saatlik maliyeti girin)": "annual picking cost (enter the hourly cost)",
+ "saatlik maliyet girilmedi": "hourly cost not entered",
+ "Önce toplama ekranında saatlik maliyeti girin; tasarruf bu değerle hesaplanır.": "Enter the hourly cost on the picking screen first; the saving is calculated from it.",
+ ", günlük iş yükü {0}{1} kişi-saat{2} azalır. Saatlik maliyet girilmediği için TL karşılığı verilmedi.": ", the daily workload falls by {0}{1} person-hours{2}. No TL figure is given because the hourly cost was not entered.",
+ "{0} · {1} gün · maliyet girilmedi": "{0} · {1} days · cost not entered"
 };

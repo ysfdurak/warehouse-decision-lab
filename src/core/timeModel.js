@@ -8,7 +8,7 @@
  *  R10.3 Kat başı ek süre: adresin raf katı sırası × sn (zemin = 0)
  *  R10.4 Yanal mesafe: her durakta koridor genişliği kadar ek yürüme (orta hat → raf yüzü → orta hat)
  *  R10.5 Mesafe katsayısı (kalibrasyonla ayarlanır): model mesafesi × katsayı
- *  R10.6 Günlük sipariş adedi (boşsa sipariş setinin günlük ortalaması), yıllık iş günü, saatlik maliyet (TL)
+ *  R10.6 Günlük sipariş adedi (boşsa sipariş setinin günlük ortalaması), yıllık iş günü, saatlik maliyet (TL; boşsa TL sonucu verilmez)
  *  R10.7 Palet/taşıyıcı hareketi süresi (dk) — artımlı slotting maliyeti için
  *  R10.8 Kaynak: toplamacı sayısı, vardiya süresi (sa), günlük vardiya sayısı, verimlilik (%) —
  *        kapasite = kişi × vardiya süresi × vardiya sayısı × verimlilik; yük = model iş yükü / kapasite
@@ -30,7 +30,7 @@
     },
     perTourSec: 60, perStopSec: 8, perLineSec: 10, perUnitSec: 2, perLevelSec: 6,
     lateral: true, distanceFactor: 1.0,
-    ordersPerDay: null, workDays: 300, hourlyCost: 250, moveMin: 4,
+    ordersPerDay: null, workDays: 300, hourlyCost: null, moveMin: 4,
     pickers: null, shiftHours: 8, shiftsPerDay: 1, utilization: 85, obsLinesPerShift: null,
     pickTypes: [], zones: [], split: 'zoneType',
     perCaseSec: 6, capWeightKg: null, capVolumeL: null, calibration: null
@@ -79,7 +79,7 @@
     ['perTourSec', 'perStopSec', 'perLineSec', 'perUnitSec', 'perLevelSec', 'moveMin'].forEach(function (k) { if (!(Number(q[k]) >= 0)) e.push(__('{0} 0 veya pozitif olmalı.', [k])); });
     if (!(q.distanceFactor > 0)) e.push(__('Mesafe katsayısı 0\'dan büyük olmalı.'));
     if (!(q.workDays > 0 && q.workDays <= 366)) e.push(__('Yıllık iş günü 1–366 olmalı.'));
-    if (!(q.hourlyCost >= 0)) e.push(__('Saatlik maliyet negatif olamaz.'));
+    if (q.hourlyCost !== null && !(q.hourlyCost >= 0)) e.push(__('Saatlik maliyet negatif olamaz.'));
     if (q.pickers !== null && !(q.pickers >= 0)) e.push(__('Toplamacı sayısı 0 veya pozitif olmalı.'));
     if (!(q.shiftHours > 0 && q.shiftHours <= 24)) e.push(__('Vardiya süresi 0–24 saat olmalı.'));
     if (!(q.shiftsPerDay >= 1 && q.shiftsPerDay <= 4)) e.push(__('Günlük vardiya sayısı 1–4 olmalı.'));
@@ -144,7 +144,7 @@
     var res = {
       travelM: travelM, travelSec: travelSec, handlingSec: handlingSec, totalSec: totalSec, perOrderSec: perOrderSec,
       travelShare: totalSec ? travelSec / totalSec : 0, dailyOrders: dailyOrders, hoursPerDay: hoursPerDay,
-      costPerDay: hoursPerDay * p.hourlyCost, costPerYear: hoursPerDay * p.hourlyCost * p.workDays, params: p, parts: parts
+      costPerDay: p.hourlyCost === null ? null : hoursPerDay * p.hourlyCost, costPerYear: p.hourlyCost === null ? null : hoursPerDay * p.hourlyCost * p.workDays, params: p, parts: parts
     };
     res.resources = resources(res, totals, p, scale);
     return res;
@@ -195,7 +195,7 @@
 
   /** Hareket maliyeti ve geri dönüş süresi (gün). savingPerDayH: günlük kişi-saat kazancı */
   function moveEconomics(moves, savingPerDayH, params) {
-    var p = normalize(params), hours = moves * p.moveMin / 60, cost = hours * p.hourlyCost;
+    var p = normalize(params), hours = moves * p.moveMin / 60, cost = p.hourlyCost === null ? null : hours * p.hourlyCost;
     return { hours: hours, cost: cost, paybackDays: savingPerDayH > 0 ? hours / savingPerDayH : null };
   }
 
