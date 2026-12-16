@@ -32,7 +32,7 @@
     <div class="lockbar hidden" id="lockbar"></div>
     <div class="workspace">
       <div class="canvas-wrap" id="canvasWrap">
-        <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+        <svg id="canvas" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" data-i18n-attr="aria-label" aria-label="Depo planı. Klavyeyle nesne seçmek için yandaki Nesne listesini kullanın; ok tuşları seçili nesneyi taşır.">
           <defs>
             <pattern id="hatch" width="0.6" height="0.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
               <rect width="0.6" height="0.6" fill="#fde2df"/><line x1="0" y1="0" x2="0" y2="0.6" stroke="#e5786d" stroke-width="0.15"/>
@@ -54,11 +54,12 @@
       </div>
       <aside class="side" id="side">
         <div class="sheet-handle" id="sheetHandle"></div>
-        <div class="tabs" id="tabs">
-          <button data-i18n data-tab="props" class="active">Özellikler</button>
-          <button data-i18n data-tab="history">İşlem Adımları</button>
-          <button data-tab="issues"><span data-i18n>Doğrulama</span> <span class="count hidden" id="issueCount"></span></button>
+        <div class="tabs" id="tabs" role="group">
+          <button data-i18n data-tab="props" class="active" aria-pressed="true">Özellikler</button>
+          <button data-i18n data-tab="history" aria-pressed="false">İşlem Adımları</button>
+          <button data-tab="issues" aria-pressed="false"><span data-i18n>Doğrulama</span> <span class="count hidden" id="issueCount"></span></button>
         </div>
+        <div class="objpick"><label for="objPicker" data-i18n>Nesne listesi</label> <select id="objPicker"></select></div>
         <div class="tabbody" id="tab-props"></div>
         <div class="tabbody hidden" id="tab-history"></div>
         <div class="tabbody hidden" id="tab-issues"></div>

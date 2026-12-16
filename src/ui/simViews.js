@@ -38,11 +38,12 @@
 
   function ensure() {
     var p = store.plan; if (!p) return Promise.resolve();
-    if (S.lineage === p.lineageId) return Promise.resolve();
+    if (S.lineage === p.lineageId) return (S.loading || Promise.resolve()).then(restorePick);
+    S.savedPick = S.pickNote = null;
     S.lineage = p.lineageId; S.orderSet = null; S.scenarios = []; S.lastSlot = S.lastPick = S.compare = S.calib = null;
-    return WDL.db.getSetting('sim:' + p.lineageId).then(function (cfg) {
+    return (S.loading = WDL.db.getSetting('sim:' + p.lineageId).then(function (cfg) {
       cfg = cfg || {};
-      var an = anchors(), def = an.filter(function (a) { return /Sevkiyat alanı/.test(a.label); })[0] || an[0];
+      var def = N.defaultAnchor(p);
       S.startKey = cfg.startKey && anchorBy(cfg.startKey) ? cfg.startKey : def ? def.key : null;
       S.endKey = cfg.endKey && anchorBy(cfg.endKey) ? cfg.endKey : S.startKey;
       S.rules = Object.assign({}, SL.DEFAULTS, cfg.rules || {});
@@ -55,7 +56,71 @@
     }).then(function (r) {
       if (r && r[0]) S.orderSet = r[0];
       S.scenarios = ((r && r[1]) || []).filter(function (x) { return x.lineageId === p.lineageId; }).sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
+      return WDL.db.getSetting('pick:' + p.lineageId);
+    }).then(function (rec) { if (S.lineage === p.lineageId && !S.lastPick) { S.savedPick = rec || null; restorePick(); } }));
+  }
+
+  // ---------------- Sonucun güncelliği ----------------
+  /** Simülasyonun sonucunu değiştiren ayarlar (süre/maliyet değerleri hariç: onlar ekranda yeniden hesaplanır) */
+  function simKey() {
+    var t = S.time;
+    return JSON.stringify([S.startKey, S.endKey, (S.pickPath || '').trim(), S.period, t.split, TM.capByType(t),
+      (t.zones || []).map(function (z) { return [z.id, z.aisles, z.floorId, z.batchSize, z.depot, z.typeId]; }), (t.pickTypes || []).map(function (x) { return [x.id, x.scope, x.batchSize, x.depot]; })]);
+  }
+  /** Sonuç üretilirken alınan damga: plan, adres, stok, sipariş parmak izi + ayarlar */
+  function stamp() { return { fp: SL.fingerprint(store.plan, store.stock && store.stock.plan, S.orderSet), key: simKey() }; }
+  /** Damgadan bu yana ne değişti: [] → sonuç güncel */
+  function staleNow(st) {
+    if (!st) return [];
+    var r = SL.staleReasons(st.fp, store.plan, store.stock && store.stock.plan, S.orderSet);
+    if (st.key !== simKey()) r.push(__('toplama ayarları ya da dönem değişti'));
+    return r;
+  }
+  function staleNote(st) {
+    var r = staleNow(st);
+    return r.length ? '<div class="info warn" data-stale="1" style="margin:8px 0"><b>' + __('Bu sonuç güncel değil:') + '</b> ' + esc(r.join(', ')) + '. ' + __('Yeniden çalıştırın.') + '</div>' : '';
+  }
+  /** Karşılaştırma tablosu, hassasiyet, yatırım ve rapor hep aynı (şimdiki) süre/maliyet değerlerini ve güncellik bilgisini kullanır */
+  function refreshCompare() {
+    var C = S.compare; if (!C) return null;
+    C.time = TM.normalize(S.time); C.staleNow = staleNow(C.st);
+    C.rows.forEach(function (r) {
+      r.tm = TM.compute(r.t, C.time, daysInData());
+      var sc = S.scenarios.filter(function (s) { return 'sc:' + s.id === r.key; })[0];
+      if (sc) r.stale = SL.staleReasons(sc.fingerprint, store.plan, store.stock && store.stock.plan, S.orderSet);
     });
+    return C;
+  }
+  /** Hiç satır toplanamadıysa 0 m / 0 TL sonuç yazmak yerine neden söylenir */
+  function needFound(t) {
+    if (t.found || !t.lines) return;
+    var o = orders(), sku = o.lines[0] && o.lines[0].sku, car = Object.values(store.stock.plan.carriers)[0];
+    throw new Error(__('Sipariş satırlarının hiçbiri stokta bulunamadı ({0} satır); süre ve maliyet hesaplanmadı. Sipariş ve stok dosyalarındaki SKU kodları aynı biçimde olmalı (siparişte: {1}, stokta: {2}).', [t.lines, sku || '—', car && car.lines[0] ? car.lines[0].sku : '—']));
+  }
+
+  // ---------------- Son toplama sonucunun saklanması ----------------
+  /* Sayfa yenilenince ve dil değişince sonuç kaybolmasın: toplamlar ve listelenen turlar ayar olarak saklanır. Koridor ağı
+     saklanmaz, plandan yeniden kurulur; düğüm sırası tutmuyorsa ya da veri değiştiyse eski sonuç gösterilmez, nedeni yazılır. */
+  function graphSig(g) { var h = 0; g.nodes.forEach(function (n, i) { h = (h * 31 + Math.round(n.x * 100) * 7 + Math.round(n.y * 100) * 13 + i) | 0; }); return g.nodes.length + ':' + h; }
+  function pickLabel(src, strategy) { return assignmentFor(src).label + ' · ' + PK.STRATEGIES[strategy].label; }
+  function savePick() {
+    var L = S.lastPick, r = L.res; S.savedPick = null; S.pickNote = null;
+    return WDL.db.setSetting('pick:' + S.lineage, JSON.parse(JSON.stringify({ src: L.src, strategy: L.strategy, at: L.at, st: L.st, sig: graphSig(r.graph), startKey: S.startKey, endKey: S.endKey, totals: r.totals, tours: r.tours, heat: r.heat, pickTypes: r.pickTypes,
+      params: Object.assign({}, r.params, { pickSeq: null }), startNode: r.startNode, endNode: r.endNode }))).catch(function (e) { console.error(e); });
+  }
+  function clearResults() {
+    S.lastSlot = S.lastPick = S.compare = S.savedPick = S.pickNote = null;
+    return S.lineage ? WDL.db.setSetting('pick:' + S.lineage, null) : Promise.resolve();
+  }
+  function restorePick() {
+    var k = S.savedPick; if (!k || S.lastPick || !store.stock || !S.orderSet) return;
+    S.savedPick = null;
+    var why = staleNow(k.st), src = k.src === 'current' || S.scenarios.some(function (s) { return 'sc:' + s.id === k.src; });
+    if (!src) why.push(__('senaryo silinmiş'));
+    if (why.length || !PK.STRATEGIES[k.strategy]) { S.pickNote = why.join(', '); return; }
+    var ctx = baseCtx(); if (graphSig(ctx.graph) !== k.sig) { S.pickNote = __('fiziksel yerleşim değişti'); return; }
+    S.lastPick = { label: pickLabel(k.src, k.strategy), src: k.src, strategy: k.strategy, at: k.at, st: k.st,
+      res: { totals: k.totals, tours: k.tours, graph: ctx.graph, startNode: k.startNode, endNode: k.endNode, params: k.params, heat: k.heat, pickTypes: k.pickTypes, plan: store.plan, stockSet: store.stock.plan, assignment: assignmentFor(k.src).assignment } };
   }
 
   function saveCfg() {
@@ -73,9 +138,9 @@
   function daysInData() { var o = orders(); return o ? OR.dateRange(o.lines).days : 0; }
 
   function prereq() {
-    var p = store.plan, st = store.stock, o = orders();
+    var p = store.plan, st = store.stock, o = orders(), inv = A.invalidAddresses(p), bad = inv.orphan.length + inv.slotMissing.length;
     return {
-      addresses: Object.keys(p.addresses || {}).length, carriers: st ? Object.keys(st.plan.carriers).length : 0,
+      addresses: Object.keys(p.addresses || {}).length - bad, badAddresses: bad, carriers: st ? Object.keys(st.plan.carriers).length : 0,
       orders: o ? o.lines.length : 0, start: !!anchorBy(S.startKey),
       physErr: store.physicalIssues().filter(function (i) { return i.severity === 'error'; }).length,
       disconnected: store.issues.some(function (i) { return i.code === 'AISLE_DISCONNECTED'; })
@@ -93,7 +158,7 @@
 
   function prereqCard() {
     var q = prereq();
-    return '<div class="card"><h3>' + __('Ön koşullar') + '</h3><ul style="list-style:none;padding:0">' + check(q.addresses > 0, __('Adresler ({0})', [q.addresses]), __('Adres Yönetimi → Adres oluştur')) + check(q.carriers > 0, __('Stok seti ({0} taşıyıcı)', [q.carriers]), __('Adres Yönetimi → Stok ve doluluk')) + check(q.orders > 0, __('Sipariş satırı ({0}{1})', [q.orders, S.period.from || S.period.to ? __(', dönem filtreli') : '']), __('sentetik üretin, CSV/Excel yükleyin veya Veri atölyesinde girin')) + check(q.start, __('Başlangıç / bitiş noktası'), __('planda kapı veya operasyon alanı olmalı')) + '</ul>' + (q.physErr ? '<div class="info warn">' + __('Fiziksel planda {0} hata var; sonuçlar gerçekçi olmayabilir.', [q.physErr]) + '</div>' : '') + (q.disconnected ? ('<div class="info warn">' + __('Kopuk koridor var; bu koridorlardaki adreslere yol bulunamaz.') + '</div>') : '') + '</div>';
+    return '<div class="card"><h3>' + __('Ön koşullar') + '</h3><ul style="list-style:none;padding:0">' + (q.badAddresses ? '<li>⚠️ ' + __('Adresler: {0} kullanılabilir, {1} geçersiz (rafı ya da gözü yok)', [q.addresses, q.badAddresses]) + ' <small style="color:var(--muted)">— ' + __('Adres Yönetimi → Geçersiz adresleri temizle') + '</small></li>' : check(q.addresses > 0, __('Adresler ({0})', [q.addresses]), __('Adres Yönetimi → Adres oluştur'))) + check(q.carriers > 0, __('Stok seti ({0} taşıyıcı)', [q.carriers]), __('Adres Yönetimi → Stok ve doluluk')) + check(q.orders > 0, __('Sipariş satırı ({0}{1})', [q.orders, S.period.from || S.period.to ? __(', dönem filtreli') : '']), S.period.from && S.period.to && S.period.from > S.period.to ? __('dönem sonu, dönem başından önce: {0} → {1}', [S.period.from, S.period.to]) : S.orderSet && S.orderSet.lines.length ? __('seçilen dönemde sipariş yok; dönemi değiştirin ya da boşaltın') : __('sentetik üretin, CSV/Excel yükleyin veya Veri atölyesinde girin')) + check(q.start, __('Başlangıç / bitiş noktası'), __('planda kapı veya operasyon alanı olmalı')) + '</ul>' + (q.physErr ? '<div class="info warn">' + __('Fiziksel planda {0} hata var; sonuçlar gerçekçi olmayabilir.', [q.physErr]) + '</div>' : '') + (q.disconnected ? ('<div class="info warn">' + __('Kopuk koridor var; bu koridorlardaki adreslere yol bulunamaz.') + '</div>') : '') + '</div>';
   }
 
   function anchorSelect(id, val) {
@@ -113,7 +178,7 @@
   function timeCard() {
     var t = S.time, pr = t.profiles[t.profile];
     function num(id, label, v, step, hint) { return '<div class="field"><label>' + label + '</label><input type="number" min="0" step="' + (step || 'any') + '" data-tm="' + id + '" value="' + esc(v === null || v === undefined ? '' : v) + '"' + (hint ? ' placeholder="' + hint + '"' : '') + '></div>'; }
-    var h = '<h3 style="margin-top:20px">' + __('Süre ve maliyet parametreleri (R10 — geçici, birlikte değerlendirilecek)') + '</h3><div class="card"><div class="form" style="grid-template-columns:repeat(4,1fr)"><div class="field"><label>' + __('Ekipman profili (genel)') + '</label><select data-tm="profile">' + Object.keys(t.profiles).map(function (k) { return '<option value="' + k + '"' + (k === t.profile ? ' selected' : '') + '>' + esc(t.profiles[k].label) + '</option>'; }).join('') + '</select></div>' + num('speed', __('Hız (m/sn)'), pr.speedMps, 0.1) + num('perTourSec', __('Tur başı hazırlık (sn)'), t.perTourSec) + num('perStopSec', __('Durak başı konumlanma (sn)'), t.perStopSec) + num('perLineSec', __('Satır başı alma (sn)'), t.perLineSec) + num('perUnitSec', __('Adet başı (sn)'), t.perUnitSec) + num('perLevelSec', __('Kat başı ek süre (sn)'), t.perLevelSec) + num('perCaseSec', __('Koli başı (sn) — tam koli'), t.perCaseSec) + num('capWeightKg', __('Araç kapasitesi (kg)'), t.capWeightKg, 1, __('boş = sınırsız')) + num('capVolumeL', __('Araç kapasitesi (litre)'), t.capVolumeL, 1, __('boş = sınırsız')) + num('distanceFactor', __('Mesafe katsayısı (kalibrasyon)'), t.distanceFactor, 0.01) + num('ordersPerDay', __('Günlük sipariş'), t.ordersPerDay, 1, __('boş = veriden')) + num('workDays', __('Yıllık iş günü'), t.workDays, 1) + num('hourlyCost', __('Saatlik maliyet (TL)'), t.hourlyCost, 1) + num('moveMin', __('Palet hareketi (dk)'), t.moveMin, 0.5) + '<div class="field full"><label class="check"><input type="checkbox" data-tm="lateral"' + (t.lateral ? ' checked' : '') + '> ' + __('Yanal mesafe: her durakta koridor genişliği kadar ek yürüme (orta hat → raf → orta hat)') + '</label></div></div><div class="sec" style="margin-top:10px"><b>' + __('Kaynak ve performans (R10.8–R10.9)') + '</b></div><div class="form" style="grid-template-columns:repeat(5,1fr)">' + num('pickers', __('Toplamacı sayısı (vardiya başı)'), t.pickers, 1, __('boş = hesapla')) + num('shiftHours', __('Vardiya süresi (sa)'), t.shiftHours, 0.5) + num('shiftsPerDay', __('Günlük vardiya'), t.shiftsPerDay, 1) + num('utilization', __('Verimlilik (%)'), t.utilization, 1) + num('obsLinesPerShift', __('Gözlenen: satır / kişi / vardiya'), t.obsLinesPerShift, 1, __('sahadan, isteğe bağlı')) + '</div><p class="hint" style="font-size:12px;color:var(--muted)">' + __('Verimlilik: molalar, bekleme, ikmal vb. düşüldükten sonra toplamaya giden süre payı. Gözlenen performans girilirse model performansıyla karşılaştırılır; fark büyükse uyarı çıkar, parametreler kendiliğinden değişmez.') + '</p>' + pickTypesBlock(t) + zonesBlock(t) + '<div class="btnrow"><button class="btn" data-sim="timedef">' + __('Varsayılan değerler') + '</button></div></div>';
+    var h = '<h3 style="margin-top:20px">' + __('Süre ve maliyet parametreleri (R10 — örnek değerler, kendi deponuzunkini girin)') + '</h3><div class="card"><div class="form" style="grid-template-columns:repeat(4,1fr)"><div class="field"><label>' + __('Ekipman profili (genel)') + '</label><select data-tm="profile">' + Object.keys(t.profiles).map(function (k) { return '<option value="' + k + '"' + (k === t.profile ? ' selected' : '') + '>' + esc(t.profiles[k].label) + '</option>'; }).join('') + '</select></div>' + num('speed', __('Hız (m/sn)'), pr.speedMps, 0.1) + num('perTourSec', __('Tur başı hazırlık (sn)'), t.perTourSec) + num('perStopSec', __('Durak başı konumlanma (sn)'), t.perStopSec) + num('perLineSec', __('Satır başı alma (sn)'), t.perLineSec) + num('perUnitSec', __('Adet başı (sn)'), t.perUnitSec) + num('perLevelSec', __('Kat başı ek süre (sn)'), t.perLevelSec) + num('perCaseSec', __('Koli başı (sn) — tam koli'), t.perCaseSec) + num('capWeightKg', __('Araç kapasitesi (kg)'), t.capWeightKg, 1, __('boş = sınırsız')) + num('capVolumeL', __('Araç kapasitesi (litre)'), t.capVolumeL, 1, __('boş = sınırsız')) + num('distanceFactor', __('Mesafe katsayısı (kalibrasyon)'), t.distanceFactor, 0.01) + num('ordersPerDay', __('Günlük sipariş'), t.ordersPerDay, 1, __('boş = veriden')) + num('workDays', __('Yıllık iş günü'), t.workDays, 1) + num('hourlyCost', __('Saatlik maliyet (TL)'), t.hourlyCost, 1) + num('moveMin', __('Palet hareketi (dk)'), t.moveMin, 0.5) + '<div class="field full"><label class="check"><input type="checkbox" data-tm="lateral"' + (t.lateral ? ' checked' : '') + '> ' + __('Yanal mesafe: her durakta koridor genişliği kadar ek yürüme (orta hat → raf → orta hat)') + '</label></div></div><div class="sec" style="margin-top:10px"><b>' + __('Kaynak ve performans (R10.8–R10.9)') + '</b></div><div class="form" style="grid-template-columns:repeat(5,1fr)">' + num('pickers', __('Toplamacı sayısı (vardiya başı)'), t.pickers, 1, __('boş = hesapla')) + num('shiftHours', __('Vardiya süresi (sa)'), t.shiftHours, 0.5) + num('shiftsPerDay', __('Günlük vardiya'), t.shiftsPerDay, 1) + num('utilization', __('Verimlilik (%)'), t.utilization, 1) + num('obsLinesPerShift', __('Gözlenen: satır / kişi / vardiya'), t.obsLinesPerShift, 1, __('sahadan, isteğe bağlı')) + '</div><p class="hint" style="font-size:12px;color:var(--muted)">' + __('Verimlilik: molalar, bekleme, ikmal vb. düşüldükten sonra toplamaya giden süre payı. Gözlenen performans girilirse model performansıyla karşılaştırılır; fark büyükse uyarı çıkar, parametreler kendiliğinden değişmez.') + '</p>' + pickTypesBlock(t) + zonesBlock(t) + '<div class="btnrow"><button class="btn" data-sim="timedef">' + __('Varsayılan değerler') + '</button></div></div>';
     return h;
   }
 
@@ -181,7 +246,7 @@
   function waitKpis(t) {
     var w = t.wait, h = '';
     if (w && w.n && (S.batching === 'similar' || w.max > 0)) h += '<div><b style="color:' + (w.max >= 3 ? 'var(--warn)' : 'inherit') + '" title="' + __a('Geliş sırasına (tarih, sipariş no) göre en çok kaç parti geç toplandı; sipariş: {0}', [w.worst || '—']) + '">' + __('{0} parti', [w.max]) + '</b><span>' + __('en çok bekleyen sipariş ({0} sipariş geç)', [w.late]) + '</span></div>';
-    if (t.zoneBalance !== null && t.zoneBalance !== undefined) h += '<div><b style="color:' + (t.zoneBalance < 0.5 ? 'var(--warn)' : 'inherit') + '">%' + Math.round(100 * t.zoneBalance) + '</b><span>' + __('bölge boşalma dengesi (en az / en çok yürüme)') + '</span></div>';
+    if (t.zoneBalance !== null && t.zoneBalance !== undefined) h += '<div><b style="color:' + (t.zoneBalance < 0.5 ? 'var(--warn)' : 'inherit') + '">' + pct(t.zoneBalance) + '</b><span>' + __('bölge boşalma dengesi (en az / en çok yürüme)') + '</span></div>';
     return h;
   }
   function simOpts(extra) {
@@ -201,7 +266,7 @@
     return h + '</div>';
   }
 
-  function pct(x) { return x === null || x === undefined || !isFinite(x) ? '—' : '%' + Math.round(100 * x); }
+  function pct(x) { return U.pctText(x); }
   function n1(x) { return x === null || x === undefined || !isFinite(x) ? '—' : U.round(x, 1).toLocaleString('tr-TR'); }
 
   /** R10.12 Duyarlılık: hangi değer sonucu en çok etkiler (kullanıcı önce onu ölçsün) */
@@ -210,7 +275,7 @@
     var rows = TM.sensitivity(L.res.totals, S.time, daysInData()), base = TM.compute(L.res.totals, S.time, daysInData()).hoursPerDay;
     if (!rows.length) return '';
     return '<details class="card" style="margin-top:12px"><summary><b>' + __('Hangi değer sonucu en çok etkiler?') + '</b> <span class="hint">' + __('Önce ölçülmesi gereken: {0}', [esc(rows[0].label)]) + '</span></summary><p class="hint">' + __('Her değer tek başına %20 artarsa günlük iş yükü (şu an {0} kişi-saat) ne kadar değişir. Üstteki değerler sonucu en çok belirler; kendi deponuzda önce bunları ölçün (zaman etüdü ya da toplama kaydıyla kalibrasyon). Değerler Parametreler ekranından ya da aşağıdaki süre ayarlarından değişir.', [n1(base)]) + '</p><table class="simple"><tr><th>' + __('Değer') + '</th><th>' + __('Şu an') + '</th><th>' + __('%20 artarsa') + '</th><th>' + __('Etki') + '</th></tr>' + rows.map(function (x) {
-        return '<tr><td>' + esc(x.label) + '</td><td>' + n1(x.value) + ' ' + esc(x.unit) + '</td><td>' + __('{0}{1} kişi-saat/gün', [x.deltaH > 0 ? '+' : '', n1(x.deltaH)]) + '</td><td>' + (x.deltaPct > 0 ? '+' : '') + '%' + n1(100 * x.deltaPct) + '</td></tr>'; }).join('') + '</table><p class="hint">' + __('Hız artınca süre azalır (eksi). Etki doğrusal değildir; ±%20 dışında yeniden hesaplayın (R10.12).') + '</p></details>';
+        return '<tr><td>' + esc(x.label) + '</td><td>' + n1(x.value) + ' ' + esc(x.unit) + '</td><td>' + __('{0}{1} kişi-saat/gün', [x.deltaH > 0 ? '+' : '', n1(x.deltaH)]) + '</td><td>' + U.pctText(x.deltaPct, 1, true) + '</td></tr>'; }).join('') + '</table><p class="hint">' + __('Hız artınca süre azalır (eksi). Etki doğrusal değildir; ±%20 dışında yeniden hesaplayın (R10.12).') + '</p></details>';
   }
 
   /** Kaynak kartı ve tip kırılımı (sonuç ekranı) */
@@ -248,17 +313,17 @@
     if (L) {
       var ab = L.res.abc.summary, tot = L.res.abc.totalLines || 1, cur = L.current, ec = L.econ;
       var reasons = {}; L.res.unplaced.forEach(function (u) { reasons[u.reason] = (reasons[u.reason] || 0) + 1; });
-      h += '<h3 style="margin-top:20px">' + __('Sonuç (kaydedilmedi) — {0}', [L.res.mode === 'incremental' ? __('artımlı') : L.res.mode === 'improve' ? 'takas + birliktelik' : __('tam yerleşim')]) + '</h3><div class="kpi">' + (L.res.mode === 'improve' ? '<div><b>' + L.res.moves.length + '</b><span>' + __('yer değiştiren taşıyıcı ({0} takas)', [L.res.objective.accepted]) + '</span></div><div><b>' + pct(1 - L.res.objective.after.place / (L.res.objective.before.place || 1)) + '</b><span>' + __('yerleşim maliyeti düşüşü') + '</span></div>' + (L.res.params.lambda > 0 ? '<div><b>' + pct(1 - L.res.objective.after.affinity / (L.res.objective.before.affinity || 1)) + '</b><span>' + __('birlikte geçen ürünler arası mesafe düşüşü ({0} çift)', [L.res.objective.pairs]) + '</span></div>' : '') : '') + (L.res.mode === 'improve' ? '' : L.res.mode === 'incremental' ? '<div><b>' + L.res.moves.length + '</b><span>' + __('önerilen hareket') + '</span></div>' : '<div><b>' + Object.keys(L.res.assignment).length + '</b><span>' + __('yerleşen taşıyıcı') + '</span></div><div><b>' + L.movesTotal + '</b><span>' + __('gereken hareket') + '</span></div>') + '<div><b style="color:' + (L.res.unplaced.length ? 'var(--danger)' : 'inherit') + '">' + L.res.unplaced.length + '</b><span>' + __('yerleştirilemeyen') + '</span></div><div><b>' + (ec.saveH >= 0 ? '' : '+') + hr(Math.abs(ec.saveH)) + '</b><span>' + __('günlük {0}', [ec.saveH >= 0 ? __('kazanç') : __('kayıp')]) + '</span></div><div><b>' + tl(ec.saveH * S.time.hourlyCost * S.time.workDays) + '</b><span>' + __('yıllık kazanç') + '</span></div><div><b>' + hr(ec.move.hours) + '</b><span>' + __('hareket emeği') + '</span></div><div><b>' + (ec.move.paybackDays === null ? '—' : __('{0} gün', [U.round(ec.move.paybackDays, 1)])) + '</b><span>' + __('geri dönüş') + '</span></div></div>' + (L.res.unplaced.length ? '<div class="info warn" style="margin-bottom:8px">' + __('Yerleştirilemeyenler: {0}', [Object.keys(reasons).map(function (k) { return esc(k) + ' (' + reasons[k] + ')'; }).join(', ')]) + '</div>' : '') + '<table class="simple"><tr><th>' + __('Sınıf') + '</th><th>SKU</th><th>' + __('Satır payı') + '</th><th>' + __('Taşıyıcı') + '</th><th>' + __('Ort. mesafe — mevcut') + '</th><th>' + __('Ort. mesafe — senaryo') + '</th><th>' + __('Fark') + '</th></tr>' + ['A', 'B', 'C', '-'].map(function (k) {
+      h += '<h3 style="margin-top:20px" data-result="slot" tabindex="-1">' + __('Sonuç (kaydedilmedi) — {0}', [L.res.mode === 'incremental' ? __('artımlı') : L.res.mode === 'improve' ? __('takas + birliktelik') : __('tam yerleşim')]) + '</h3><div class="kpi">' + (L.res.mode === 'improve' ? '<div><b>' + L.res.moves.length + '</b><span>' + __('yer değiştiren taşıyıcı ({0} takas)', [L.res.objective.accepted]) + '</span></div><div><b>' + pct(1 - L.res.objective.after.place / (L.res.objective.before.place || 1)) + '</b><span>' + __('yerleşim maliyeti düşüşü') + '</span></div>' + (L.res.params.lambda > 0 ? '<div><b>' + pct(1 - L.res.objective.after.affinity / (L.res.objective.before.affinity || 1)) + '</b><span>' + __('birlikte geçen ürünler arası mesafe düşüşü ({0} çift)', [L.res.objective.pairs]) + '</span></div>' : '') : '') + (L.res.mode === 'improve' ? '' : L.res.mode === 'incremental' ? '<div><b>' + L.res.moves.length + '</b><span>' + __('önerilen hareket') + '</span></div>' : '<div><b>' + Object.keys(L.res.assignment).length + '</b><span>' + __('yerleşen taşıyıcı') + '</span></div><div><b>' + L.movesTotal + '</b><span>' + __('gereken hareket') + '</span></div>') + '<div><b style="color:' + (L.res.unplaced.length ? 'var(--danger)' : 'inherit') + '">' + L.res.unplaced.length + '</b><span>' + __('yerleştirilemeyen') + '</span></div><div><b>' + (ec.saveH >= 0 ? '' : '+') + hr(Math.abs(ec.saveH)) + '</b><span>' + __('günlük {0}', [ec.saveH >= 0 ? __('kazanç') : __('kayıp')]) + '</span></div><div><b>' + tl(ec.saveH * S.time.hourlyCost * S.time.workDays) + '</b><span>' + __('yıllık kazanç') + '</span></div><div><b>' + hr(ec.move.hours) + '</b><span>' + __('hareket emeği') + '</span></div><div><b>' + (ec.move.paybackDays === null ? '—' : __('{0} gün', [n1(ec.move.paybackDays)])) + '</b><span>' + __('geri dönüş') + '</span></div></div>' + (L.res.unplaced.length ? '<div class="info warn" style="margin-bottom:8px">' + __('Yerleştirilemeyenler: {0}', [Object.keys(reasons).map(function (k) { return esc(k) + ' (' + reasons[k] + ')'; }).join(', ')]) + '</div>' : '') + '<table class="simple"><tr><th>' + __('Sınıf') + '</th><th>SKU</th><th>' + __('Satır payı') + '</th><th>' + __('Taşıyıcı') + '</th><th>' + __('Ort. mesafe — mevcut') + '</th><th>' + __('Ort. mesafe — senaryo') + '</th><th>' + __('Fark') + '</th></tr>' + ['A', 'B', 'C', '-'].map(function (k) {
           var sv = L.res.stats[k], cv = cur[k], d = sv.avgDist !== null && cv.avgDist ? 100 * (sv.avgDist - cv.avgDist) / cv.avgDist : null;
-          return '<tr><td><b>' + (k === '-' ? __('Hareketsiz') : k) + '</b></td><td>' + (ab[k] ? ab[k].skus : '—') + '</td><td>' + (ab[k] ? Math.round(100 * ab[k].lines / tot) + '%' : '—') + '</td><td>' + sv.n + '</td><td>' + m(cv.avgDist) + '</td><td>' + m(sv.avgDist) + '</td><td style="color:' + (d !== null && d < 0 ? 'var(--ok)' : 'inherit') + '">' + (d === null ? '—' : (d > 0 ? '+' : '') + Math.round(d) + '%') + '</td></tr>';
+          return '<tr><td><b>' + (k === '-' ? __('Hareketsiz') : k) + '</b></td><td>' + (ab[k] ? ab[k].skus : '—') + '</td><td>' + (ab[k] ? pct(ab[k].lines / tot) : '—') + '</td><td>' + sv.n + '</td><td>' + m(cv.avgDist) + '</td><td>' + m(sv.avgDist) + '</td><td style="color:' + (d !== null && d < 0 ? 'var(--ok)' : 'inherit') + '">' + (d === null ? '—' : U.pctText(d / 100, 0, true)) + '</td></tr>';
         }).join('') + '</table>';
       if ((L.res.mode === 'incremental' || L.res.mode === 'improve') && L.res.moves.length) {
-        h += '<h3 style="margin-top:16px">' + __('Hareket listesi (kazanca göre sıralı)') + '</h3><table class="simple"><tr><th>#</th><th>' + __('Taşıyıcı') + '</th><th>SKU</th><th>' + __('Sınıf') + '</th><th>' + __('Eski adres') + '</th><th>' + __('Yeni adres') + '</th><th>' + __('Toplama başı kazanç') + '</th></tr>' + L.res.moves.slice(0, 100).map(function (mv, i) { return '<tr><td>' + (i + 1) + '</td><td style="font-family:ui-monospace,monospace">' + esc(mv.carrierId) + '</td><td>' + esc(mv.sku) + '</td><td>' + mv.cls + '</td><td style="font-family:ui-monospace,monospace">' + esc(mv.fromCode) + '</td><td style="font-family:ui-monospace,monospace">' + esc(mv.toCode) + '</td><td>' + U.round(mv.scoreGain, 1) + ' m</td></tr>'; }).join('') + '</table>' + (L.res.moves.length > 100 ? '<p class="hint">' + __('İlk 100 / {0}', [L.res.moves.length]) + '</p>' : '') + '<div class="btnrow"><button class="btn" data-sim="movesexp">' + __('Hareket listesini CSV indir') + '</button></div>';
+        h += '<h3 style="margin-top:16px">' + __('Hareket listesi (toplama sıklığı × kazanca göre sıralı)') + '</h3><table class="simple"><tr><th>#</th><th>' + __('Taşıyıcı') + '</th><th>SKU</th><th>' + __('Sınıf') + '</th><th>' + __('Eski adres') + '</th><th>' + __('Yeni adres') + '</th><th>' + __('Toplama başı kazanç') + '</th></tr>' + L.res.moves.slice(0, 100).map(function (mv, i) { return '<tr><td>' + (i + 1) + '</td><td style="font-family:ui-monospace,monospace">' + esc(mv.carrierId) + '</td><td>' + esc(mv.sku) + '</td><td>' + mv.cls + '</td><td style="font-family:ui-monospace,monospace">' + esc(mv.fromCode) + '</td><td style="font-family:ui-monospace,monospace">' + esc(mv.toCode) + '</td><td>' + n1(mv.scoreGain) + ' m</td></tr>'; }).join('') + '</table>' + (L.res.moves.length > 100 ? '<p class="hint">' + __('İlk 100 / {0}', [L.res.moves.length]) + '</p>' : '') + '<div class="btnrow"><button class="btn" data-sim="movesexp">' + __('Hareket listesini CSV indir') + '</button></div><p class="hint">' + __('Bu liste öncelik sırasıdır, uygulama sırası değil. Sahada uygulanacak sıra için senaryoyu kaydedip Toplama Simülasyonu → Yazdırılabilir çıktılar → Hareket iş emri\'ni kullanın.') + '</p>';
       }
       h += '<div class="form" style="grid-template-columns:2fr 1fr;margin-top:10px"><div class="field"><label>' + __('Senaryo adı') + '</label><input type="text" id="scName" value="' + esc(onerilenAd(L.res)) + '"></div><div class="field"><label>&nbsp;</label><button class="btn primary" data-sim="slotsave">' + __('Senaryoyu kaydet') + '</button></div></div>';
     }
-    h += scenarioList() + (S.msg ? '<div class="info" style="margin-top:8px">' + esc(S.msg) + '</div>' : '') + '</div>';
-    el.innerHTML = h; S.msg = '';
+    h += scenarioList() + msgBox() + '</div>';
+    el.innerHTML = h;
   }
 
   function scenarioList() {
@@ -275,7 +340,7 @@
   }
 
   function timeKpis(t, tm) {
-    return '<div><b>' + m(t.distance) + '</b><span>' + __('toplam yürüme (model)') + '</span></div><div><b>' + TM.fmtDuration(tm.perOrderSec) + '</b><span>' + __('sipariş başı süre') + '</span></div><div><b>' + hr(tm.hoursPerDay) + '</b><span>' + __('günlük iş yükü ({0} sipariş)', [Math.round(tm.dailyOrders)]) + '</span></div><div><b>' + tl(tm.costPerYear) + '</b><span>' + __('yıllık toplama maliyeti') + '</span></div><div><b>%' + Math.round(100 * tm.travelShare) + '</b><span>' + __('sürenin yürüme payı') + '</span></div>';
+    return '<div><b>' + m(t.distance) + '</b><span>' + __('toplam yürüme (model)') + '</span></div><div><b>' + TM.fmtDuration(tm.perOrderSec) + '</b><span>' + __('sipariş başı süre') + '</span></div><div><b>' + hr(tm.hoursPerDay) + '</b><span>' + __('günlük iş yükü ({0} sipariş)', [Math.round(tm.dailyOrders)]) + '</span></div><div><b>' + tl(tm.costPerYear) + '</b><span>' + __('yıllık toplama maliyeti') + '</span></div><div><b>' + pct(tm.travelShare) + '</b><span>' + __('sürenin yürüme payı') + '</span></div>';
   }
 
   function renderPicking(el) {
@@ -284,27 +349,26 @@
     var L = S.lastPick;
     if (L) {
       var t = L.res.totals, tm = TM.compute(t, S.time, daysInData());
-      h += '<h3 style="margin-top:20px">' + __('Sonuç — {0}', [esc(L.label)]) + '</h3><div class="kpi">' + timeKpis(t, tm) + '<div><b>' + t.tours + ' / ' + t.lines + '</b><span>' + __('tur / satır') + '</span></div><div><b style="color:' + (t.unfound ? 'var(--warn)' : 'inherit') + '">' + t.unfound + '</b><span>' + __('lokasyonu bulunamayan satır') + '</span></div>' + waitKpis(t) + '</div>' + (t.unfound ? '<div class="info warn">' + __('{0} SKU için toplanabilir lokasyon yok (stokta yok veya sıfır stok).', [t.unfoundSkuCount]) + '</div>' : '') + (t.byGroup && Object.keys(t.byGroup).some(function (k) { return t.byGroup[k].zone === '_nozone' && t.byGroup[k].found; }) ? ('<div class="info warn">' + __('Bazı satırlar hiçbir bölgeye girmeyen adreslerden toplandı ("Bölge dışı"). Bölge kapsamlarını gözden geçirin.') + '</div>') : '') + (t.verticalSec ? '<div class="info">' + __('Kat geçişi: {0}{1}{2} kez, toplam {0}{3}{2} dikey süre (asansör/rampa bekleme + kat süresi) yürüme süresine eklendi.', ['<b>', t.floorChanges, '</b>', TM.fmtDuration(t.verticalSec)]) + '</div>' : '') + (t.badDepot ? ('<div class="info warn">' + __('Bazı toplama tiplerinin başlangıç noktası (kat geçişi) bulunamadı; genel başlangıç kullanıldı.') + '</div>') : '') + (t.capSplits || t.overCapLines ? '<div class="info">' + __('Araç kapasitesi nedeniyle') + ' <b>' + t.capSplits + '</b> ' + __('ek tur oluştu{0}.', [t.overCapLines ? '; <b>' + t.overCapLines + '</b> ' + __('satır tek başına kapasiteyi aşıyor (ayrı tur sayıldı)') : '']) + '</div>' : '') + (t.unknownDims ? '<div class="info warn">' + __('{0} satırda SKU ölçüsü/ağırlığı eksik; kapasite hesabında 0 sayıldı. Veri Yönetimi → SKU ana verisinden tamamlayın.', [t.unknownDims]) + '</div>' : '') + (t.cases ? '<div class="info">' + __('{0} tam koli ({1} adet) koli süresiyle, kalan {2} adet adet süresiyle hesaplandı.', [t.cases.toLocaleString('tr-TR'), t.caseUnits.toLocaleString('tr-TR'), (t.units - t.caseUnits).toLocaleString('tr-TR')]) + '</div>' : '') + (t.offPathSkus ? '<div class="info warn">' + __('{0} SKU\'nun toplama yolunda adresi yok; bu SKU\'lar yol dışındaki adreslerden (en yakın kuralıyla) toplandı. Yolu genişletin.', [t.offPathSkus]) + '</div>' : '') + (Object.keys(L.res.totals.methods || {}).length ? '<div class="info">' + __('Her tur için seçilen yöntem: {0}', [Object.keys(L.res.totals.methods).map(function (k) { return esc(PK.STRATEGIES[k].label) + ' <b>' + L.res.totals.methods[k] + '</b>'; }).join(' · ')]) + '</div>' : '') + (WDL.labViews ? WDL.labViews.confidenceBadge(S.time) : '') + resourceBlock(tm) + sensitivityBlock(L) + heatButtons() + '<h3 style="margin-top:16px">' + __('Turlar') + '</h3><table class="simple" style="margin-top:8px"><tr><th>' + __('Tur') + '</th>' + (L.res.pickTypes.length ? ('<th>' + __('Tip') + '</th>') : '') + '<th>' + __('Siparişler') + '</th><th>' + __('Satır') + '</th><th>' + __('Durak') + '</th><th>' + __('Mesafe') + '</th><th>' + __('Süre (model)') + '</th><th></th></tr>' + L.res.tours.map(function (tr, i) {
+      h += '<h3 style="margin-top:20px" data-result="pick" tabindex="-1">' + __('Sonuç — {0}', [esc(L.label)]) + '</h3>' + staleNote(L.st) + '<div class="kpi">' + timeKpis(t, tm) + '<div><b>' + t.tours + ' / ' + t.lines + '</b><span>' + __('tur / satır') + '</span></div><div><b style="color:' + (t.unfound ? 'var(--warn)' : 'inherit') + '">' + t.unfound + '</b><span>' + __('lokasyonu bulunamayan satır') + '</span></div>' + waitKpis(t) + '</div>' + (t.unfound ? '<div class="info warn">' + __('{0} SKU için toplanabilir lokasyon yok (stokta yok veya sıfır stok).', [t.unfoundSkuCount]) + ' ' + __('{0} / {1} satır süreye ve maliyete girmedi; gerçek iş yükü bu sonuçtan yüksektir.', [t.unfound, t.lines]) + '</div>' : '') + (t.byGroup && Object.keys(t.byGroup).some(function (k) { return t.byGroup[k].zone === '_nozone' && t.byGroup[k].found; }) ? ('<div class="info warn">' + __('Bazı satırlar hiçbir bölgeye girmeyen adreslerden toplandı ("Bölge dışı"). Bölge kapsamlarını gözden geçirin.') + '</div>') : '') + (t.verticalSec ? '<div class="info">' + __('Kat geçişi: {0}{1}{2} kez, toplam {0}{3}{2} dikey süre (asansör/rampa bekleme + kat süresi) yürüme süresine eklendi.', ['<b>', t.floorChanges, '</b>', TM.fmtDuration(t.verticalSec)]) + '</div>' : '') + (t.badDepot ? ('<div class="info warn">' + __('Bazı toplama tiplerinin başlangıç noktası (kat geçişi) bulunamadı; genel başlangıç kullanıldı.') + '</div>') : '') + (t.capSplits || t.overCapLines ? '<div class="info">' + __('Araç kapasitesi nedeniyle') + ' <b>' + t.capSplits + '</b> ' + __('ek tur oluştu{0}.', [t.overCapLines ? '; <b>' + t.overCapLines + '</b> ' + __('satır tek başına kapasiteyi aşıyor (ayrı tur sayıldı)') : '']) + '</div>' : '') + (t.unknownDims ? '<div class="info warn">' + __('{0} satırda SKU ölçüsü/ağırlığı eksik; kapasite hesabında 0 sayıldı. Veri Yönetimi → SKU ana verisinden tamamlayın.', [t.unknownDims]) + '</div>' : '') + (t.cases ? '<div class="info">' + __('{0} tam koli ({1} adet) koli süresiyle, kalan {2} adet adet süresiyle hesaplandı.', [t.cases.toLocaleString('tr-TR'), t.caseUnits.toLocaleString('tr-TR'), (t.units - t.caseUnits).toLocaleString('tr-TR')]) + '</div>' : '') + (t.offPathSkus ? '<div class="info warn">' + __('{0} SKU\'nun toplama yolunda adresi yok; bu SKU\'lar yol dışındaki adreslerden (en yakın kuralıyla) toplandı. Yolu genişletin.', [t.offPathSkus]) + '</div>' : '') + (Object.keys(L.res.totals.methods || {}).length ? '<div class="info">' + __('Her tur için seçilen yöntem: {0}', [Object.keys(L.res.totals.methods).map(function (k) { return esc(PK.STRATEGIES[k].label) + ' <b>' + L.res.totals.methods[k] + '</b>'; }).join(' · ')]) + '</div>' : '') + (WDL.labViews ? WDL.labViews.confidenceBadge(S.time) : '') + resourceBlock(tm) + sensitivityBlock(L) + heatButtons() + '<h3 style="margin-top:16px">' + __('Turlar') + '</h3><table class="simple" style="margin-top:8px"><tr><th>' + __('Tur') + '</th>' + (L.res.pickTypes.length ? ('<th>' + __('Tip') + '</th>') : '') + '<th>' + __('Siparişler') + '</th><th>' + __('Satır') + '</th><th>' + __('Durak') + '</th><th>' + __('Mesafe') + '</th><th>' + __('Süre (model)') + '</th><th></th></tr>' + L.res.tours.map(function (tr, i) {
           var tl = PK.tourTimeline(L.res, tr, S.time);
-          return '<tr><td>' + (i + 1) + '</td>' + (L.res.pickTypes.length ? '<td>' + esc(TM.forType(S.time, tr.type).typeLabel) + '</td>' : '') + '<td>' + esc(tr.orders.slice(0, 3).join(', ')) + (tr.orders.length > 3 ? ' …' : '') + '</td><td>' + tr.lines + '</td><td>' + tr.stops + '</td><td>' + m(tr.distance) + '</td><td>' + TM.fmtDuration(tl.totalSec) + '</td><td>' + (tr.stops ? '<button class="btn" data-route="' + i + '">' + __('Planda göster') + '</button> <button class="btn" data-anim="' + i + '">' + __('▶ Oynat') + '</button> <button class="btn" data-anim3d="' + i + '" title="' + __a('Turu 3B görünümde oynat: araba doluluğu toplanan hacme göre artar') + '">▶ 3B</button>' : ('<small>' + __('durak yok') + '</small>')) + '</td></tr>'; }).join('') + '</table><div class="btnrow"><button class="btn" data-anim3d="shift" title="' + __a('Listelenen tüm turları birden çok toplayıcıyla 3B görünümde oynat') + '">' + __('▶ Vardiyayı 3B oynat') + '</button></div><p class="hint">' + __('İlk {0} tur listelenir. Tur süresi: yürüme (hız) + tur hazırlığı + durak ve satır süreleri (süre modeliyle aynı bileşenler: yürüme × mesafe katsayısı, yanal yürüme, tur/durak/satır/adet/kat süreleri).', [L.res.tours.length]) + '</p>';
+          return '<tr><td>' + (i + 1) + '</td>' + (L.res.pickTypes.length ? '<td>' + esc(TM.forType(S.time, tr.type).typeLabel) + '</td>' : '') + '<td>' + esc(tr.orders.slice(0, 3).join(', ')) + (tr.orders.length > 3 ? ' …' : '') + '</td><td>' + tr.lines + '</td><td>' + tr.stops + '</td><td>' + m(tr.distance) + '</td><td>' + TM.fmtDuration(tl.totalSec) + '</td><td>' + (tr.stops ? '<button class="btn" data-route="' + i + '">' + __('Planda göster') + '</button> <button class="btn" data-anim="' + i + '">' + __('▶ Oynat') + '</button> <button class="btn" data-anim3d="' + i + '" title="' + __a('Turu 3B görünümde oynat: araba doluluğu toplanan hacme göre artar') + '">' + __('▶ 3B') + '</button>' : ('<small>' + __('durak yok') + '</small>')) + '</td></tr>'; }).join('') + '</table><div class="btnrow"><button class="btn" data-anim3d="shift" title="' + __a('Listelenen tüm turları birden çok toplayıcıyla 3B görünümde oynat') + '">' + __('▶ Vardiyayı 3B oynat') + '</button></div><p class="hint">' + __('İlk {0} tur listelenir. Tur süresi: yürüme (hız) + tur hazırlığı + durak ve satır süreleri (süre modeliyle aynı bileşenler: yürüme × mesafe katsayısı, yanal yürüme, tur/durak/satır/adet/kat süreleri).', [L.res.tours.length]) + '</p>';
     }
     // Kalibrasyon
     var C = S.calib;
-    h += '<h3 style="margin-top:20px">' + __('Model doğrulama (kalibrasyon)') + '</h3><div class="card"><p class="hint" style="font-size:12px;color:var(--muted)">' + __('Depoda gerçekten yürüdüğünüz bir rotayı girin: adres kodlarını sırayla yazın, ölçtüğünüz mesafeyi (adım sayar/ölçüm tekerleği) ve/veya süreyi girin. Model aynı rotayı başlangıç → adresler → bitiş olarak hesaplar ve sapmayı gösterir.') + '</p><div class="form" style="grid-template-columns:2fr 1fr 1fr"><div class="field"><label>' + __('Adres kodları (sırayla, virgül/satır)') + '</label><textarea id="clCodes" rows="3" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:6px">' + esc(C ? C.codes : '') + '</textarea></div><div class="field"><label>' + __('Ölçülen mesafe (m)') + '</label><input type="number" id="clM" min="0" step="any" value="' + esc(C ? C.measuredM : '') + '"></div><div class="field"><label>' + __('Ölçülen süre (sn)') + '</label><input type="number" id="clS" min="0" step="any" value="' + esc(C ? C.measuredS : '') + '"></div></div><div class="btnrow"><button class="btn" data-sim="calrun"' + (prereq().addresses && prereq().start ? '' : ' disabled') + '>' + __('Modelle karşılaştır') + '</button>' + (C && C.factor ? '<button class="btn primary" data-sim="calapply">' + __('Mesafe katsayısını {0} olarak uygula', [U.round(C.factor, 3)]) + '</button>' : '') + '</div>' + (C ? '<div class="info" style="margin-top:8px">' + __('Model mesafesi:') + ' <b>' + m(C.modelM) + '</b>' + (C.measuredM ? ' ' + __('· ölçülen:') + ' <b>' + m(C.measuredM) + '</b> · sapma: <b>' + (C.factor > 1 ? '+' : '') + U.round(100 * (C.factor - 1), 1) + '%</b>' : '') + (C.measuredS ? ' ' + __('· ölçülen süre:') + ' <b>' + TM.fmtDuration(C.measuredS) + '</b>' + __(', modelin bu rota için tahmini:') + ' <b>' + TM.fmtDuration(C.modelS) + '</b>' : '') + (C.missing.length ? '<br><span style="color:var(--warn)">' + __('Bulunamayan kodlar: {0}', [esc(C.missing.join(', '))]) + '</span>' : '') + '</div>' : '') + '</div>';
+    h += '<h3 style="margin-top:20px">' + __('Model doğrulama (kalibrasyon)') + '</h3><div class="card"><p class="hint" style="font-size:12px;color:var(--muted)">' + __('Depoda gerçekten yürüdüğünüz bir rotayı girin: adres kodlarını sırayla yazın, ölçtüğünüz mesafeyi (adım sayar/ölçüm tekerleği) ve/veya süreyi girin. Model aynı rotayı başlangıç → adresler → bitiş olarak hesaplar ve sapmayı gösterir.') + '</p><div class="form" style="grid-template-columns:2fr 1fr 1fr"><div class="field"><label>' + __('Adres kodları (sırayla, virgül/satır)') + '</label><textarea id="clCodes" rows="3" style="width:100%;border:1px solid var(--line);border-radius:6px;padding:6px">' + esc(C ? C.codes : '') + '</textarea></div><div class="field"><label>' + __('Ölçülen mesafe (m)') + '</label><input type="number" id="clM" min="0" step="any" value="' + esc(C ? C.measuredM : '') + '"></div><div class="field"><label>' + __('Ölçülen süre (sn)') + '</label><input type="number" id="clS" min="0" step="any" value="' + esc(C ? C.measuredS : '') + '"></div></div><div class="btnrow"><button class="btn" data-sim="calrun"' + (prereq().addresses && prereq().start ? '' : ' disabled') + '>' + __('Modelle karşılaştır') + '</button>' + (C && C.factor && !C.missing.length ? '<button class="btn primary" data-sim="calapply">' + __('Mesafe katsayısını {0} olarak uygula', [U.round(C.factor, 3)]) + '</button>' : '') + '</div>' + (C ? '<div class="info" style="margin-top:8px">' + __('Model mesafesi:') + ' <b>' + m(C.modelM) + '</b>' + (C.measuredM ? ' ' + __('· ölçülen:') + ' <b>' + m(C.measuredM) + '</b>' : '') + (C.factor ? ' ' + __('· sapma:') + ' <b>' + U.pctText(C.factor - 1, 1, true) + '</b>' : '') + (C.measuredS ? ' ' + __('· ölçülen süre:') + ' <b>' + TM.fmtDuration(C.measuredS) + '</b>' + __(', modelin bu rota için tahmini:') + ' <b>' + TM.fmtDuration(C.modelS) + '</b>' : '') + (C.missing.length ? '<br><span style="color:var(--warn)">' + __('Bulunamayan kodlar: {0}', [esc(C.missing.join(', '))]) + '</span> ' + __('Model mesafesi eksik rotayla hesaplandığı için katsayı önerilmedi; kodları düzeltip yeniden karşılaştırın.') : '') + '</div>' : '') + '</div>';
     if (ready() && WDL.labViews) h += WDL.labViews.pickingCards();
-    el.innerHTML = h + (S.msg ? '<div class="info">' + esc(S.msg) + '</div>' : '') + '</div>'; S.msg = '';
+    el.innerHTML = h + msgBox() + '</div>';
   }
 
   // ---------------- Sonuçlar ve karşılaştırma ----------------
   function renderResults(el) {
-    var opts = sourceOptions();
+    var opts = sourceOptions(), C = refreshCompare();
     var h = '<div class="page"><h1>' + __('Sonuçlar ve Karşılaştırma') + '</h1><p class="lead">' + __('Seçilen yerleşimleri {0}aynı sipariş seti, dönem, başlangıç/bitiş, rota yöntemi ve süre parametreleriyle{1} toplar. Fark, mevcut yerleşime göredir.', ['<b>', '</b>']) + '</p><div class="card"><h3>' + __('Karşılaştırılacak yerleşimler') + '</h3>' + opts.map(function (o) {
         var sc = o[0] === 'current' ? null : S.scenarios.filter(function (s) { return 'sc:' + s.id === o[0]; })[0];
         return '<label class="check"><input type="checkbox" class="cmpSel" value="' + o[0] + '" checked> ' + esc(o[1]) + (sc ? ' ' + staleBadge(sc) : '') + '</label>'; }).join('') + '<div class="form" style="grid-template-columns:1fr 3fr;margin-top:8px"><div class="field"><label>' + __('Parti (sipariş / tur)') + '</label><input type="number" id="cmpBatch" value="' + S.batchSize + '" min="1" max="50"></div><div></div></div><div class="btnrow"><button class="btn primary" data-sim="cmprun"' + (ready() ? '' : ' disabled') + '>' + __('Karşılaştır') + '</button>' + (S.compare ? ('<button class="btn" data-sim="cmpexp">' + __('CSV dışa aktar') + '</button><button class="btn" data-sim="report">' + __('Karar raporu (HTML/PDF)') + '</button>') : '') + '</div>' + (ready() ? '' : ('<p class="hint">' + __('Ön koşullar için Adresleme Simülasyonu sayfasına bakın.') + '</p>')) + '</div>';
     h += timeCard();
-    var C = S.compare;
     if (C) {
-      h += '<h3 style="margin-top:20px">' + __('Sonuç') + '</h3>' + compareTable(C);
+      h += '<h3 style="margin-top:20px" data-result="cmp" tabindex="-1">' + __('Sonuç') + '</h3>' + staleNote(C.st) + compareTable(C);
       var max = Math.max.apply(null, C.rows.map(function (r) { return r.tm.perOrderSec; }).concat([1])), bh = 26, w = 560;
       var svg = '<svg viewBox="0 0 ' + (w + 260) + ' ' + (C.rows.length * bh + 10) + '" style="width:100%;max-width:820px;margin-top:12px" role="img" aria-label="' + __a('Sipariş başı süre') + '">';
       C.rows.forEach(function (r, i) {
@@ -315,8 +379,11 @@
       h += sideBySide(C);
     }
     if (ready() && WDL.labViews) h += WDL.labViews.resultsCards();
-    el.innerHTML = h + (S.msg ? '<div class="info">' + esc(S.msg) + '</div>' : '') + '</div>'; S.msg = '';
+    el.innerHTML = h + msgBox() + '</div>';
   }
+
+  /** İleti: sayfanın sonunda kalır, ayrıca görünür alanda bildirim olarak çıkar (uzun sayfada ileti ekran dışında kalıyordu) */
+  function msgBox() { var t = S.msg; S.msg = ''; if (!t) return ''; WDL.ui.notice(t); return '<div class="info" style="margin-top:8px">' + esc(t) + '</div>'; }
 
   /** Senaryo yan yana: aynı bakış açısı, ortak ölçekli talep ısı haritası (raf), sağda taşınan paletler okla */
   function sideBySide(C) {
@@ -342,20 +409,28 @@
       var d = base && r !== base ? 100 * (r.tm.totalSec - base.tm.totalSec) / base.tm.totalSec : null;
       var save = base && r !== base ? base.tm.hoursPerDay - r.tm.hoursPerDay : null;
       var econ = r.moves !== null && save !== null ? TM.moveEconomics(r.moves, save, C.time) : null;
-      return '<tr><td><b>' + esc(r.label) + '</b>' + (r.stale && r.stale.length ? '<br><small style="color:var(--warn)">' + __('güncel değil: {0}', [esc(r.stale.join(', '))]) + '</small>' : '') + '</td><td>' + m(r.t.distance) + '</td><td>' + TM.fmtDuration(r.tm.perOrderSec) + '</td><td>' + U.round(r.tm.hoursPerDay, 1) + '</td><td>' + (r.tm.resources ? n1(r.tm.resources.neededPerShift) : '—') + '</td><td>' + tl(r.tm.costPerYear) + '</td>' +
-        '<td>' + (r.moves === null ? '—' : r.moves) + '</td><td>' + (econ && econ.paybackDays !== null ? __('{0} gün', [U.round(econ.paybackDays, 1)]) : '—') + '</td><td>' + r.t.unfound + '</td>' +
-        '<td style="color:' + (d !== null && d < 0 ? 'var(--ok)' : d > 0 ? 'var(--danger)' : 'inherit') + '">' + (d === null ? 'referans' : (d > 0 ? '+' : '') + U.round(d, 1) + '%') + '</td></tr>';
+      return '<tr><td><b>' + esc(r.label) + '</b>' + (r.stale && r.stale.length ? '<br><small style="color:var(--warn)">' + __('güncel değil: {0}', [esc(r.stale.join(', '))]) + '</small>' : '') + (base && r.t.unfound !== base.t.unfound ? '<br><small style="color:var(--warn)">' + __('bulunamayan satır sayısı farklı: süreler aynı işi kapsamıyor') + '</small>' : '') + '</td><td>' + m(r.t.distance) + '</td><td>' + TM.fmtDuration(r.tm.perOrderSec) + '</td><td>' + n1(r.tm.hoursPerDay) + '</td><td>' + (r.tm.resources ? n1(r.tm.resources.neededPerShift) : '—') + '</td><td>' + tl(r.tm.costPerYear) + '</td>' +
+        '<td>' + (r.moves === null ? '—' : r.moves) + '</td><td>' + (econ && econ.paybackDays !== null ? __('{0} gün', [n1(econ.paybackDays)]) : '—') + '</td><td>' + r.t.unfound + '</td>' +
+        '<td style="color:' + (d !== null && d < 0 ? 'var(--ok)' : d > 0 ? 'var(--danger)' : 'inherit') + '">' + (d === null ? (r === base ? __('referans') : '—') : U.pctText(d / 100, 1, true)) + '</td></tr>';
     }).join('') + '</table>';
   }
 
   function render(id, el) {
     if (!store.plan) { el.innerHTML = ('<div class="page"><p>' + __('Önce bir plan açın.') + '</p></div>'); return; }
     if (S.lineage !== store.plan.lineageId) { el.innerHTML = ('<div class="page"><p>' + __('Yükleniyor…') + '</p></div>'); ensure().then(function () { render(id, el); }); return; }
+    restorePick();
     if (S.busy) { el.innerHTML = '<div class="page"><h1>' + __('Hesaplanıyor…') + '</h1><p>' + esc(S.busy) + '</p></div>'; return; }
     if (id === 'slotting') renderSlotting(el); else if (id === 'picking') renderPicking(el); else renderResults(el);
   }
 
-  function rerender() { WDL.ui.showView(WDL.ui.activeView); }
+  function rerender() { WDL.ui.rerenderView(); }
+  /** Yeniden çizimden sonra odak: öğe yeni DOM'da seçiciyle bulunur */
+  function focusTo(sel, scroll) { var x = sel && document.querySelector('#view-module ' + sel); if (!x) return; x.focus({ preventScroll: true }); if (scroll) x.scrollIntoView({ block: 'start' }); }
+  function pressedSel(e) {
+    var b = e.target.closest && e.target.closest('button'); if (!b) return null;
+    var at = ['data-sim', 'data-lab', 'data-heat', 'data-scdel'].filter(function (a) { return b.hasAttribute(a); })[0];
+    return at ? '[' + at + '="' + b.getAttribute(at) + '"]' : null;
+  }
 
   function assignmentFor(source) {
     if (source === 'current') return { assignment: SL.currentAssignment(store.plan, store.stock.plan), label: __('Mevcut stok yerleşimi'), moves: null, unplaced: null, stale: null };
@@ -368,9 +443,19 @@
     return { plan: store.plan, stockSet: store.stock.plan, orderSet: orders(), start: start, end: end, graph: graph || N.build(store.plan, [start, end]) };
   }
 
-  function busy(text, fn) {
+  /** Uzun hesap. resultSel: bitince gidilecek sonuç başlığı; yoksa (ya da hata olursa) basılan düğmeye ve eski kaydırma yerine dönülür. */
+  function busy(text, fn, resultSel) {
+    var pg = document.querySelector('#view-module .page'), top = pg ? pg.scrollTop : 0, btn = S.pressed, view = WDL.ui.activeView;
     S.busy = text; rerender();
-    setTimeout(function () { try { fn(); } catch (e) { S.msg = __('Hata: {0}', [e.message]); console.error(e); } S.busy = false; rerender(); }, 30);
+    setTimeout(function () {
+      var ok = true;
+      try { fn(); } catch (e) { ok = false; S.msg = __('Hata: {0}', [e.message]); console.warn(e); }
+      S.busy = false; rerender();
+      if (WDL.ui.activeView !== view) return;
+      if (ok && resultSel) { focusTo(resultSel, true); return; }
+      pg = document.querySelector('#view-module .page'); if (pg) pg.scrollTop = top;
+      focusTo(btn, false);
+    }, 30);
   }
 
   function readRules() {
@@ -385,6 +470,10 @@
     S.iters = Math.max(100, Math.min(200000, +document.getElementById('slIt').value || 20000));
   }
 
+  /** Toplama yolu yazılırken saklanır: alandan çıkmadan sayfa yenilenirse ya da dil değişirse metin kaybolmaz */
+  var inputTimer = null;
+  function onInput(e) { if (e.target.id !== 'ppText') return; S.pickPath = e.target.value; clearTimeout(inputTimer); inputTimer = setTimeout(saveCfg, 200); }
+
   function onChange(e) {
     if (WDL.labViews && WDL.labViews.onChange(e)) return;
     if (e.target.id === 'simStart') { S.startKey = e.target.value; saveCfg(); }
@@ -395,12 +484,18 @@
     if ((e.target.id === 'sbsL' || e.target.id === 'sbsR' || e.target.id === 'sbsM') && S.sbs) { S.sbs = { left: document.getElementById('sbsL').value, right: document.getElementById('sbsR').value, metric: document.getElementById('sbsM').value }; rerender(); return; }
     if (e.target.hasAttribute && (e.target.hasAttribute('data-zn') || e.target.getAttribute('data-tm') === 'split')) { try { readTime(); S.lastPick = S.compare = null; rerender(); } catch (err) { S.msg = __('Hata: {0}', [err.message]); rerender(); } return; }
     if (e.target.hasAttribute && e.target.hasAttribute('data-pt')) { try { readTime(); if (S.lastPick || S.compare) rerender(); } catch (err) { S.msg = __('Hata: {0}', [err.message]); rerender(); } return; }
-    if (e.target.id === 'perFrom' || e.target.id === 'perTo') { S.period = { from: document.getElementById('perFrom').value, to: document.getElementById('perTo').value }; S.lastSlot = S.lastPick = S.compare = null; saveCfg(); rerender(); }
+    if (e.target.id === 'perFrom' || e.target.id === 'perTo') { S.period = { from: document.getElementById('perFrom').value, to: document.getElementById('perTo').value }; clearResults(); saveCfg(); rerender(); }
     if (e.target.getAttribute && e.target.getAttribute('data-tm') === 'profile') { S.time.profile = e.target.value; saveCfg(); rerender(); }
     else if (e.target.hasAttribute && e.target.hasAttribute('data-tm')) { try { readTime(); if (S.lastPick || S.compare) rerender(); } catch (err) { S.msg = __('Hata: {0}', [err.message]); rerender(); } }
   }
 
   function onClick(e) {
+    var view = WDL.ui.activeView; S.pressed = pressedSel(e);
+    handleClick(e);
+    // Ekran yeniden çizildiyse basılan düğme yeni DOM'da bulunur: klavye odağı sayfa başına düşmez
+    if (!S.busy && S.pressed && WDL.ui.activeView === view && document.activeElement === document.body) focusTo(S.pressed, false);
+  }
+  function handleClick(e) {
     var p = store.plan;
     try { if (WDL.labViews && WDL.labViews.onClick(e)) return; } catch (err) { S.msg = __('Hata: {0}', [err.message]); rerender(); return; }
     var rt = e.target.closest('[data-route]');
@@ -439,11 +534,12 @@
     var k = b.getAttribute('data-sim');
     try {
       if (k === 'ordsyn') {
+        var soN = +document.getElementById('soN').value; if (!(soN >= 1 && soN <= 20000 && soN === Math.round(soN))) throw new Error(__('Sipariş adedi 1–20.000 arası tam sayı olmalı.'));
         var skus = {}; Object.values(store.stock.plan.carriers).forEach(function (c) { (c.lines || []).forEach(function (l) { skus[l.sku] = 1; }); });
-        var set = OR.synthetic(Object.keys(skus), { orders: Math.min(20000, Math.max(1, +document.getElementById('soN').value || 500)), avgLines: +document.getElementById('soL').value || 3, skew: +document.getElementById('soK').value, days: Math.max(0, +document.getElementById('soD').value || 0), seed: Date.now() % 100000, lineageId: p.lineageId });
+        var set = OR.synthetic(Object.keys(skus), { orders: soN, avgLines: +document.getElementById('soL').value || 3, skew: +document.getElementById('soK').value, days: Math.max(0, +document.getElementById('soD').value || 0), seed: Date.now() % 100000, lineageId: p.lineageId });
         setOrderSet(set, __('Sentetik sipariş seti üretildi (gerçek veri içermez).'));
       }
-      if (k === 'ordimp') WDL.importer.open({ title: __('Sipariş satırlarını içe aktar'), fields: WDL.importer.FIELDS.orders, onDone: function (rows, name) { loadOrderRows(rows, name); } });
+      if (k === 'ordimp') WDL.importer.open({ title: __('Sipariş satırlarını içe aktar'), fields: WDL.importer.FIELDS.orders, check: checkOrders, onDone: function (rows, name) { loadOrderRows(rows, name); } });
       if (k === 'ordexp') WDL.ui.downloadText(OR.exportCsv(S.orderSet), 'wdl-siparisler.csv', 'text/csv');
       if (k === 'rulesdef') { S.rules = Object.assign({}, SL.DEFAULTS); saveCfg(); rerender(); }
       if (k === 'timedef') { S.time = TM.normalize({}); saveCfg(); rerender(); }
@@ -473,50 +569,58 @@
           var curA = SL.currentAssignment(p, store.stock.plan);
           var res = S.slotMode === 'incremental' ? SL.incremental(p, store.stock.plan, ctx.orderSet, opts, ctx.graph) : S.slotMode === 'improve' ? SL.improve(p, store.stock.plan, ctx.orderSet, curA, Object.assign({ lambda: S.lambda, iters: S.iters }, opts), ctx.graph) : SL.run(p, store.stock.plan, ctx.orderSet, opts, ctx.graph);
           var movesTotal = res.mode === 'incremental' || res.mode === 'improve' ? res.moves.length : Object.keys(res.assignment).filter(function (c) { return res.assignment[c] !== curA[c]; }).length;
-          var tc = TM.compute(PK.simulate(Object.assign({ assignment: curA }, ctx), simOpts({ heat: false })).totals, S.time, daysInData());
+          var t0 = PK.simulate(Object.assign({ assignment: curA }, ctx), simOpts({ heat: false })).totals; needFound(t0);
+          var tc = TM.compute(t0, S.time, daysInData());
           var tn = TM.compute(PK.simulate(Object.assign({ assignment: res.assignment }, ctx), simOpts({ heat: false })).totals, S.time, daysInData());
           var saveH = tc.hoursPerDay - tn.hoursPerDay;
           S.lastSlot = { res: res, current: SL.currentStats(p, store.stock.plan, ctx.orderSet, opts, ctx.graph), movesTotal: movesTotal, econ: { saveH: saveH, move: TM.moveEconomics(movesTotal, saveH, S.time) },
             fingerprint: SL.fingerprint(p, store.stock.plan, S.orderSet) };
-        });
+        }, '[data-result=slot]');
       }
       if (k === 'movesexp') {
-        var rows = [['sira', 'tasiyici', 'sku', 'sinif', 'eski_adres', 'yeni_adres', 'toplama_basi_kazanc_m']].concat(S.lastSlot.res.moves.map(function (mv, i) { return [i + 1, mv.carrierId, mv.sku, mv.cls, mv.fromCode, mv.toCode, U.round(mv.scoreGain, 1).toString().replace('.', ',')]; }));
+        var rows = [['sira', 'tasiyici', 'sku', 'sinif', 'eski_adres', 'yeni_adres', 'toplama_basi_kazanc_m']].concat(S.lastSlot.res.moves.map(function (mv, i) { return [i + 1, mv.carrierId, mv.sku, mv.cls, mv.fromCode, mv.toCode, U.csvNum(U.round(mv.scoreGain, 1))]; }));
         WDL.ui.downloadText('\uFEFF' + rows.map(function (r) { return r.join(';'); }).join('\r\n'), 'wdl-hareket-listesi.csv', 'text/csv');
       }
       if (k === 'slotsave') {
-        var L = S.lastSlot, rec = { id: U.newId('scn'), name: document.getElementById('scName').value.trim() || __('Senaryo'), kind: 'slotting', mode: L.res.mode || 'full', lineageId: p.lineageId, planId: p.id, stockSetId: store.stock.plan.id, orderSetId: S.orderSet.id,
+        var L = S.lastSlot; if (!L) return;   // çift tık: ilk tık senaryoyu aldı
+        S.lastSlot = null;
+        var rec = { id: U.newId('scn'), name: document.getElementById('scName').value.trim() || __('Senaryo'), kind: 'slotting', mode: L.res.mode || 'full', lineageId: p.lineageId, planId: p.id, stockSetId: store.stock.plan.id, orderSetId: S.orderSet.id,
           createdAt: new Date().toISOString(), params: Object.assign({}, L.res.params, { startPoint: undefined }), startKey: S.startKey, assignment: L.res.assignment, moves: L.movesTotal, moveList: L.res.moves || null,
           unplaced: L.res.unplaced.length, stats: L.res.stats, abc: L.res.abc.summary, fingerprint: L.fingerprint };
-        WDL.db.put('scenarios', rec).then(function () { S.scenarios.unshift(rec); S.lastSlot = null; S.msg = __('Senaryo kaydedildi: {0}. Toplama Simülasyonu ve Karşılaştırma\'da seçilebilir.', [rec.name]); rerender(); });
+        WDL.db.put('scenarios', rec).then(function () { S.scenarios.unshift(rec); S.msg = __('Senaryo kaydedildi: {0}. Toplama Simülasyonu ve Karşılaştırma\'da seçilebilir.', [rec.name]); rerender(); });
       }
       if (k === 'pickrun') {
         readTime();
-        S.batchSize = Math.max(1, Math.min(50, +document.getElementById('pkBatch').value || 1)); S.batching = document.getElementById('pkBatching').value; S.ageWeight = Math.max(0, Math.min(1, +document.getElementById('pkAge').value || 0)); S.pickSource = document.getElementById('pkSrc').value;
+        S.batchSize = readBatch('pkBatch'); S.batching = document.getElementById('pkBatching').value; S.ageWeight = Math.max(0, Math.min(1, +document.getElementById('pkAge').value || 0)); S.pickSource = document.getElementById('pkSrc').value;
         S.strategy = document.getElementById('pkStr').value; saveCfg(); simOpts();
         busy(__('Turlar hesaplanıyor…'), function () {
-          var a = assignmentFor(S.pickSource); S.lastPick = { label: a.label + ' · ' + PK.STRATEGIES[S.strategy].label, res: PK.simulate(Object.assign({ assignment: a.assignment }, baseCtx()), simOpts()) }; WDL.renderer.overlay.heat = null;
-          if (WDL.dashboard) WDL.dashboard.record(p.lineageId, WDL.dashboard.snapshot(S.lastPick.label, S.lastPick.res.totals, TM.compute(S.lastPick.res.totals, S.time, daysInData())));
-        });
+          clearPick(); WDL.renderer.overlay.heat = null;   // hata olursa eski sonuç yeni sanılmasın
+          var res = PK.simulate(Object.assign({ assignment: assignmentFor(S.pickSource).assignment }, baseCtx()), simOpts()); needFound(res.totals);
+          S.lastPick = { label: pickLabel(S.pickSource, S.strategy), src: S.pickSource, strategy: S.strategy, at: new Date().toISOString(), st: stamp(), res: res };
+          if (WDL.dashboard) WDL.dashboard.record(p.lineageId, WDL.dashboard.snapshot(S.lastPick, TM.compute(res.totals, S.time, daysInData())));
+          savePick();
+        }, '[data-result=pick]');
       }
       if (k === 'routeclear') { WDL.anim.stop(true); WDL.renderer.overlay.route = null; WDL.renderer.render(); rerender(); }
       if (k === 'cmprun') {
         readTime();
         var sel = Array.prototype.slice.call(document.querySelectorAll('.cmpSel:checked')).map(function (x) { return x.value; });
-        S.batchSize = Math.max(1, Math.min(50, +document.getElementById('cmpBatch').value || 1));
+        S.batchSize = readBatch('cmpBatch');
         if (!sel.length) throw new Error(__('En az bir yerleşim seçin.'));
         busy(__('Yerleşimler karşılaştırılıyor…'), function () {
-          var ctx = baseCtx(), dd = daysInData();
-          S.compare = { orderName: S.orderSet.name, period: S.period.from || S.period.to ? (S.period.from || '…') + ' → ' + (S.period.to || '…') : '', startLabel: ctx.start.label, batch: S.batchSize, strategy: S.strategy, time: TM.normalize(S.time), createdAt: new Date().toISOString(),
+          S.compare = null; var ctx = baseCtx(), dd = daysInData();
+          var cmp = { st: stamp(), orderName: S.orderSet.name, period: S.period.from || S.period.to ? (S.period.from || '…') + ' → ' + (S.period.to || '…') : '', startLabel: ctx.start.label, batch: S.batchSize, strategy: S.strategy, time: TM.normalize(S.time), createdAt: new Date().toISOString(),
             rows: sel.map(function (src) { var a = assignmentFor(src), t = PK.simulate(Object.assign({ assignment: a.assignment }, ctx), simOpts({ heat: false })).totals; return { key: src, label: a.label, moves: a.moves, unplaced: a.unplaced, stale: a.stale, t: t, tm: TM.compute(t, S.time, dd), assignment: a.assignment }; }) };
-          S.sbs = { left: sel[0], right: sel[sel.length - 1], metric: 'lines' };
-        });
+          needFound(cmp.rows.reduce(function (a, r) { return r.t.found > a.found ? r.t : a; }, cmp.rows[0].t));
+          S.compare = cmp; S.sbs = { left: sel[0], right: sel[sel.length - 1], metric: 'lines' };
+        }, '[data-result=cmp]');
       }
       if (k === 'cmpexp') {
+        refreshCompare();
         var r2 = [['yerlesim', 'yurume_m', 'siparis_basi_sn', 'kisi_saat_gun', 'yillik_maliyet_tl', 'hareket', 'bulunamayan_satir', 'guncel_degil']].concat(S.compare.rows.map(function (r) { return [r.label, Math.round(r.t.distance), Math.round(r.tm.perOrderSec), U.round(r.tm.hoursPerDay, 2), Math.round(r.tm.costPerYear), r.moves === null ? '' : r.moves, r.t.unfound, r.stale && r.stale.length ? r.stale.join(' / ') : '']; }));
-        WDL.ui.downloadText('\uFEFF' + r2.map(function (r) { return r.join(';'); }).join('\r\n'), 'wdl-karsilastirma.csv', 'text/csv');
+        WDL.ui.downloadText('\uFEFF' + r2.map(function (r) { return r.map(U.csvNum).join(';'); }).join('\r\n'), 'wdl-karsilastirma.csv', 'text/csv');
       }
-      if (k === 'report') WDL.report.download(S.compare, { rules: S.rules, scenarios: S.scenarios, orderSet: S.orderSet });
+      if (k === 'report') WDL.report.download(refreshCompare(), { rules: S.rules, scenarios: S.scenarios, orderSet: S.orderSet });
       if (k === 'calrun') {
         readTime();
         var codes = document.getElementById('clCodes').value.split(/[\s,;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
@@ -526,7 +630,7 @@
         codes.forEach(function (c) { var a = byCode[c], n = a && g.addrNode[a.id]; if (n === undefined) { missing.push(c); return; } dist += N.dijkstra(g, cur).dist[n]; cur = n; stops++; lv += a.levelIndex || 0; });
         dist += N.dijkstra(g, cur).dist[g.keyNode[ctx2.end.key]];
         var tmc = TM.compute({ distance: dist, tours: 1, orders: 1, found: stops, stops: stops, units: stops, levelSum: lv, lateralM: 0 }, Object.assign({}, S.time, { distanceFactor: 1, lateral: false, ordersPerDay: 1 }), 0);
-        S.calib = { codes: codes.join(', '), measuredM: mm, measuredS: ms, modelM: dist, modelS: tmc.totalSec, factor: mm && dist ? mm / dist : null, missing: missing };
+        S.calib = { codes: codes.join(', '), measuredM: mm, measuredS: ms, modelM: dist, modelS: tmc.totalSec, factor: mm && dist && isFinite(dist) && !missing.length ? mm / dist : null, missing: missing };
         rerender();
       }
       if (k === 'calapply') { S.time.distanceFactor = U.round(S.calib.factor, 3); saveCfg(); S.msg = __('Mesafe katsayısı {0} olarak kaydedildi (R10.5).', [S.time.distanceFactor]); rerender(); }
@@ -534,7 +638,7 @@
   }
 
   function setOrderSet(set, msg) {
-    S.orderSet = set; S.period = { from: '', to: '' }; S.lastSlot = S.lastPick = S.compare = null;
+    S.orderSet = set; S.period = { from: '', to: '' }; clearResults();
     WDL.db.put('orders', set).then(saveCfg); S.msg = msg; rerender();
   }
 
@@ -542,12 +646,16 @@
   function loadOrderRows(rows, name) {
     var r = OR.fromCsv(rows, { name: name || __('İçe aktarılan siparişler'), lineageId: store.plan.lineageId });
     if (!r.set.lines.length) { S.msg = __('Sipariş satırı okunamadı. {0}', [r.rejected[0] ? r.rejected[0].reason : '']); rerender(); return; }
-    setOrderSet(r.set, __('{0} sipariş satırı yüklendi{1}.', [r.set.lines.length, r.rejected.length ? __(', {0} satır reddedildi', [r.rejected.length]) : '']));
+    setOrderSet(r.set, __('{0} sipariş satırı yüklendi{1}.', [r.set.lines.length, r.rejected.length ? __(', {0} satır reddedildi', [r.rejected.length]) : '']) + (r.rejected.length ? ' ' + WDL.importer.rejectedText(r.rejected) : ''));
   }
+  /** İçe aktarma sihirbazı önizlemede aynı denetimi yapar: "hazır" sayısı gerçekten aktarılacak satırdır */
+  function checkOrders(rows) { return OR.fromCsv(rows, {}).rejected; }
+  function readBatch(id) { var v = Number(document.getElementById(id).value); if (!(v >= 1 && v <= 50 && v === Math.round(v))) throw new Error(__('Parti 1–50 arası tam sayı olmalı.')); return v; }
+  function clearPick() { S.lastPick = S.savedPick = S.pickNote = null; WDL.db.setSetting('pick:' + S.lineage, null); }
   function loadOrderCsv(text, name) { loadOrderRows(A.parseCsv(text), name); }
 
   /** Dışarıdan sipariş seti kullan (Örnek veriyle dene) */
-  function useOrderSet(set, msg) { S.orderSet = set; S.period = { from: '', to: '' }; S.lastSlot = S.lastPick = S.compare = null; S.msg = msg; return WDL.db.put('orders', set).then(saveCfg); }
+  function useOrderSet(set, msg) { S.orderSet = set; S.period = { from: '', to: '' }; clearResults(); S.msg = msg; return WDL.db.put('orders', set).then(saveCfg); }
 
-  WDL.simViews = { api: { useOrderSet: useOrderSet, assignmentFor: assignmentFor, baseCtx: baseCtx, simOpts: function (x) { return simOpts(x); }, orders: orders, daysInData: daysInData, rerender: rerender, busy: busy, sourceOptions: sourceOptions, ready: ready, pickPathInfo: pickPathInfo, readTime: readTime, saveCfg: saveCfg }, render: render, onClick: onClick, onChange: onChange, ensure: ensure, state: S, loadOrderCsv: loadOrderCsv, loadOrderRows: loadOrderRows, setOrderSet: setOrderSet, compareTable: compareTable, IDS: ['slotting', 'picking', 'results'] };
+  WDL.simViews = { api: { checkOrders: checkOrders, clearResults: clearResults, stamp: stamp, staleNow: staleNow, staleNote: staleNote, needFound: needFound, useOrderSet: useOrderSet, assignmentFor: assignmentFor, baseCtx: baseCtx, simOpts: function (x) { return simOpts(x); }, orders: orders, daysInData: daysInData, rerender: rerender, busy: busy, sourceOptions: sourceOptions, ready: ready, pickPathInfo: pickPathInfo, readTime: readTime, saveCfg: saveCfg }, render: render, onClick: onClick, onChange: onChange, onInput: onInput, ensure: ensure, state: S, loadOrderCsv: loadOrderCsv, loadOrderRows: loadOrderRows, setOrderSet: setOrderSet, compareTable: compareTable, IDS: ['slotting', 'picking', 'results'] };
 })(globalThis.WDL = globalThis.WDL || {});

@@ -108,7 +108,7 @@
     if (o.type === 'aisle') {
       h += ('<div class="sec">' + __('Koridor yönü ve giriş') + '</div><div class="form">');
       h += selField('entry', __('Personel giriş noktası'), o.entry, [['both', __('İki uçtan')], ['start', __('Yalnız başlangıç ucundan')], ['end', __('Yalnız bitiş ucundan')], ['none', __('Giriş yok (kapalı)')]], { full: true });
-      h += selField('addressStartAt', __('Adres numaralandırma başlangıcı'), o.addressStartAt, [['start', __('Başlangıç ucu (● işaretli)')], ['end', __('Bitiş ucu')]], { full: true, hint: __('Çizim başlangıcından ayrı bir kavramdır; Aşama 2\'de adres üretiminde kullanılacak.') });
+      h += selField('addressStartAt', __('Adres numaralandırma başlangıcı'), o.addressStartAt, [['start', __('Başlangıç ucu (● işaretli)')], ['end', __('Bitiş ucu')]], { full: true, hint: __('Çizim başlangıcından ayrı bir kavramdır; adres üretiminde kullanılır.') });
       h += selField('addressable', __('Adres taşır mı?'), o.addressable === false ? 'false' : 'true', [['true', __('Evet — raf koridoru (adreste kullanılır)')], ['false', __('Hayır — ara / ana koridor')]], { full: true });
       h += textField('equipment', __('Ekipman / not'), o.equipment, { full: true, hint: __('Güvenli koridor genişliği için sabit değer varsayılmaz.') });
       h += '</div>';
@@ -192,6 +192,18 @@
     h += actionsRow(true);
     el.innerHTML = h;
     if (locked) el.querySelectorAll('input,select,button').forEach(function (x) { if (x.getAttribute('data-act') !== 'zoomsel' && x.getAttribute('data-act') !== 'rackview') x.disabled = true; });
+  }
+
+  /** Klavyeyle nesne seçimi: plandaki her nesne listede; seçilen nesne planda ortalanır, özellikleri altında açılır */
+  function renderPicker() {
+    var host = $('objPicker'); if (!host) return;
+    var by = {}, sel = store.selection.length === 1 ? store.selection[0] : '';
+    Object.values(store.plan.objects).forEach(function (o) { var t = M.typeLabel(o); (by[t] = by[t] || []).push(o); });
+    function ad(o) { return (o.type === 'aisle' ? o.code || o.name : o.name || o.code) || M.typeLabel(o) + ' · x ' + U.round(o.x, 1) + ' y ' + U.round(o.y, 1); }
+    var h = '<option value="">' + __('Listeden nesne seç…') + '</option>' + Object.keys(by).map(function (t) {
+      return '<optgroup label="' + esc(t) + '">' + by[t].sort(function (a, b) { return String(ad(a)).localeCompare(String(ad(b)), 'tr', { numeric: true }); }).map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(ad(o)) + '</option>'; }).join('') + '</optgroup>'; }).join('');
+    if (host._h !== h) { host.innerHTML = h; host._h = h; }
+    host.value = sel;
   }
 
   function renderProps() {
@@ -330,7 +342,7 @@
 
   function showTab(t) {
     activeTab = t;
-    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-tab') === t); });
+    document.querySelectorAll('#tabs button').forEach(function (b) { var on = b.getAttribute('data-tab') === t; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
     ['props', 'history', 'issues'].forEach(function (k) { $('tab-' + k).classList.toggle('hidden', k !== t); });
     $('side').classList.remove('collapsed');
     renderActive();
@@ -339,7 +351,7 @@
   function renderActive() {
     if (!store.state) return;
     renderIssues(); // rozet her zaman güncel
-    if (activeTab === 'props') renderProps();
+    renderPicker(); if (activeTab === 'props') renderProps();
     if (activeTab === 'history') renderHistory();
   }
 
@@ -350,6 +362,7 @@
         showTab(b.getAttribute('data-tab'));
       });
     });
+    $('objPicker').addEventListener('change', function () { var id = this.value; store.setSelection(id ? [id] : []); if (id) { showTab('props'); zoomToIds([id]); } });
     $('sheetHandle').addEventListener('click', function () { $('side').classList.toggle('collapsed'); });
     var props = $('tab-props');
     props.addEventListener('change', function (e) {
@@ -368,7 +381,7 @@
     });
     $('tab-issues').addEventListener('click', function (e) { var li = e.target.closest('[data-issue]'); if (li) focusIssue(+li.getAttribute('data-issue')); });
     store.on('change', renderActive);
-    store.on('selection', function () { if (activeTab === 'props') renderProps(); });
+    store.on('selection', function () { renderPicker(); if (activeTab === 'props') renderProps(); });
     store.on('load', function () { renderActive(); });
   }
 
