@@ -127,7 +127,7 @@ Birim testleri yeşilken ekranlar arasında çıkan hatalar. Her biri `tests/uni
 
 | Bulgu | Kök neden | Ne yapıldı |
 |---|---|---|
-| Sevkiyat'a en yakın A08 rafı A01'den uzak hesaplanıyordu (226 m'ye 147 m); adresleme hızlı ürünü uzağa taşıyordu | Ana koridorla yan yana duran ara koridor, koridor ağında tek noktadan (batı uçtan) bağlıydı | `network.js › linkParallel`: ortak kenarı olan paralel koridorlar, kenar üzerindeki her duraktan birbirine bağlanır. Örnek depoda yürüme 106.909 → 63.564 m |
+| Sevkiyat'a en yakın A08 rafı A01'den uzak hesaplanıyordu (226 m'ye 147 m); adresleme hızlı ürünü uzağa taşıyordu | Ana koridorla yan yana duran ara koridor, koridor ağında tek noktadan (batı uçtan) bağlıydı | `network.js › linkParallel`: ortak kenarı olan paralel koridorlar, kenar üzerindeki her duraktan birbirine bağlanır. Örnek depoda yürüme 106.909 → 60.349 m |
 | Türkçe ve İngilizce ekranda farklı sonuç | Varsayılan başlangıç, etiketin Türkçe metniyle aranıyordu | `network.defaultAnchor` nesnenin tipine bakar |
 | Takas iş emri sahada uygulanamıyordu (1.845 adımın 922'sinde hedef dolu) | Liste eski adrese göre sıralanıyordu, doluluk hesaba katılmıyordu | `slotting.sequenceMoves` (R6.19): hedef boşalmadan adım yazılmaz, döngü geçici alanla açılır |
 | Raf ya da stok değişince eski sonuç uyarısız duruyordu; rapor "tüm senaryolar güncel" diyordu | Güncellik yalnız kayıtlı senaryoda denetleniyordu | Her sonuç üretildiği verinin damgasını taşır (`simViews.stamp / staleNow`); pano, toplama, karşılaştırma, analiz kartları, sevkiyat ve rapor aynı denetimi kullanır |

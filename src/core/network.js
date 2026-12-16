@@ -8,7 +8,8 @@
  *  2. Birbirine değen/kesişen koridor çiftlerinde orta hatlar arasındaki en yakın noktalar bulunur
  *     ve bir bağlantı kenarıyla birleştirilir (T, L ve + kavşaklar tek yöntemle çözülür).
  *  3. Her adresin erişim noktası: adres yuvasının, bağlı olduğu koridorun orta hattına izdüşümü.
- *  4. Başlangıç/bitiş noktaları (kapı, alan, serbest nokta) en yakın koridor orta hattına dik bağlanır.
+ *  4. Başlangıç/bitiş noktaları (kapı, alan, serbest nokta) en yakın koridor orta hattına bağlanır. Aradan raf geçiyorsa o
+ *     bağlantı kullanılmaz; rafın içinden geçmeyen en kısa bağlantı (koridor ucu ya da başka koridor) seçilir.
  *     Yan yana (paralel) ve ortak kenarı olan iki koridor tek geniş koridor gibidir: ortak kenar boyunca her
  *     duraktan karşıya geçilir. Tek bağlantı konursa rota koridorun ucuna kadar dolanır (Aralık 2026 düzeltmesi).
  *  5. Aynı orta hat üzerindeki ardışık noktalar mesafeleri kadar ağırlıklı kenarlarla bağlanır.
@@ -19,6 +20,21 @@
   var G = WDL.geometry, V = WDL.validation, AD = WDL.addressing;
 
   var TOL = { touch: 0.05 };   // koridor bağlantı toleransı (parametre: params.js)
+  var GAP = 0.5;   // m: uç uca gelen iki koridorun arasındaki bu kadar boşluk yürünür (iki blok arası 0,2 m'lik aralık gibi)
+
+  /** p–q doğru parçası bu raflardan ya da duvarlardan birinin içinden geçiyor mu? (1 cm pay: kenara değmek geçmek değildir) */
+  function crosses(list, p, q) {
+    return list.some(function (o) {
+      var a = G.toLocal(o, p), b = G.toLocal(o, q), hx = o.length / 2 - 0.01, hy = o.width / 2 - 0.01, t0 = 0, t1 = 1;
+      if (hx <= 0 || hy <= 0 || (Math.abs(a.x) < hx && Math.abs(a.y) < hy)) return false;   // nokta rafın üstündeyse: yerleşim hatası, rota değil
+      return [[a.x, b.x - a.x, hx], [a.y, b.y - a.y, hy]].every(function (e) {
+        if (Math.abs(e[1]) < 1e-9) return Math.abs(e[0]) < e[2];
+        var u = (-e[2] - e[0]) / e[1], v = (e[2] - e[0]) / e[1];
+        t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v));
+        return t0 < t1;
+      });
+    });
+  }
 
   function segOf(a) {
     var hl = a.length / 2;
@@ -83,6 +99,13 @@
    * Ağı kur. extra: [{ key, x, y }] — başlangıç/bitiş gibi serbest noktalar.
    * Dönüş: { nodes[], adj[], addrNode{addressId: nodeIdx}, keyNode{key: nodeIdx}, unreachableAddr[] , stats }
    */
+  /** Birbirine değmeyen iki koridorun arası yürünür mü? Yalnız uç uca, en çok GAP boşluk ve arada raf/duvar yokken. */
+  function gapWalkable(a, b, blocks) {
+    if (G.overlapDepth(a, b) < -GAP) return false;
+    var sa = segOf(a), sb = segOf(b), c = closestParams(sa, sb);
+    return !sharedEdge(sa, sb) && !crosses(blocks, at(sa, c.t1), at(sb, c.t2));
+  }
+
   /**
    * Koridor ağı. R21 (çok kat): koridorlar yalnız aynı kattaki koridorlarla birleşir; ek noktalar (p.floorId)
    * yalnız kendi katındaki koridora bağlanır. Kat geçişi (lift) her bağlı katta bir düğüm alır; forPicking ise
@@ -99,12 +122,16 @@
     aisles.forEach(function (a) { segs[a.id] = segOf(a); pts[a.id] = [{ t: 0 }, { t: segs[a.id].L }]; });
     var links = []; // [{a, t1, b, t2, w}]
     var parallel = []; // ortak kenarı olan paralel koridor çiftleri (aşağıda, bütün duraklar eklendikten sonra bağlanır)
+    var racksOf = {}, wallsOf = {};
+    Object.values(plan.objects).forEach(function (o) { var f = fl(o), m = o.type === 'rack' ? racksOf : o.type === 'wall' ? wallsOf : null; if (m) (m[f] = m[f] || []).push(o); });
     var idx = new V.SpatialIndex(aisles);
     aisles.forEach(function (a) {
-      idx.query(idx.boxes[a.id], TOL.touch).forEach(function (b) {
-        if (a.id >= b.id || G.overlapDepth(a, b) < -TOL.touch || fl(a) !== fl(b)) return;
-        if (sharedEdge(segs[a.id], segs[b.id])) { parallel.push([a.id, b.id]); return; }
+      idx.query(idx.boxes[a.id], Math.max(TOL.touch, GAP)).forEach(function (b) {
+        if (a.id >= b.id || fl(a) !== fl(b)) return;
+        var depth = G.overlapDepth(a, b), touching = depth >= -TOL.touch;
+        if (touching && sharedEdge(segs[a.id], segs[b.id])) { parallel.push([a.id, b.id]); return; }
         var c = closestParams(segs[a.id], segs[b.id]);
+        if (!touching && !gapWalkable(a, b, (racksOf[fl(a)] || []).concat(wallsOf[fl(a)] || []))) return;
         var r1 = { t: c.t1 }, r2 = { t: c.t2 };
         pts[a.id].push(r1); pts[b.id].push(r2);
         links.push({ p1: r1, p2: r2, w: c.d });
@@ -122,8 +149,13 @@
       var best = null;
       aisles.forEach(function (a) {
         if (p.floorId && fl(a) !== p.floorId) return;
-        var sg = segs[a.id], t = project(sg, p), q = at(sg, t), d = Math.hypot(q.x - p.x, q.y - p.y);
-        if (!best || d < best.d) best = { a: a.id, t: t, d: d };
+        var sg = segs[a.id], rk = racksOf[fl(a)] || [];
+        [project(sg, p), 0, sg.L].forEach(function (t) {
+          var q = at(sg, t), d = Math.hypot(q.x - p.x, q.y - p.y);
+          if (best && best.open && d >= best.d) return;
+          var open = !crosses(rk, p, q);
+          if (!best || (open && !best.open) || (open === best.open && d < best.d)) best = { a: a.id, t: t, d: d, open: open };
+        });
       });
       if (!best) return;
       var r = { t: best.t }; pts[best.a].push(r);
@@ -209,5 +241,5 @@
     return an.filter(function (a) { var o = plan.objects[a.objectId]; return o.type === 'area' && o.subtype === 'shipping'; })[0] || an[0] || null;
   }
 
-  WDL.network = { defaultAnchor: defaultAnchor, TOL: TOL, build: build, dijkstra: dijkstra, path: path, anchorOptions: anchorOptions, closestParams: closestParams, segOf: segOf };
+  WDL.network = { defaultAnchor: defaultAnchor, TOL: TOL, build: build, dijkstra: dijkstra, path: path, anchorOptions: anchorOptions, closestParams: closestParams, segOf: segOf, GAP: GAP, gapWalkable: gapWalkable };
 })(globalThis.WDL = globalThis.WDL || {});

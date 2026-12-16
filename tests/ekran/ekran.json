@@ -11,9 +11,6 @@
  "bekle_ms": 900,
  "sure_asimi_ms": 60000,
  "yol": "wdl.html",
- "dil_yoksay": [
-  "-(?=%?\\d)"
- ],
  "hazirla": [
   {
    "tikla": "[data-w=example]"

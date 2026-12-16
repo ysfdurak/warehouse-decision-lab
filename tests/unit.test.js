@@ -1727,3 +1727,25 @@ test('ikmal: gözdeki miktarı 0 olan SKU "günlük talep aşıyor" değil "göz
 test('şablon: kesirli kat sayısı sessizce yuvarlanmaz (M96)', () => {
   assert.throws(() => T.rackBlock({ codeStart: 'A1', codeEnd: 'A2', levels: 2.5 }), /tam sayı/);
 });
+// --- Yeniden denetim (düzeltmeyi yapmamış ajan, 16 Aralık 2026) ---
+test('toplama: koridoru silinip yolu kalmayan satır "bulunamayan" sayılır, maliyet sessizce düşmez', () => {
+  const PK = globalThis.WDL.picking, SL = globalThis.WDL.slotting, { st, p, stock, orders, start } = ornek();
+  const kos = () => PK.simulate({ plan: p, stockSet: stock, orderSet: orders, start, end: start, assignment: SL.currentAssignment(p, stock) }, {}).totals;
+  const once = kos(); assert.equal(once.unfound, 0);
+  H.execute(st, O.deleteObjects(p, Object.values(p.objects).filter((o) => o.type === 'aisle' && /^[AB]01-SON$/.test(o.code || '')).map((o) => o.id)));
+  const sonra = kos(); assert.ok(sonra.unfound > 0, 'yolu olmayan satır var'); assert.equal(sonra.lines, once.lines);
+});
+test('ağ: başlangıç noktası rafın yanındaysa bağlantı rafın içinden geçmez', () => {
+  const s = emptyState(60, 40), p = s.plan, add = (t, x, y, l, w, e) => { const a = box(t, x, y, l, w, e); p.objects[a.id] = a; return a; };
+  add('aisle', 10, 0, 3, 30, { code: 'K1' }); add('rack', 13, 0, 1.1, 30, {}); add('aisle', 10, 30, 10, 3, { code: 'ARA' });
+  const g = NW.build(p, [{ key: 's', x: 18, y: 10 }, { key: 'b', x: 11.5, y: 10 }]), d = NW.dijkstra(g, g.keyNode.s).dist[g.keyNode.b];
+  assert.ok(d > 35, `rafın çevresinden dolaşır (düz geçse 6,5 m): ${d}`);
+});
+test('ağ: uç uca iki koridor arasındaki 0,2 m aralık yürünür; arada raf varsa yürünmez', () => {
+  const kur = (raf) => { const s = emptyState(60, 20), p = s.plan, add = (t, x, y, l, w, e) => { const a = box(t, x, y, l, w, e); p.objects[a.id] = a; };
+    add('aisle', 0, 0, 20, 4, { code: 'A' }); add('aisle', 20.2, 0, 20, 4, { code: 'B' }); if (raf) add('rack', 20.02, 0, 0.16, 4, {});
+    const g = NW.build(p, [{ key: 'a', x: 5, y: 2 }, { key: 'b', x: 35, y: 2 }]); return [NW.dijkstra(g, g.keyNode.a).dist[g.keyNode.b], JSON.stringify(globalThis.WDL.validation.validatePlan(p)).includes('AISLE_DISCONNECTED')]; };
+  const acik = kur(false), kapali = kur(true);
+  assert.ok(Math.abs(acik[0] - 30) < 0.1); assert.equal(kapali[0], Infinity);
+  assert.deepEqual([acik[1], kapali[1]], [false, true], 'doğrulama rota ağıyla aynı şeyi söyler');
+});

@@ -6,7 +6,7 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 | Alan | Değer |
 |---|---|
 | **Sürüm** | 0.1.0 |
-| **Son doğrulama** | 2026-12-17 · çok gözlü tarama düzeltmeleri (rota ağı, iş emri sırası, güncel olmayan sonuç uyarıları, sayı okuma); 129 test, 241 tarayıcı kontrolü, 23 ekran denetimi yerelde geçti · önceki: 2026-12-14 · makale önerileri: sipariş yaşı ağırlığı, kural kıyası (güven aralığı), Jain ve olay günlüğü, birlikte sipariş kıyası, referans senaryolar; 113 test ve 219 tarayıcı kontrolü (TR/EN) yerelde geçti · önceki: 2026-12-09 · GitHub Actions (çekirdek, MCP, Python ve tarayıcı testleri; kaynak ve tek dosya sürümü) |
+| **Son doğrulama** | 2026-12-17 · çok gözlü tarama düzeltmeleri (rota ağı, iş emri sırası, güncel olmayan sonuç uyarıları, sayı okuma); 132 test, 241 tarayıcı kontrolü, 23 ekran denetimi yerelde geçti · önceki: 2026-12-14 · makale önerileri: sipariş yaşı ağırlığı, kural kıyası (güven aralığı), Jain ve olay günlüğü, birlikte sipariş kıyası, referans senaryolar; 113 test ve 219 tarayıcı kontrolü (TR/EN) yerelde geçti · önceki: 2026-12-09 · GitHub Actions (çekirdek, MCP, Python ve tarayıcı testleri; kaynak ve tek dosya sürümü) |
 | **Test** | `node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js` · `python3 -m unittest tests/test_python_sqlite.py` · `python3 tools/i18n/i18n_kontrol.py` · `python3 tests/ekran/ekran_testleri.py` (ekranlar arası tutarlılık, dil, geçersiz değer, taslak, rastgele) · `python3 tests/ui_smoke.py` (Türkçe ve İngilizce) (tarayıcı, kaynak ve `--file dist/wdl.html`) · her gönderimde |
 | **Demo** | Yok: depo özel, uygulama çevrimdışı. Deneme paketi Actions → `wdl-dagitim` |
 | **Yayın** | Henüz yayımlanmadı. Dağıtım: `wdl.html` + `3b/` klasörü (sunucu gerekmez) |
