@@ -4,7 +4,7 @@
 
 Sonucu değiştiren düzeltmeler:
 
-- **Rota ağı (R7.1):** Yan yana (paralel) iki koridor tek noktadan bağlanıyordu, rota koridorun ucuna kadar dolanıyordu. Örnek depoda toplam yürüme 106.909 → 60.349 m, sipariş başı süre 6,5 → 4,8 dk, yıllık maliyet 201.637 → 148.652 TL. Uç uca gelen iki koridorun arasındaki 0,5 m'ye kadar boşluk yürünür (arada raf yoksa); başlangıç noktasının bağlantısı rafın içinden geçmez. Adresleme önerileri de değişir: kendi planınızda kayıtlı senaryoları yeniden oluşturun.
+- **Rota ağı (R7.1):** Yan yana (paralel) iki koridor tek noktadan bağlanıyordu, rota koridorun ucuna kadar dolanıyordu. Örnek depoda toplam yürüme 106.909 → 60.349 m, sipariş başı süre 6,5 → 4,8 dk, yıllık maliyet 201.637 → 148.652 TL (saatlik 250 TL ile). Uç uca gelen iki koridorun arasındaki 0,5 m'ye kadar boşluk yürünür (arada raf yoksa); başlangıç noktasının bağlantısı rafın içinden geçmez. Adresleme önerileri de değişir: kendi planınızda kayıtlı senaryoları yeniden oluşturun.
 - **Yolu kalmayan satır:** Koridoru silinip ulaşılamayan adresteki satır "bulunamayan" sayılır; önceden sessizce düşüyor, maliyet azalmış görünüyordu.
 - **Dil:** Varsayılan başlangıç/bitiş noktası iki dilde de sevkiyat alanı; Türkçe ve İngilizce aynı sonucu verir.
 - **Takas yöntemi:** "Toplama başı kazanç" gerçek metre (önce sıklıkla çarpılmıştı).

@@ -123,7 +123,7 @@ def tarama(browser):
     git('outbound'); pg.click('[data-flb=outrun]'); pg.wait_for_timeout(300); t = pg.inner_text(MOD)
     check('Sevkiyat: 20 günün siparişinin tek güne yığıldığı, günler ve sipariş sayısıyla yazar (M6)', '20 günün siparişleri tek güne' in t and '2026-01-05' in t and '20 günlük 500 sipariş' in t)
     # M87: hatalı kalemde eski tutar kalmaz
-    git('results'); bas('[data-sim=cmprun]'); bas('[data-lab=finrun]'); pg.fill('#finItems', 'Raf;-5000;0'); bas('[data-lab=finrun]')
+    pg.evaluate('WDL.simViews.state.time.hourlyCost = 250'); git('results'); bas('[data-sim=cmprun]'); bas('[data-lab=finrun]'); pg.fill('#finItems', 'Raf;-5000;0'); bas('[data-lab=finrun]')
     check('Yatırım: hatalı kalemde eski tutarlar ekrandan kalkar, neden yazar (M87)', 'toplam yatırım (yenileme dahil)' not in pg.inner_text(MOD) and 'Yatırım kalemi 1' in gorunur_ileti(), gorunur_ileti())
     pg.fill('#finItems', 'Raf;250.000;10'); bas('[data-lab=finrun]')
     check('Yatırım kalemi "250.000" 250 bin okunur (M39)', pg.evaluate('WDL.labViews.state.fin.res.totalCapex') == 250000)
@@ -601,6 +601,12 @@ def main():
         pg.click('[data-sim=cmprun]'); pg.wait_for_timeout(2500)
         # ---- Öncelik listesi 1–5 ----
         print('Öncelik listesi')
+        pg.click('[data-lab=finrun]'); pg.wait_for_timeout(400)
+        check('Yatırım: saatlik maliyet girilmeden hesaplanmaz', pg.evaluate('WDL.simViews.state.time.hourlyCost') is None and pg.evaluate('WDL.labViews.state.fin.res') is None)
+        pg.click('#mainNav [data-view=picking]'); pg.wait_for_timeout(400)
+        pg.fill('[data-tm=hourlyCost]', '250'); pg.dispatch_event('[data-tm=hourlyCost]', 'change'); pg.wait_for_timeout(200)
+        pg.click('#mainNav [data-view=results]'); pg.wait_for_timeout(300)
+        pg.click('[data-sim=cmprun]'); pg.wait_for_timeout(2500)
         pg.click('[data-lab=finrun]'); pg.wait_for_timeout(400)
         fin = pg.evaluate('WDL.labViews.state.fin.res')
         check('Yatırım: NPV, geri ödeme ve yıllık nakit tablosu', fin and len(fin['rows']) == 6 and 'net bugünkü değer' in pg.inner_text('#view-module'))
