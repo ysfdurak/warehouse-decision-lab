@@ -17,6 +17,7 @@
  *   lines: [{ sku, qty }],    qty = 0 → "sıfır stok": adres FİZİKSEL OLARAK DOLU ama stok miktarı yok
  *   weightKg, heightM, updatedAt
  * }
+ * Rafı silinmiş ya da rafında karşılığı kalmamış adres "invalid" sayılır: kapasiteye, boş ve dolu adrese girmez.
  * Adres durumu: empty (taşıyıcı yok = fiziksel boş) · zero (taşıyıcı var, miktar 0) · stocked · full · over (kapasite aşımı)
  */
 (function (WDL) {
@@ -63,9 +64,11 @@
       var o = by[a.id] = by[a.id] || { addressId: a.id, carriers: [], qty: 0, weightKg: 0 };
       o.carriers.push(c); o.qty += qtyOf(c); o.weightKg += Number(c.weightKg) || 0;
     });
-    var counts = { empty: 0, zero: 0, stocked: 0, full: 0, over: 0, inactive: 0, capacity: 0, carriersPlaced: 0 };
+    var counts = { empty: 0, zero: 0, stocked: 0, full: 0, over: 0, inactive: 0, capacity: 0, carriersPlaced: 0, invalid: 0, carriersInvalid: 0 }, bad = {};
+    if (WDL.addressing) { var inv = WDL.addressing.invalidAddresses(plan); inv.orphan.concat(inv.slotMissing).forEach(function (a) { bad[a.id] = 1; }); }
     Object.values(plan.addresses || {}).forEach(function (a) {
       var o = by[a.id], cap = eff(a);
+      if (bad[a.id]) { counts.invalid++; if (o) { o.state = 'invalid'; o.capacity = 0; counts.carriersInvalid += o.carriers.length; } return; }
       if (a.status === 'inactive' && !o) { counts.inactive++; return; }
       counts.capacity += cap.carriers;
       if (!o) { counts.empty++; return; }
@@ -174,7 +177,7 @@
 
   // ---------------- CSV ----------------
   var HEAD = ['palet_id', 'tip', 'adres', 'sku', 'miktar', 'agirlik_kg', 'yukseklik_m'];
-  function num(v) { if (v === null || v === undefined || String(v).trim() === '') return null; return Number(String(v).replace(',', '.')); }
+  function num(v) { if (v === null || v === undefined || String(v).trim() === '') return null; return U.parseNum(v); }
 
   function exportCsv(set, plan) {
     var rows = [];
@@ -182,7 +185,7 @@
       var a = plan ? resolve(plan, c) : null, code = a ? a.code : c.addressCode || '';
       var lines = c.lines && c.lines.length ? c.lines : [{ sku: '', qty: '' }];
       lines.forEach(function (l, i) {
-        rows.push([c.id, c.type === 'box' ? 'kutu' : 'palet', code, l.sku, l.qty, i === 0 && c.weightKg !== null ? String(c.weightKg).replace('.', ',') : '', i === 0 && c.heightM !== null ? String(c.heightM).replace('.', ',') : '']);
+        rows.push([c.id, c.type === 'box' ? 'kutu' : 'palet', code, l.sku, U.csvNum(l.qty), i === 0 && c.weightKg !== null ? String(c.weightKg).replace('.', ',') : '', i === 0 && c.heightM !== null ? String(c.heightM).replace('.', ',') : '']);
       });
     });
     var cell = function (v) { var s = v === null || v === undefined ? '' : String(v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -191,13 +194,14 @@
 
   /** İçe aktarım önizlemesi. Aynı palet_id birden çok satırda → çok satırlı taşıyıcı. */
   function planImport(set, plan, rows) {
-    var res = { carriers: {}, rejected: [], conflicts: [], unknownAddress: [], multiSku: [], total: 0, existing: 0 };
+    var res = { carriers: {}, rejected: [], conflicts: [], unknownAddress: [], multiSku: [], total: 0, existing: 0, noType: {}, noSku: false };
     if (!rows.length) return res;
     var h = rows[0].map(WDL.util.headerKey);
     function col(names) { for (var i = 0; i < h.length; i++) if (names.indexOf(h[i]) >= 0) return i; return -1; }
     var ci = { id: col(['palet_id', 'tasiyici_id', 'palet', 'pallet_id', 'lpn', 'id']), type: col(['tip', 'type']), addr: col(['adres', 'address', 'lokasyon', 'location', 'location_code']),
       sku: col(['sku', 'urun', 'malzeme', 'item']), qty: col(['miktar', 'qty', 'adet', 'quantity']), w: col(['agirlik_kg', 'agirlik', 'weight', 'weight_kg']), hgt: col(['yukseklik_m', 'yukseklik', 'height', 'height_m']) };
     if (ci.id < 0) { res.rejected.push({ row: 1, reason: __('Başlıkta palet_id sütunu yok (beklenen: {0})', [HEAD.join(';')]) }); return res; }
+    res.noSku = ci.sku < 0 || rows.slice(1).every(function (r) { return !String(r[ci.sku] || '').trim(); });   // dosyada SKU sütunu yok/boş: içerik bilgisi yok
     var idx = codeIndex(plan);
     for (var i = 1; i < rows.length; i++) {
       var r = rows[i], id = String(r[ci.id] || '').trim();
@@ -211,6 +215,7 @@
         c = res.carriers[id] = { id: id, type: ci.type >= 0 && /kutu|box/i.test(r[ci.type]) ? 'box' : 'pallet', addressCode: code || null, addressId: code && idx[code] ? idx[code].id : null,
           lines: [], weightKg: ci.w >= 0 ? num(r[ci.w]) : null, heightM: ci.hgt >= 0 ? num(r[ci.hgt]) : null, updatedAt: new Date().toISOString() };
         if (code && !idx[code]) res.unknownAddress.push(id + ' → ' + code);
+        if (ci.type < 0 || !String(r[ci.type] || '').trim()) res.noType[id] = 1;
         if (set.carriers[id]) res.existing++;
       } else if (code && c.addressCode && code !== c.addressCode) { res.conflicts.push(id + ': ' + c.addressCode + ' / ' + code); continue; }
       var sku = ci.sku >= 0 ? String(r[ci.sku] || '').trim() : '';
@@ -224,7 +229,12 @@
   function importCommand(set, imp, mode) {
     var patches = [];
     if (mode === 'replace') Object.keys(set.carriers).forEach(function (id) { if (!imp.carriers[id]) patches.push(cPatch(id, set.carriers[id], null)); });
-    Object.values(imp.carriers).forEach(function (c) { patches.push(cPatch(c.id, set.carriers[c.id] || null, c)); });
+    Object.values(imp.carriers).forEach(function (c) {
+      var ex = set.carriers[c.id] || null, n = c;
+      // Birleştirmede dosyada olmayan ya da boş bırakılan bilgi silinmez: kayıtlı değer kalır
+      if (mode !== 'replace' && ex) { n = U.clone(c); ['weightKg', 'heightM'].forEach(function (k) { if (n[k] === null) n[k] = ex[k]; }); if (imp.noType && imp.noType[c.id]) n.type = ex.type; if (imp.noSku) n.lines = U.clone(ex.lines); }
+      patches.push(cPatch(c.id, ex, n));
+    });
     return { type: 'stock-import', label: __('Stok içe aktarımı ({0}): {1} taşıyıcı', [mode === 'replace' ? __('değiştir') : __('birleştir'), Object.keys(imp.carriers).length]), patches: patches };
   }
 
@@ -262,13 +272,14 @@
   // ---------------- SKU ana verisi ----------------
   function skuFromRow(h, r) {
     function g(k) { var i = h.indexOf(k); return i >= 0 ? String(r[i] === undefined ? '' : r[i]).trim() : ''; }
-    function n(k) { var v = g(k); if (v === '') return null; var x = Number(v.replace(',', '.')); return isFinite(x) ? x : NaN; }
+    function n(k) { var v = g(k); if (v === '') return null; return U.parseNum(r[h.indexOf(k)]); }
     return { code: g('sku'), name: g('ad'), unit: g('birim') || 'adet', lengthCm: n('uzunluk_cm'), widthCm: n('genislik_cm'), heightCm: n('yukseklik_cm'), weightKg: n('agirlik_kg'), caseQty: n('koli_ici_adet'), category: g('kategori') };
   }
+  var SKU_LABEL = { lengthCm: __('Uzunluk (cm)'), widthCm: __('Genişlik (cm)'), heightCm: __('Yükseklik (cm)'), weightKg: __('Birim ağırlık (kg)'), caseQty: __('Koli içi adet') };
   function checkSku(s) {
     var e = [];
     if (!s.code) e.push(__('SKU kodu boş'));
-    ['lengthCm', 'widthCm', 'heightCm', 'weightKg', 'caseQty'].forEach(function (k) { if (s[k] !== null && s[k] !== undefined && !(s[k] >= 0)) e.push(__('{0} geçersiz', [k])); });
+    ['lengthCm', 'widthCm', 'heightCm', 'weightKg', 'caseQty'].forEach(function (k) { if (s[k] !== null && s[k] !== undefined && !(s[k] >= 0)) e.push(__('{0} geçersiz', [SKU_LABEL[k]])); });
     return e;
   }
   /** Kanonik satırlardan (sku;ad;birim;uzunluk_cm;...) SKU içe aktarımı → { cmd, rejected[] } */
@@ -279,12 +290,23 @@
       if (e.length) { rejected.push({ row: i + 1, reason: e.join(', ') }); continue; }
       if (seen[s.code]) { rejected.push({ row: i + 1, reason: __('tekrar eden SKU: {0}', [s.code]) }); continue; }
       seen[s.code] = 1;
-      patches.push({ coll: 'skus', id: s.code, before: set.skus[s.code] ? U.clone(set.skus[s.code]) : null, after: s });
+      patches.push({ coll: 'skus', id: s.code, before: set.skus[s.code] ? U.clone(set.skus[s.code]) : null, after: keepBlank(set, s, String(g0(h, rows[i], 'birim')).trim() === '') });
     }
     return { cmd: { type: 'sku-import', label: __('SKU ana verisi: {0} kayıt', [patches.length]), patches: patches }, rejected: rejected };
   }
-  function upsertSku(set, s) {
+  function g0(h, r, k) { var i = h.indexOf(k); return i >= 0 && r[i] !== undefined && r[i] !== null ? r[i] : ''; }
+  /** Kayıtlı SKU'nun boş bırakılan alanları silinmez, eski değeri kalır (noUnit: birim yazılmadı, "adet" varsayılandır) */
+  function keepBlank(set, s, noUnit) {
+    var ex = set.skus[s.code]; if (!ex) return s;
+    var n = U.clone(s);
+    ['name', 'lengthCm', 'widthCm', 'heightCm', 'weightKg', 'caseQty', 'category'].forEach(function (k) { if (n[k] === null || n[k] === undefined || n[k] === '') n[k] = ex[k] === undefined ? n[k] : ex[k]; });
+    if (noUnit && ex.unit) n.unit = ex.unit;
+    return n;
+  }
+  /** opts.keepBlank: boş alanlar kayıtlı değeri korur (form elle doldurulduysa). "Düzenle" ile açılan formda boş alan silmektir. */
+  function upsertSku(set, s, opts) {
     var e = checkSku(s); if (e.length) throw new Error(e.join(', '));
+    if (opts && opts.keepBlank) s = keepBlank(set, s, !!opts.noUnit);
     return { type: 'sku-edit', label: 'SKU: ' + s.code, patches: [{ coll: 'skus', id: s.code, before: set.skus[s.code] ? U.clone(set.skus[s.code]) : null, after: U.clone(s) }] };
   }
   function deleteSku(set, code) { return { type: 'sku-delete', label: __('SKU silindi: {0}', [code]), patches: [{ coll: 'skus', id: code, before: U.clone(set.skus[code]), after: null }] }; }

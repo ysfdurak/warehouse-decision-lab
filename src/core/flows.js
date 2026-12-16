@@ -52,7 +52,7 @@
   function hourOf(v) {
     var s = String(v || '').trim(), m = s.match(/(\d{1,2}):(\d{2})/);
     if (m) return +m[1] + +m[2] / 60;
-    var n = Number(s.replace(',', '.')); return isFinite(n) ? n : NaN;
+    var n = WDL.util.parseNum(s); return isFinite(n) ? n : NaN;
   }
 
   /** rows: [{truck, time, sku, qty, pallets}] · ctx: { plan, stockSet, orderSet?, graph?, startPoint } */
@@ -67,7 +67,7 @@
     var dist = N.dijkstra(g, src).dist;
     // Araçlar
     var trucks = {}, badTime = 0;
-    rows.forEach(function (r) { var h = hourOf(r.time); if (!isFinite(h)) { badTime++; return; } var t = trucks[r.truck] = trucks[r.truck] || { id: r.truck, arrive: h, pallets: [] }; t.arrive = Math.min(t.arrive, h); for (var k = 0; k < Math.max(1, Math.round(Number(r.pallets) || 1)); k++) t.pallets.push({ sku: r.sku, qty: Number(r.qty) || 0 }); });
+    rows.forEach(function (r) { var h = hourOf(r.time); if (!isFinite(h)) { badTime++; return; } var t = trucks[r.truck] = trucks[r.truck] || { id: r.truck, arrive: h, pallets: [] }; t.arrive = Math.min(t.arrive, h); for (var k = 0; k < Math.max(1, Math.round(WDL.util.parseNum(r.pallets) || 1)); k++) t.pallets.push({ sku: r.sku, qty: WDL.util.parseNum(r.qty) || 0 }); });
     var list = Object.values(trucks).sort(function (a, b) { return a.arrive - b.arrive; });
     var dockFree = []; for (var d = 0; d < docks; d++) dockFree.push(0);
     var tasks = [], waits = [];

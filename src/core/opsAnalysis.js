@@ -38,7 +38,7 @@
       r.cover = r.daily ? r.pickQty / r.daily : Infinity;
       var unit = r.resCarriers ? r.resQty / r.resCarriers : r.pickCarriers ? r.pickQty / r.pickCarriers : 0;
       r.tasksPerDay = unit > 0 ? r.daily / unit : 0;
-      r.flag = !r.pickCarriers ? __('Toplama gözünde yok') : !r.resCarriers && r.cover < opts.riskDays ? __('Yedek yok, tükenme riski') : r.cover < 1 ? __('Günlük talep gözü aşıyor') : '';
+      r.flag = !r.pickCarriers ? __('Toplama gözünde yok') : !(r.pickQty > 0) ? __('Toplama gözü boş (sıfır stok)') : !r.resCarriers && r.cover < opts.riskDays ? __('Yedek yok, tükenme riski') : r.cover < 1 ? __('Günlük talep gözü aşıyor') : '';
       if (!r.pickCarriers) noFace++; else if (r.flag) risk++;
       tasks += r.tasksPerDay; rows.push(r);
     });

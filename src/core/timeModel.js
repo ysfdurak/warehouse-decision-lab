@@ -73,10 +73,15 @@
     return q;
   }
 
+  var FIELD_LABEL = { speedMps: __('Hız (m/sn)'), perTourSec: __('Tur başı hazırlık (sn)'), perStopSec: __('Durak başı konumlanma (sn)'), perLineSec: __('Satır başı alma (sn)'), perUnitSec: __('Adet başı (sn)'),
+    perLevelSec: __('Kat başı ek süre (sn)'), perCaseSec: __('Koli başı (sn) — tam koli'), moveMin: __('Palet hareketi (dk)'), ordersPerDay: __('Günlük sipariş'), obsLinesPerShift: __('Gözlenen: satır / kişi / vardiya'),
+    capWeightKg: __('Araç kapasitesi (kg)'), capVolumeL: __('Araç kapasitesi (litre)'), batchSize: __('Parti'), pickers: __('Toplamacı') };
   function check(p) {
     var e = [], q = normalize(p);
     if (!(q.profiles[q.profile].speedMps > 0)) e.push(__('Hız 0\'dan büyük olmalı.'));
-    ['perTourSec', 'perStopSec', 'perLineSec', 'perUnitSec', 'perLevelSec', 'moveMin'].forEach(function (k) { if (!(Number(q[k]) >= 0)) e.push(__('{0} 0 veya pozitif olmalı.', [k])); });
+    ['perTourSec', 'perStopSec', 'perLineSec', 'perUnitSec', 'perLevelSec', 'perCaseSec', 'moveMin'].forEach(function (k) { if (!(Number(q[k]) >= 0)) e.push(__('{0} 0 veya pozitif olmalı.', [FIELD_LABEL[k]])); });
+    // Boş bırakılabilir alanlar: yazıldıysa 0'dan büyük olmalı (eksi sipariş eksi maliyet üretiyordu)
+    ['ordersPerDay', 'obsLinesPerShift', 'capWeightKg', 'capVolumeL'].forEach(function (k) { if (q[k] !== null && q[k] !== undefined && !(Number(q[k]) > 0)) e.push(__('{0} 0\'dan büyük olmalı (ya da boş bırakın).', [FIELD_LABEL[k]])); });
     if (!(q.distanceFactor > 0)) e.push(__('Mesafe katsayısı 0\'dan büyük olmalı.'));
     if (!(q.workDays > 0 && q.workDays <= 366)) e.push(__('Yıllık iş günü 1–366 olmalı.'));
     if (!(q.hourlyCost >= 0)) e.push(__('Saatlik maliyet negatif olamaz.'));
@@ -90,7 +95,7 @@
       if (!t.label || !String(t.label).trim()) e.push(__('{0}ad boş olamaz.', [n]));
       if (ids[t.id]) e.push(__('{0}kimlik tekrar ediyor.', [n])); ids[t.id] = 1;
       if (t.profile && !q.profiles[t.profile]) e.push(__('{0}ekipman profili bilinmiyor.', [n]));
-      ['speedMps', 'perTourSec', 'perStopSec', 'perLineSec', 'perUnitSec', 'perLevelSec', 'batchSize', 'pickers', 'perCaseSec', 'capWeightKg', 'capVolumeL'].forEach(function (k) { if (t[k] !== undefined && t[k] !== null && t[k] !== '' && !(Number(t[k]) >= 0)) e.push(__('{0} 0 veya pozitif olmalı.', [n + k])); });
+      ['speedMps', 'perTourSec', 'perStopSec', 'perLineSec', 'perUnitSec', 'perLevelSec', 'batchSize', 'pickers', 'perCaseSec', 'capWeightKg', 'capVolumeL'].forEach(function (k) { if (t[k] !== undefined && t[k] !== null && t[k] !== '' && !(Number(t[k]) >= 0)) e.push(__('{0} 0 veya pozitif olmalı.', [n + FIELD_LABEL[k]])); });
       var sc = t.scope || {};
       if (sc.levelFrom && sc.levelTo && Number(sc.levelFrom) > Number(sc.levelTo)) e.push(__('{0}kat aralığı ters (başlangıç > bitiş).', [n]));
     });
@@ -101,7 +106,7 @@
       if (zids[z.id]) e.push(__('{0}kimlik tekrar ediyor.', [n])); zids[z.id] = 1;
       if (!(z.aisles && String(z.aisles).trim()) && !z.floorId) e.push(__('{0}kapsam yok (koridor listesi veya depo katı girin).', [n]));
       if (z.typeId && !q.pickTypes.some(function (t) { return t.id === z.typeId; })) e.push(__('{0}bağlı toplama tipi bulunamadı.', [n]));
-      ['batchSize', 'pickers'].forEach(function (k) { if (z[k] !== undefined && z[k] !== null && z[k] !== '' && !(Number(z[k]) >= 0)) e.push(__('{0} 0 veya pozitif olmalı.', [n + k])); });
+      ['batchSize', 'pickers'].forEach(function (k) { if (z[k] !== undefined && z[k] !== null && z[k] !== '' && !(Number(z[k]) >= 0)) e.push(__('{0} 0 veya pozitif olmalı.', [n + FIELD_LABEL[k]])); });
     });
     return e;
   }

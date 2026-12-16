@@ -282,6 +282,12 @@
       add('error', 'ADDR_SLOT_MISSING', [rid], __('{0} adres, rafın artık var olmayan göz/pozisyon/katına bağlı (ör. {1}).', [byRack[rid].length, byRack[rid][0].code]), __('Raf yapısını eski haline getirin veya Adres Yönetimi\'nde geçersiz adresleri temizleyin.'));
     });
     if (inv.unbound.length) add('warning', 'ADDR_UNBOUND', [], __('{0} adres fiziksel bir rafa bağlı değil (içe aktarımda eşleşmedi).', [inv.unbound.length]), __('Adres Yönetimi\'nde bağlantısız adresleri inceleyin; modeli/numaralandırmayı düzeltip yeniden içe aktarın veya silin.'));
+    // Adresi olan rafa sonradan göz/kat eklendi: yeni gözlerin adresi yok
+    var bad = {}, have = {}, lack = 0, lackIds = [];
+    inv.slotMissing.forEach(function (a) { bad[a.id] = 1; });
+    Object.values(plan.addresses || {}).forEach(function (a) { var r = a.rackId && plan.objects[a.rackId]; if (r && r.type === 'rack' && !bad[a.id] && !((r.bayOverrides || {})[a.bay] || {}).disabled) have[a.rackId] = (have[a.rackId] || 0) + 1; });
+    Object.keys(have).forEach(function (rid) { var n = WDL.model.rackPositions(plan.objects[rid]) - have[rid]; if (n > 0) { lack += n; lackIds.push(rid); } });
+    if (lack) add('warning', 'ADDR_INCOMPLETE', lackIds, __('{0} rafta {1} gözün adresi yok (raf sonradan büyütülmüş olabilir).', [lackIds.length, lack]), __('Adres Yönetimi → "Adres oluştur / yeniden numaralandır" ile eksik adresleri üretin.'));
     var codes = {}, dup = [];
     Object.values(plan.addresses || {}).forEach(function (a) { if (codes[a.code]) dup.push(a.code); codes[a.code] = 1; });
     if (dup.length) add('error', 'ADDR_DUP', [], __('{0} adres kodu tekrarlanıyor (ör. {1}).', [dup.length, dup.slice(0, 3).join(', ')]), __('Tekrarlanan adreslerden birini silin veya yeniden numaralandırın.'));
