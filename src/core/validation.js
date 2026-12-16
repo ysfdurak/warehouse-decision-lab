@@ -144,6 +144,14 @@
           if (a.id < b.id && sameFloor(plan, a, b) && G.overlapDepth(a, b) >= -TOL.connect) parent[find(a.id)] = find(b.id);
         });
       });
+      // Rota ağı uç uca iki koridorun arasındaki küçük boşluğu yürür (network.gapWalkable); burada "ulaşılamaz" denmez
+      if (aisles.some(function (a) { return find(a.id) !== find(aisles[0].id); })) aisles.forEach(function (a) {
+        aIdx.query(aIdx.boxes[a.id], WDL.network.GAP).forEach(function (b) {
+          if (a.id >= b.id || find(a.id) === find(b.id) || !sameFloor(plan, a, b)) return;
+          var blocks = good.filter(function (o) { return (o.type === 'rack' || o.type === 'wall') && sameFloor(plan, o, a); });
+          if (WDL.network.gapWalkable(a, b, blocks)) parent[find(a.id)] = find(b.id);
+        });
+      });
       var comps = {};
       aisles.forEach(function (a) { var r = find(a.id); (comps[r] = comps[r] || []).push(a); });
       var keys = Object.keys(comps);

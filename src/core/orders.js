@@ -59,7 +59,7 @@
   }
 
   function exportCsv(set) {
-    return '\uFEFF' + [['siparis_no', 'sku', 'miktar', 'tarih']].concat(set.lines.map(function (l) { return [l.orderId, l.sku, l.qty, l.date || '']; })).map(function (r) { return r.join(';'); }).join('\r\n');
+    return '\uFEFF' + [['siparis_no', 'sku', 'miktar', 'tarih']].concat(set.lines.map(function (l) { return [l.orderId, l.sku, U.csvNum(l.qty), l.date || '']; })).map(function (r) { return r.join(';'); }).join('\r\n');
   }
 
   function fromCsv(rows, opts) {
@@ -70,9 +70,9 @@
     var co = col(['siparis_no', 'siparis', 'order', 'order_id', 'order_no']), cs = col(['sku', 'urun', 'item']), cq = col(['miktar', 'qty', 'adet', 'quantity']), cd = col(['tarih', 'date', 'siparis_tarihi', 'order_date']);
     if (co < 0 || cs < 0) { res.rejected.push({ row: 1, reason: __('Başlıkta siparis_no ve sku sütunları olmalı') }); return res; }
     for (var i = 1; i < rows.length; i++) {
-      var r = rows[i], o = String(r[co] || '').trim(), s = String(r[cs] || '').trim(), q = cq >= 0 ? Number(String(r[cq] || '1').replace(',', '.')) : 1;
+      var r = rows[i], o = String(r[co] || '').trim(), s = String(r[cs] || '').trim(), hasQ = cq >= 0 && String(r[cq] === undefined || r[cq] === null ? '' : r[cq]).trim() !== '', q = hasQ ? U.parseNum(r[cq]) : 1;
       if (!o || !s) { res.rejected.push({ row: i + 1, reason: __('sipariş no veya SKU boş') }); continue; }
-      if (!(q > 0)) { res.rejected.push({ row: i + 1, reason: __('miktar geçersiz') }); continue; }
+      if (!(q > 0)) { res.rejected.push({ row: i + 1, reason: __('miktar geçersiz: {0}', [r[cq]]) }); continue; }
       var line = { orderId: o, sku: s, qty: q };
       if (cd >= 0 && String(r[cd] || '').trim()) {
         var dv = normDate(r[cd]);
@@ -86,9 +86,10 @@
 
   /** 'YYYY-MM-DD', 'GG.AA.YYYY', 'GG/AA/YYYY' veya Excel seri günü → 'YYYY-MM-DD' */
   function normDate(v) {
-    var t = String(v).trim(), m;
-    if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t))) return m[1] + '-' + m[2] + '-' + m[3];
-    if ((m = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(t))) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    var t = String(v).trim(), m, d = null;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t))) d = m[1] + '-' + m[2] + '-' + m[3];
+    else if ((m = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(t))) d = m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    if (d) return U.isDate(d) ? d : null;   // takvimde olmayan gün (31 Şubat, 13. ay) reddedilir
     if (/^\d{5}(\.\d+)?$/.test(t)) return new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(t)) * 86400000).toISOString().slice(0, 10);
     return null;
   }

@@ -1,0 +1,495 @@
+{
+ "diller": {
+  "tr": "?lang=tr",
+  "en": "?lang=en"
+ },
+ "dil_dugmesi": "#langBtn",
+ "gorunum": [
+  1440,
+  900
+ ],
+ "bekle_ms": 900,
+ "sure_asimi_ms": 60000,
+ "yol": "wdl.html",
+ "hazirla": [
+  {
+   "tikla": "[data-w=example]"
+  },
+  {
+   "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await bekle(() => WDL.ui.activeView === 'picking' && S.orderSet && document.querySelector('[data-sim=pickrun]:not([disabled])')); }"
+  }
+ ],
+ "esit": [
+  {
+   "ad": "Raflar silinince doluluktaki adres sayısı = fiziksel adres birimi (M12)",
+   "kaynaklar": [
+    {
+     "ad": "fiziksel",
+     "adimlar": [
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const p = WDL.store.plan; WDL.store.setSelection(Object.values(p.objects).filter(o => o.type === 'rack' && o.rackType !== 'minirack').map(o => o.id)); WDL.store.deleteSelection(); }"
+      },
+      {
+       "js": "() => { WDL.ui.showView('overview'); }"
+      },
+      {
+       "bekle": 300
+      }
+     ],
+     "desen": "Adres birimi\\s+([\\d.]+)"
+    },
+    {
+     "ad": "boş + dolu",
+     "adimlar": [
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const p = WDL.store.plan; WDL.store.setSelection(Object.values(p.objects).filter(o => o.type === 'rack' && o.rackType !== 'minirack').map(o => o.id)); WDL.store.deleteSelection(); }"
+      }
+     ],
+     "js": "() => { const c = WDL.store.occupancy.counts; return c.empty + c.zero + c.stocked + c.full + c.over }"
+    }
+   ]
+  },
+  {
+   "ad": "Doğrulama uyarı sayısı iki ekranda aynı (M13)",
+   "kaynaklar": [
+    {
+     "ad": "Genel Bakış",
+     "adimlar": [
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const p = WDL.store.plan; WDL.store.setSelection(Object.values(p.objects).filter(o => o.type === 'rack' && o.rackType !== 'minirack').map(o => o.id)); WDL.store.deleteSelection(); }"
+      },
+      {
+       "js": "() => { WDL.ui.showView('overview'); }"
+      },
+      {
+       "bekle": 300
+      }
+     ],
+     "desen": "hata, (\\d+) uyarı"
+    },
+    {
+     "ad": "Depo Yerleşimi",
+     "adimlar": [
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const p = WDL.store.plan; WDL.store.setSelection(Object.values(p.objects).filter(o => o.type === 'rack' && o.rackType !== 'minirack').map(o => o.id)); WDL.store.deleteSelection(); }"
+      },
+      {
+       "js": "() => { WDL.ui.showView('layout'); }"
+      },
+      {
+       "bekle": 300
+      }
+     ],
+     "desen": "hata · (\\d+) uyarı"
+    }
+   ]
+  },
+  {
+   "ad": "Hız değişince pano kartı = eğilimin son değeri (M16)",
+   "kaynaklar": [
+    {
+     "ad": "kart",
+     "adimlar": [
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('picking'); await tik('[data-sim=pickrun]'); }"
+      },
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const i = document.querySelector('#view-module [data-tm=speed]'); i.value = '2'; i.dispatchEvent(new Event('change', {bubbles: true})); }"
+      },
+      {
+       "js": "() => { WDL.ui.showView('overview'); }"
+      },
+      {
+       "bekle": 500
+      }
+     ],
+     "desen": "([\\d.,]+) kişi-saat/gün"
+    },
+    {
+     "ad": "eğilim",
+     "adimlar": [
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('picking'); await tik('[data-sim=pickrun]'); }"
+      },
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const i = document.querySelector('#view-module [data-tm=speed]'); i.value = '2'; i.dispatchEvent(new Event('change', {bubbles: true})); }"
+      },
+      {
+       "js": "() => { WDL.ui.showView('overview'); }"
+      },
+      {
+       "bekle": 500
+      }
+     ],
+     "js": "() => Number([...document.querySelectorAll('#dashTrend tr')][2].cells[2].innerText.replace(',', '.'))"
+    }
+   ]
+  },
+  {
+   "ad": "Karşılaştırmadan sonra hız değişince tablo = hassasiyet tabanı (M14, M15)",
+   "kaynaklar": [
+    {
+     "ad": "tablo",
+     "adimlar": [
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('results'); await tik('[data-sim=cmprun]'); }"
+      },
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const i = document.querySelector('#view-module [data-tm=speed]'); i.value = '2'; i.dispatchEvent(new Event('change', {bubbles: true})); }"
+      }
+     ],
+     "js": "() => Number([...document.querySelectorAll('#view-module table.simple tr')].find(r => /Mevcut stok/.test(r.innerText)).cells[3].innerText.replace(',', '.'))"
+    },
+    {
+     "ad": "hassasiyet",
+     "adimlar": [
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('results'); await tik('[data-sim=cmprun]'); }"
+      },
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const i = document.querySelector('#view-module [data-tm=speed]'); i.value = '2'; i.dispatchEvent(new Event('change', {bubbles: true})); }"
+      },
+      {
+       "tikla": "[data-lab=sensrun]"
+      }
+     ],
+     "desen": "Taban: ([\\d,]+)"
+    }
+   ]
+  },
+  {
+   "ad": "İş emrinde hedefi boş olan adım = adım sayısı (M58)",
+   "kaynaklar": [
+    {
+     "ad": "adım",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('slotting'); document.getElementById('slMode').value = 'improve'; await tik('[data-sim=slotrun]');\n document.querySelector('[data-sim=slotsave]').click(); await bekle(() => S.scenarios.length); await ac('picking');\n let html = ''; const d = WDL.ui.downloadText; WDL.ui.downloadText = t => { html = t; }; document.querySelector('[data-lab=prwork]').click(); WDL.ui.downloadText = d;\n const yer = {}; Object.values(WDL.store.stock.plan.carriers).forEach(c => { yer[c.addressCode] = c.id; });\n const doc = new DOMParser().parseFromString(html, 'text/html'); let ok = 0, n = 0;\n doc.querySelectorAll('table')[0].querySelectorAll('tr').forEach((tr, i) => { if (!i) return; const c = [...tr.cells].map(x => x.textContent); n++; if (!yer[c[5]]) ok++; if (!/GEÇİCİ/.test(c[4])) delete yer[c[4]]; if (!/GEÇİCİ/.test(c[5])) yer[c[5]] = c[2]; });\n return n; }"
+    },
+    {
+     "ad": "uygulanabilir",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('slotting'); document.getElementById('slMode').value = 'improve'; await tik('[data-sim=slotrun]');\n document.querySelector('[data-sim=slotsave]').click(); await bekle(() => S.scenarios.length); await ac('picking');\n let html = ''; const d = WDL.ui.downloadText; WDL.ui.downloadText = t => { html = t; }; document.querySelector('[data-lab=prwork]').click(); WDL.ui.downloadText = d;\n const yer = {}; Object.values(WDL.store.stock.plan.carriers).forEach(c => { yer[c.addressCode] = c.id; });\n const doc = new DOMParser().parseFromString(html, 'text/html'); let ok = 0, n = 0;\n doc.querySelectorAll('table')[0].querySelectorAll('tr').forEach((tr, i) => { if (!i) return; const c = [...tr.cells].map(x => x.textContent); n++; if (!yer[c[5]]) ok++; if (!/GEÇİCİ/.test(c[4])) delete yer[c[4]]; if (!/GEÇİCİ/.test(c[5])) yer[c[5]] = c[2]; });\n return ok; }"
+    }
+   ]
+  },
+  {
+   "ad": "Sipariş dosyasındaki 1.000 adet (M39)",
+   "kaynaklar": [
+    {
+     "ad": "dosya",
+     "js": "() => 1000"
+    },
+    {
+     "ad": "okunan",
+     "js": "() => { WDL.simViews.loadOrderCsv('siparis_no;sku;miktar;tarih\\nX1;SKU-00001;1.000;2026-03-01', 't.csv'); return WDL.simViews.state.orderSet.lines[0].qty }"
+    }
+   ]
+  },
+  {
+   "ad": "Karar raporunun yazdığı eski senaryo = ekrandaki eski senaryo (M9)",
+   "kaynaklar": [
+    {
+     "ad": "ekran",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('slotting'); await tik('[data-sim=slotrun]'); document.querySelector('[data-sim=slotsave]').click(); await bekle(() => S.scenarios.length); await ac('results'); await tik('[data-sim=cmprun]');\n const id = Object.keys(WDL.store.stock.plan.carriers)[0]; WDL.store.execStock(WDL.stock.deleteCarriers(WDL.store.stock.plan, [id])); await ac('results');\n let html = ''; const d = WDL.ui.downloadText; WDL.ui.downloadText = t => { html = t; }; document.querySelector('[data-sim=report]').click(); WDL.ui.downloadText = d;\n return document.querySelectorAll('.cmpSel ~ .badge').length && [...document.querySelectorAll('.badge')].filter(b => /güncel değil/.test(b.innerText)).length; }"
+    },
+    {
+     "ad": "rapor",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('slotting'); await tik('[data-sim=slotrun]'); document.querySelector('[data-sim=slotsave]').click(); await bekle(() => S.scenarios.length); await ac('results'); await tik('[data-sim=cmprun]');\n const id = Object.keys(WDL.store.stock.plan.carriers)[0]; WDL.store.execStock(WDL.stock.deleteCarriers(WDL.store.stock.plan, [id])); await ac('results');\n let html = ''; const d = WDL.ui.downloadText; WDL.ui.downloadText = t => { html = t; }; document.querySelector('[data-sim=report]').click(); WDL.ui.downloadText = d;\n return /tüm senaryolar güncel/.test(html) ? 0 : 1; }"
+    }
+   ]
+  },
+  {
+   "ad": "Dil düğmesi ekranı ve toplama sonucunu korur (M54)",
+   "kaynaklar": [
+    {
+     "ad": "önce",
+     "adimlar": [
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('picking'); await tik('[data-sim=pickrun]'); }"
+      }
+     ],
+     "desen": "([\\d.]+) m\\s+toplam yürüme"
+    },
+    {
+     "ad": "sonra",
+     "adimlar": [
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('picking'); await tik('[data-sim=pickrun]'); }"
+      },
+      {
+       "tikla": "#langBtn"
+      },
+      {
+       "bekle": 2500
+      }
+     ],
+     "js": "() => { const m = /([\\d,]+) m\\s+total walking/i.exec(document.body.innerText); return m ? Number(m[1].replace(/,/g, '')) : -1 }"
+    }
+   ]
+  }
+ ],
+ "dil": [
+  {
+   "ad": "Toplama sonucu",
+   "adimlar": [
+    {
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('picking'); await tik('[data-sim=pickrun]'); }"
+    }
+   ]
+  },
+  {
+   "ad": "Genel Bakış",
+   "adimlar": [
+    {
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('picking'); await tik('[data-sim=pickrun]'); }"
+    },
+    {
+     "js": "() => { WDL.ui.showView('overview'); }"
+    },
+    {
+     "bekle": 500
+    }
+   ]
+  },
+  {
+   "ad": "Adresleme",
+   "adimlar": [
+    {
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('slotting'); await tik('[data-sim=slotrun]'); }"
+    }
+   ]
+  },
+  {
+   "ad": "Takas",
+   "adimlar": [
+    {
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('slotting'); document.getElementById('slMode').value = 'improve'; await tik('[data-sim=slotrun]'); }"
+    }
+   ]
+  },
+  {
+   "ad": "Karşılaştırma",
+   "adimlar": [
+    {
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('results'); await tik('[data-sim=cmprun]'); }"
+    }
+   ]
+  },
+  {
+   "ad": "Sevkiyat",
+   "adimlar": [
+    {
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('picking'); await tik('[data-sim=pickrun]'); }"
+    },
+    {
+     "js": "() => { WDL.ui.showView('outbound'); }"
+    },
+    {
+     "bekle": 300
+    },
+    {
+     "tikla": "[data-flb=outrun]"
+    },
+    {
+     "bekle": 300
+    }
+   ]
+  }
+ ],
+ "gecersiz": [
+  {
+   "ad": "Günlük sipariş (M28)",
+   "adimlar": [
+    {
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('picking'); await tik('[data-sim=pickrun]'); }"
+    }
+   ],
+   "alan": "[data-tm=ordersPerDay]",
+   "degerler": [
+    "-5",
+    "0"
+   ],
+   "uyari": "Hata: .*olmalı"
+  },
+  {
+   "ad": "Verimlilik (M29)",
+   "adimlar": [
+    {
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('picking'); await tik('[data-sim=pickrun]'); }"
+    }
+   ],
+   "alan": "[data-tm=utilization]",
+   "degerler": [
+    "0",
+    "150"
+   ],
+   "uyari": "Hata: .*olmalı"
+  },
+  {
+   "ad": "Parti (M85)",
+   "alan": "#pkBatch",
+   "gonder": "[data-sim=pickrun]",
+   "degerler": [
+    "2.5",
+    "100000",
+    "0"
+   ],
+   "bekle": 2500,
+   "uyari": "Hata: .*olmalı"
+  },
+  {
+   "ad": "Sipariş adedi (M44)",
+   "alan": "#soN",
+   "gonder": "[data-sim=ordsyn]",
+   "degerler": [
+    "0",
+    "-5"
+   ],
+   "uyari": "Hata: .*olmalı"
+  },
+  {
+   "ad": "Sevkiyat: toplamacı (M47)",
+   "adimlar": [
+    {
+     "js": "() => { WDL.ui.showView('outbound'); }"
+    },
+    {
+     "bekle": 300
+    }
+   ],
+   "alan": "[data-fl='out.pickers']",
+   "gonder": "[data-flb=outrun]",
+   "degerler": [
+    "0",
+    "-1"
+   ],
+   "uyari": "Hata: .*olmalı"
+  },
+  {
+   "ad": "Sevkiyat: yükleme kapısı (M47)",
+   "adimlar": [
+    {
+     "js": "() => { WDL.ui.showView('outbound'); }"
+    },
+    {
+     "bekle": 300
+    }
+   ],
+   "alan": "[data-fl='out.docks']",
+   "gonder": "[data-flb=outrun]",
+   "degerler": [
+    "0"
+   ],
+   "uyari": "Hata: .*olmalı"
+  },
+  {
+   "ad": "Sevkiyat: palet doluluk payı (M48)",
+   "adimlar": [
+    {
+     "js": "() => { WDL.ui.showView('outbound'); }"
+    },
+    {
+     "bekle": 300
+    }
+   ],
+   "alan": "[data-fl='out.palletFill']",
+   "gonder": "[data-flb=outrun]",
+   "degerler": [
+    "5",
+    "0"
+   ],
+   "uyari": "Hata: .*olmalı"
+  }
+ ],
+ "taslak": [
+  {
+   "ad": "Toplama yolu metni",
+   "alan": "#ppText",
+   "deger": "A01>, A02<",
+   "geri_don": [
+    {
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await bekle(() => WDL.store.stock); await ac('picking'); await ac('picking'); }"
+    }
+   ],
+   "olaylar": [
+    "yenile",
+    "dil"
+   ]
+  }
+ ],
+ "rastgele": [
+  {
+   "ad": "Planla, simüle et, değiştir",
+   "tohum": 7,
+   "adet": 28,
+   "eylemler": [
+    {
+     "ad": "toplama çalıştır",
+     "agirlik": 5,
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); if (Object.keys(WDL.store.plan.addresses).length < 5) return; await ac('picking'); if (!await tik('[data-sim=pickrun]')) throw new Error('kapalı'); window.__calisti = S.lastPick ? JSON.stringify([WDL.store.plan.updatedAt, WDL.store.stock.plan.updatedAt]) : null; }"
+    },
+    {
+     "ad": "raf sil",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const r = Object.values(WDL.store.plan.objects).filter(o => o.type === 'rack'); if (r.length < 4) throw new Error('az raf'); WDL.store.setSelection([r[window.__r(r.length)].id]); WDL.store.deleteSelection(); window.__is = (window.__is || 0) + 1; }"
+    },
+    {
+     "ad": "palet raflarının çoğunu sil, çalıştır, geri al",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); if (!S.orderSet || /URN/.test(S.orderSet.lines[0].sku)) return 'eşleşen sipariş yok'; const r = Object.values(WDL.store.plan.objects).filter(o => o.type === 'rack').slice(0, 12); WDL.store.setSelection(r.map(o => o.id)); WDL.store.deleteSelection(); await ac('picking'); await tik('[data-sim=pickrun]'); window.__calisti = null; if (S.lastPick && S.lastPick.res.totals.unfound) { await ac('overview'); await new Promise(x => setTimeout(x, 200)); if (!metin('#dashBox').replace(/\\./g, '').includes(String(S.lastPick.res.totals.unfound))) window.__eksikPano = S.lastPick.res.totals.unfound; } WDL.store.undo(); }"
+    },
+    {
+     "ad": "geri al",
+     "agirlik": 2,
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); if (!window.__is) return 'geri alınacak iş yok'; window.__is--; WDL.store.undo(); }"
+    },
+    {
+     "ad": "kat ekle",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const r = Object.values(WDL.store.plan.objects).filter(o => o.type === 'rack' && o.levels < 7); const o = r[window.__r(r.length)]; WDL.store.exec(WDL.ops.updateProps(WDL.store.plan, [o.id], {levels: o.levels + 1}, 't')); window.__is = (window.__is || 0) + 1; }"
+    },
+    {
+     "ad": "taşıyıcı sil",
+     "agirlik": 2,
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const k = Object.keys(WDL.store.stock.plan.carriers); WDL.store.execStock(WDL.stock.deleteCarriers(WDL.store.stock.plan, [k[window.__r(k.length)]])); }"
+    },
+    {
+     "ad": "hız değiştir",
+     "agirlik": 2,
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('picking'); const i = document.querySelector('#view-module [data-tm=speed]'); i.value = String(0.8 + window.__r(8) / 5); i.dispatchEvent(new Event('change', {bubbles: true})); }"
+    },
+    {
+     "ad": "eşleşmeyen sipariş yükle, çalıştır",
+     "agirlik": 3,
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); WDL.simViews.loadOrderCsv('siparis_no;sku;miktar;tarih\\nX1;URN-1;2;2026-03-01\\nX2;URN-2;1;2026-03-02', 'u.csv'); window.__calisti = null; await ac('picking'); await tik('[data-sim=pickrun]'); }"
+    },
+    {
+     "ad": "sentetik sipariş",
+     "agirlik": 2,
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('picking'); document.getElementById('soN').value = String(50 + window.__r(200)); document.querySelector('[data-sim=ordsyn]').click(); window.__calisti = null; }"
+    }
+   ],
+   "kurallar": [
+    {
+     "ad": "doluluktaki adres sayısı fiziksel adres birimini aşmaz (M12)",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const c = WDL.store.occupancy.counts, n = c.empty + c.zero + c.stocked + c.full + c.over, f = WDL.model.summary(WDL.store.plan).positions; return n <= f || `doluluk ${n}, fiziksel ${f}`; }"
+    },
+    {
+     "ad": "adressiz göz varsa uyarı var (M34)",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); const p = WDL.store.plan, inv = WDL.addressing.invalidAddresses(p), n = Object.keys(p.addresses).length - inv.orphan.length - inv.slotMissing.length, f = WDL.model.summary(p).positions, h = {}; Object.values(p.addresses).forEach(a => { h[a.rackId] = 1; }); const eksik = Object.values(p.objects).some(o => o.type === 'rack' && h[o.id]) && n < f; return !eksik || WDL.store.issues.some(i => i.code === 'ADDR_INCOMPLETE') || `${f} göz, ${n} adres, uyarı yok`; }"
+    },
+    {
+     "ad": "veri değiştiyse eski toplama sonucu 'güncel değil' der (M10, M11)",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); if (!window.__calisti || !S.lastPick) return true; const simdi = JSON.stringify([WDL.store.plan.updatedAt, WDL.store.stock.plan.updatedAt]); const eskidi = WDL.slotting.fingerprint(WDL.store.plan, WDL.store.stock.plan, S.orderSet); window.__fp = window.__fp || {}; if (!window.__fp[window.__calisti]) { window.__fp[window.__calisti] = JSON.stringify(eskidi); return true; } if (JSON.stringify(eskidi) === window.__fp[window.__calisti]) return true; await ac('overview'); await new Promise(r => setTimeout(r, 150)); return /güncel değil/.test(metin('#dashBox')) || 'pano uyarısız eski sonuç gösteriyor'; }"
+    },
+    {
+     "ad": "hiç satır toplanmadıysa sonuç yazılmaz (M70)",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); return !S.lastPick || S.lastPick.res.totals.found > 0 || '0 m / 0 TL sonuç gösteriliyor'; }"
+    },
+    {
+     "ad": "bulunamayan satır varsa pano yazar (M5)",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); if (window.__eksikPano) return `${window.__eksikPano} satır eksik, pano yazmıyor`; if (!S.lastPick || !S.lastPick.res.totals.unfound) return true; await ac('overview'); await new Promise(r => setTimeout(r, 150)); const n = S.lastPick.res.totals.unfound; return metin('#dashBox').replace(/\\./g, '').includes(String(n)) || `${n} satır eksik, pano yazmıyor`; }"
+    },
+    {
+     "ad": "maliyet ve süre eksi olmaz (M28)",
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); if (!S.lastPick) return true; const t = WDL.timeModel.compute(S.lastPick.res.totals, S.time, 20); return t.costPerYear >= 0 && t.perOrderSec >= 0 || 'eksi maliyet'; }"
+    }
+   ]
+  }
+ ]
+}

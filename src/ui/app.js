@@ -19,12 +19,14 @@
   var toastTimer;
   function toast(opts) {
     var host = $('toastHost');
-    host.innerHTML = '<div class="toast" role="status"><span>' + esc(opts.text) + '</span>' + (opts.undo ? ('<button data-undo>' + __('Geri al') + '</button>') : '') + '</div>';
+    host.innerHTML = '<div class="toast' + (opts.error ? ' err' : '') + '" role="' + (opts.error ? 'alert' : 'status') + '"><span>' + esc(opts.text) + '</span>' + (opts.undo ? ('<button data-undo>' + __('Geri al') + '</button>') : '') + '</div>';
     var b = host.querySelector('[data-undo]');
     if (b) b.addEventListener('click', function () { store.undo(); host.innerHTML = ''; });
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { host.innerHTML = ''; }, opts.undo ? 6000 : 4000);
+    toastTimer = setTimeout(function () { host.innerHTML = ''; }, opts.error ? 9000 : opts.undo ? 6000 : 4000);
   }
+  /** Sayfa iletisi: kaydırma nerede olursa olsun görünür ve ekran okuyucu duyurur. "Hata: …" iletisi daha uzun kalır. */
+  ui.notice = function (text) { toast({ text: text, error: text.indexOf(__('Hata: {0}', ['']).trim()) === 0 }); };
   store.on('toast', toast);
   ui.toast = toast;
 
@@ -55,7 +57,11 @@
       var en = window.DIL === 'en';
       lb.textContent = en ? 'Türkçe' : 'English';
       lb.setAttribute('lang', en ? 'tr' : 'en');
-      lb.addEventListener('click', function () { if (window.dilDegistir) window.dilDegistir(en ? 'tr' : 'en'); });
+      lb.addEventListener('click', function () {
+        // Sayfa yeniden yüklenir: önce bekleyen kayıtlar yazılır, açık ekran hatırlanır (toplama sonucu simViews'ta saklıdır)
+        try { sessionStorage.setItem('wdl:ekran', ui.activeView); } catch (e) { /* gizli kip */ }
+        Promise.all([store.state ? store.saveNow() : null, store.stock ? store.saveStockNow() : null]).then(function () { if (window.dilDegistir) window.dilDegistir(en ? 'tr' : 'en'); });
+      });
     }
   }
   /** Menü grupları: kullanıcının sorusuna göre (planla · simüle et · sonuç · ayarlar). Üst çubuk değişmez; bu yalnız menü listesidir. */
@@ -74,7 +80,10 @@
 
   function showView(id) {
     ui.activeView = id; closeMenu(); setTimeout(fitNav, 0);
-    document.querySelectorAll('#mainNav button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === id); });
+    document.querySelectorAll('#mainNav button').forEach(function (b) {
+      var on = b.getAttribute('data-view') === id; b.classList.toggle('active', on);
+      if (on) { b.setAttribute('aria-current', 'page'); var nav = b.parentNode; if (b.offsetLeft < nav.scrollLeft || b.offsetLeft + b.offsetWidth > nav.scrollLeft + nav.clientWidth * 0.85) nav.scrollLeft = Math.max(0, b.offsetLeft - nav.offsetLeft - nav.clientWidth / 3); } else b.removeAttribute('aria-current');
+    });
     var map = { overview: 'view-overview', layout: 'view-layout', data: 'view-data', view3d: 'view-3d' };
     var target = map[id] || 'view-module';
     document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === target); });
@@ -89,6 +98,13 @@
     else R.requestRender();
   }
   ui.showView = showView;
+  /** Açık ekranı yeniden çizer; kaydırma yeri korunur (çizim .page öğesini yeniler, kaydırma başa dönerdi) */
+  ui.rerenderView = function () {
+    var q = function () { return document.querySelector('.view.active .page'); }, pg = q(), top = pg ? pg.scrollTop : 0, id = ui.activeView;
+    showView(id);
+    function back() { var n = q(); if (n && n !== pg && top && ui.activeView === id) n.scrollTop = top; }
+    back(); Promise.resolve().then(back);   // mal kabul / sevkiyat ekranı bir sonraki adımda çizilir
+  };
 
   // ---------------- Araç çubuğu ----------------
   var TOOLS = [
@@ -182,6 +198,8 @@
   };
 
   function updateToolbar() {
+    // Plan yokken plan isteyen düğmeler kapalıdır (tıklanınca sessiz JavaScript hatası veriyordu)
+    document.querySelectorAll('#toolbar button').forEach(function (b) { b.disabled = !store.state; });
     if (!store.state) return;
     var locked = store.isLocked(), hasSel = store.selection.length > 0, I = IA.state;
     document.querySelectorAll('#toolbar [data-tool]').forEach(function (b) { b.classList.toggle('active', I.mode === b.getAttribute('data-tool')); });
@@ -389,6 +407,11 @@
     }).join('\r\n');
   }
   ui.csvIngilizce = csvIngilizce;   // testler için
+  /** İngilizce kipte dosya adı da İngilizce */
+  var AD_EN = { 'toplama-listesi-tur': 'pick-list-tour', 'hareket-listesi': 'move-list', 'karar-raporu': 'decision-report', 'adres-etiketleri': 'location-labels', 'is-emri': 'work-order', 'olay-gunlugu': 'event-log', 'toplu-deney': 'batch-experiment',
+    'surum-farki': 'version-diff', 'tam-yedek': 'full-backup', karsilastirma: 'comparison', siparisler: 'orders', adresler: 'locations', ikmal: 'replenishment', stok: 'stock', parametreler: 'parameters', sku: 'sku' };
+  function dosyaAdi(name) { return window.DIL !== 'en' ? name : name.replace(/^wdl-([a-z-]+?)(?=-\d|\.)/, function (m, k) { return 'wdl-' + (AD_EN[k] || k); }); }
+  ui.dosyaAdi = dosyaAdi;
 
   ui.downloadText = function (text, name, type) {
     if (window.DIL === 'en') {
@@ -396,7 +419,7 @@
     }
     var blob = new Blob([text], { type: (type || 'text/plain') + ';charset=utf-8' });
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = name;
+    a.href = URL.createObjectURL(blob); a.download = dosyaAdi(name);
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   };
@@ -417,11 +440,12 @@
 
   ui.importWorkspaceText = function (text, mode) {
     var b;
-    try { b = JSON.parse(text); } catch (e) { toast({ text: __('Dosya okunamadı: {0}', [e.message]) }); return Promise.resolve(); }
-    return WDL.workspace.importAll(b, mode).then(function (r) {
+    try { b = JSON.parse(text); } catch (e) { toast({ text: __('Dosya okunamadı: {0}', [e.message]), error: true }); return Promise.resolve(); }
+    // importAll yanlış dosyada söz (Promise) döndürmeden hata atar: zincirin içinde çağrılır ki ileti ekrana çıksın
+    return Promise.resolve().then(function () { return WDL.workspace.importAll(b, mode); }).then(function (r) {
       toast({ text: __('Tam yedek yüklendi: {0} kayıt eklendi, {1} güncellendi, {2} korundu.', [r.added, r.overwritten, r.skipped]) });
       return WDL.db.getSetting('lastPlanId').then(function (id) { if (!store.state && id) return ui.openPlan(id); });
-    }).catch(function (e) { toast({ text: __('Geri yüklenemedi: {0}', [e.message]) }); });
+    }).catch(function (e) { toast({ text: __('Geri yüklenemedi: {0}', [e.message]), error: true }); });
   };
 
   function importJson() { $('fileInput').value = ''; $('fileInput').click(); }
@@ -431,7 +455,7 @@
   function showWelcome() {
     var w = $('welcome');
     w.innerHTML = '<div class="card"><h3>' + __('Warehouse Decision Lab\'e hoş geldiniz') + '</h3><p>' + __('Bu tarayıcıda kayıtlı bir plan yok. Başlamak için bir seçenek seçin. Tüm veriler bu cihazda kalır.') + '</p><div class="actions"><button class="btn primary" data-w="example">' + __('Örnek veriyle dene') + '</button><button class="btn" data-w="sample">' + __('Yalnız örnek plan (adressiz)') + '</button><button class="btn" data-w="new">' + __('Boş plan oluştur') + '</button><button class="btn" data-w="import">' + __('JSON yedeği yükle') + '</button></div><p class="hint" style="margin-top:10px">' + __('{0}Örnek veriyle dene{1} örnek depo planını adresleri, sentetik stoğu ve sipariş setiyle birlikte kurar; doğrudan simülasyona geçersiniz. Hiçbiri gerçek veri değildir.', ['<b>', '</b>']) + '</p></div>';
-    w.classList.remove('hidden');
+    w.classList.remove('hidden'); updateToolbar();
     w.onclick = function (e) {
       var b = e.target.closest('[data-w]'); if (!b) return;
       var k = b.getAttribute('data-w');
@@ -477,6 +501,7 @@
 
     store.on('change', function () { R.render(); updateToolbar(); updatePlanInfo(); updateHud(); if (ui.activeView === 'overview') WDL.views.renderOverview($('view-overview')); if (ui.activeView === 'address') WDL.views.renderAddress($('view-module')); });
     $('view-module').addEventListener('click', function (e) { if (ui.activeView === 'address') WDL.views.onAddressClick(e); else if (WDL.simViews.IDS.indexOf(ui.activeView) >= 0) WDL.simViews.onClick(e); else if (WDL.flowViews.IDS.indexOf(ui.activeView) >= 0) WDL.flowViews.onClick(e); });
+    $('view-module').addEventListener('input', function (e) { if (WDL.simViews.IDS.indexOf(ui.activeView) >= 0) WDL.simViews.onInput(e); });
     $('view-module').addEventListener('change', function (e) { if (WDL.simViews.IDS.indexOf(ui.activeView) >= 0) WDL.simViews.onChange(e); });
     store.on('selection', function () { R.render(); updateToolbar(); updateHud(); });
     store.on('mode', function () { updateToolbar(); updateHud(); });
@@ -496,7 +521,10 @@
         store.saveState = 'saved'; store.lastSaved = new Date(rec.updatedAt); updateSaveState();
         R.fitSite();
         ui.loadAssetsFor(rec.plan);
-        return ui.loadStockFor(rec.plan);
+        return ui.loadStockFor(rec.plan).then(function () {
+          var v = null; try { v = sessionStorage.getItem('wdl:ekran'); sessionStorage.removeItem('wdl:ekran'); } catch (e) { /* gizli kip */ }
+          if (v && v !== 'layout' && WDL.views.MODULES.some(function (m) { return m.id === v; })) showView(v);
+        });
       });
     }).catch(function (e) { console.error(e); showWelcome(); });
   }
@@ -522,8 +550,17 @@
       if (name) c.setAttribute('aria-label', name.slice(0, 80));
     });
   }
+  /** Pencere adı başlığından; yalnız simge taşıyan düğmeye title'ından ad verilir (ekran okuyucu "↶" yerine "Geri al" okur) */
+  function nameIcons() {
+    document.querySelectorAll('dialog:not([aria-label])').forEach(function (d) { var h = d.querySelector('h2'); if (h) d.setAttribute('aria-label', h.textContent.trim()); });
+    document.querySelectorAll('dialog[aria-label]').forEach(function (d) { var h = d.querySelector('h2'); if (h && h.textContent.trim() !== d.getAttribute('aria-label')) d.setAttribute('aria-label', h.textContent.trim()); });
+    document.querySelectorAll('button:not([aria-label])').forEach(function (b) {
+      var t = b.textContent.trim(); if (!t || t.length > 2 || /[A-Za-z0-9ÇĞİÖŞÜçğıöşü]/.test(t)) return;
+      b.setAttribute('aria-label', b.title || (t === '✕' ? __('Kapat') : t));
+    });
+  }
   var lblTimer = null;
-  new MutationObserver(function () { if (lblTimer) return; lblTimer = setTimeout(function () { lblTimer = null; linkLabels(document.getElementById('main') || document.body); }, 50); })
+  new MutationObserver(function () { if (lblTimer) return; lblTimer = setTimeout(function () { lblTimer = null; linkLabels(document.getElementById('main') || document.body); nameIcons(); }, 50); })
     .observe(document.documentElement, { childList: true, subtree: true });
   ui.linkLabels = linkLabels;
 

@@ -261,11 +261,51 @@
     var after = total(), moves = [];
     Object.keys(asg).forEach(function (c) {
       if (asg[c] === base[c]) return; var info = A.bySku[skuOf[c]];
-      moves.push({ carrierId: c, from: base[c], to: asg[c], sku: skuOf[c], cls: info ? info.cls : '-', fromCode: plan.addresses[base[c]].code, toCode: plan.addresses[asg[c]].code, scoreGain: freq(c) * (scoreOf[base[c]] - scoreOf[asg[c]]) });
+      moves.push({ carrierId: c, from: base[c], to: asg[c], sku: skuOf[c], cls: info ? info.cls : '-', fromCode: plan.addresses[base[c]].code, toCode: plan.addresses[asg[c]].code, scoreGain: scoreOf[base[c]] - scoreOf[asg[c]], weightedGain: freq(c) * (scoreOf[base[c]] - scoreOf[asg[c]]) });
     });
-    moves.sort(function (a, b) { return b.scoreGain - a.scoreGain; });
+    moves.sort(function (a, b) { return b.weightedGain - a.weightedGain; });   // scoreGain = toplama başı kazanç (m), weightedGain = sıklıkla ağırlıklı
     return { assignment: asg, moves: moves, unplaced: [], abc: A, stats: placementStats(plan, stockSet, asg, A, (function () { var m = {}; sc.list.forEach(function (x) { m[x.addressId] = x; }); return m; })()),
       params: opts, mode: 'improve', unreachable: sc.unreachable, objective: { before: before, after: after, accepted: accepted, tried: tried, pairs: pairs } };
+  }
+
+  /**
+   * R6.19 Uygulanabilir hareket sırası: her adımda hedef adreste yer vardır. Verilen sıra korunur; hedefi dolu hareket,
+   * hedef boşalınca hemen ardından yapılır. Kapalı döngüde (A→B, B→A) bir taşıyıcı geçici alana alınır ('out'), yeri açılınca
+   * geri konur ('in'). Bugünkü stokta yapılamayan hareket sessizce sıraya girmez, 'blocked' listesine nedeniyle yazılır.
+   * Dönüş: { steps: [{ move, kind: 'move'|'out'|'in' }], blocked: [{ move, reason }], tempSteps, tempMax }
+   */
+  function sequenceMoves(plan, stockSet, moves) {
+    var eff = C.resolver(plan), cur = currentAssignment(plan, stockSet), occ = {}, blocked = [], byCode = null;
+    Object.keys(cur).forEach(function (c) { occ[cur[c]] = (occ[cur[c]] || 0) + 1; });
+    function idOf(id, code) { if (id) return id; if (!byCode) { byCode = {}; Object.values(plan.addresses).forEach(function (a) { byCode[a.code] = a.id; }); } return byCode[code]; }
+    function cap(aid) { return eff(plan.addresses[aid]).carriers; }
+    var live = moves.map(function (m) { return { move: m, id: m.carrierId, from: idOf(m.from, m.fromCode), to: idOf(m.to, m.toCode), done: false, temp: false }; }).filter(function (x) {
+      var a = plan.addresses[x.to], why = !stockSet.carriers[x.id] ? __('taşıyıcı stokta yok') : cur[x.id] !== x.from ? __('taşıyıcı artık bu adreste değil') : !a || a.status === 'inactive' || !plan.objects[a.rackId] ? __('hedef adres kullanılamıyor') : null;
+      if (why) blocked.push({ move: x.move, reason: why }); return !why;
+    });
+    // Son durumda kapasiteyi aşacak hareketler baştan ayrılır (biri ayrılınca onun adresi de boşalmaz → yeniden bakılır)
+    for (var again = true; again;) {
+      again = false; var fin = Object.assign({}, occ);
+      live.forEach(function (x) { fin[x.from]--; fin[x.to] = (fin[x.to] || 0) + 1; });
+      live = live.reverse().filter(function (x) { if (fin[x.to] <= cap(x.to)) return true; fin[x.to]--; again = true; blocked.push({ move: x.move, reason: __('hedef adres dolu') }); return false; }).reverse();
+    }
+    var wait = {}, steps = [], tempNow = 0, tempMax = 0;
+    function next(aid) { var w = wait[aid]; if (!w || !w.length) return null; for (var i = 0; i < w.length; i++) if (w[i].temp) return w.splice(i, 1)[0]; return w.shift(); }
+    function settle(x) {
+      while (x) {
+        if ((occ[x.to] || 0) >= cap(x.to)) { (wait[x.to] = wait[x.to] || []).push(x); return; }
+        occ[x.to] = (occ[x.to] || 0) + 1; x.done = true; steps.push({ move: x.move, kind: x.temp ? 'in' : 'move' });
+        if (x.temp) { tempNow--; return; }
+        occ[x.from]--; x = next(x.from);
+      }
+    }
+    live.forEach(settle);
+    live.forEach(function (x) {
+      if (x.done || x.temp) return;
+      x.temp = true; steps.push({ move: x.move, kind: 'out' }); occ[x.from]--; tempMax = Math.max(tempMax, ++tempNow);
+      settle(next(x.from));
+    });
+    return { steps: steps, blocked: blocked, tempSteps: steps.filter(function (s) { return s.kind !== 'move'; }).length, tempMax: tempMax };
   }
 
   function rng(seed) { var x = seed >>> 0 || 1; return function () { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
@@ -295,5 +335,5 @@
     return out;
   }
 
-  WDL.slotting = { improve: improve, incremental: incremental, fingerprint: fingerprint, staleReasons: staleReasons, DEFAULTS: DEFAULTS, INC_DEFAULTS: INC_DEFAULTS, IMPROVE_DEFAULTS: IMPROVE_DEFAULTS, abc: abc, primarySku: primarySku, suitable: suitable, scoreAddresses: scoreAddresses, run: run, currentAssignment: currentAssignment, currentStats: currentStats };
+  WDL.slotting = { sequenceMoves: sequenceMoves, improve: improve, incremental: incremental, fingerprint: fingerprint, staleReasons: staleReasons, DEFAULTS: DEFAULTS, INC_DEFAULTS: INC_DEFAULTS, IMPROVE_DEFAULTS: IMPROVE_DEFAULTS, abc: abc, primarySku: primarySku, suitable: suitable, scoreAddresses: scoreAddresses, run: run, currentAssignment: currentAssignment, currentStats: currentStats };
 })(globalThis.WDL = globalThis.WDL || {});

@@ -77,5 +77,41 @@
     return String(s === undefined || s === null ? '' : s).replace(/^\uFEFF/, '').trim().replace(/İ/g, 'i').toLowerCase().replace(/\u0307/g, '')
       .replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/[\s\-.]+/g, '_');
   }
-  WDL.util = { headerKey: headerKey, newId: newId, clone: clone, round: round, isNum: isNum, codeRange: codeRange };
+  /**
+   * Dosyadan ya da serbest metinden sayı. Türkçede nokta binlik, virgül ondalıktır: "1.000" → 1000, "1.250,5" → 1250,5, "7,42" → 7,42.
+   * İngilizce kipte tersi: "1,000" → 1000, "1.000" → 1. Binlik kalıbına uymayan tek nokta her iki dilde ondalıktır ("1.5", "0.125").
+   * Excel'den gelen sayı zaten Number'dır ve olduğu gibi döner. Okunamazsa NaN.
+   */
+  function parseNum(v, lang) {
+    if (typeof v === 'number') return v;
+    var s = String(v === undefined || v === null ? '' : v).replace(/[\s\u00a0\u202f]/g, '');
+    if (!s) return NaN;
+    if (/^[+-]?\d+$/.test(s) || /^[+-]?\d+(\.\d+)?e[+-]?\d+$/i.test(s)) return Number(s);
+    if (!/^[+-]?[\d.,]+$/.test(s)) return NaN;
+    var dot = s.lastIndexOf('.'), com = s.lastIndexOf(','), bin = (lang || globalThis.DIL) === 'en' ? ',' : '.';
+    if (dot >= 0 && com >= 0) bin = dot < com ? '.' : ',';   // iki işaret birden varsa sondaki ondalıktır
+    var dec = bin === '.' ? ',' : '.', b = bin === '.' ? '\\.' : ',', o = bin === '.' ? ',' : '\\.';
+    if (new RegExp('^[+-]?[1-9]\\d{0,2}(' + b + '\\d{3})+(' + o + '\\d+)?$').test(s)) return Number(s.split(bin).join('').replace(dec, '.'));
+    // Binlik değil: tek işaret varsa ondalıktır; "1,000,000" Türkçede de ancak binlik olabilir
+    if (new RegExp('^[+-]?[1-9]\\d{0,2}(' + o + '\\d{3}){2,}$').test(s)) return Number(s.split(dec).join(''));
+    return (s.match(/[.,]/g) || []).length === 1 && /\d/.test(s) ? Number(s.replace(',', '.')) : NaN;
+  }
+
+  /** CSV hücresi: sayı ondalık virgülle yazılır (ayraç ';', Türkçe Excel). İngilizce kipte indirme sırasında noktaya döner (app.js csvIngilizce). */
+  function csvNum(v) { return typeof v === 'number' && isFinite(v) ? String(v).replace('.', ',') : v; }
+
+  /** 'YYYY-MM-DD' takvimde var mı (2026-02-31 ve 2026-13-01 yoktur) */
+  function isDate(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s)), d = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    return !!m && d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+  }
+
+  /** Oran → yüzde metni, dile göre: Türkçe "%69", "+%11", "-%11,2"; İngilizce "69%", "+11%". signed: artıda da işaret yazılır. */
+  function pctText(x, digits, signed) {
+    if (x === null || x === undefined || !isFinite(x)) return '—';
+    var v = round(100 * x, digits || 0), n = Math.abs(v).toLocaleString('tr-TR', { maximumFractionDigits: digits || 0 }), s = v < 0 ? '-' : signed && v > 0 ? '+' : '';
+    return globalThis.DIL === 'en' ? s + n + '%' : s + '%' + n;
+  }
+
+  WDL.util = { pctText: pctText, parseNum: parseNum, csvNum: csvNum, isDate: isDate, headerKey: headerKey, newId: newId, clone: clone, round: round, isNum: isNum, codeRange: codeRange };
 })(globalThis.WDL = globalThis.WDL || {});

@@ -300,7 +300,7 @@
 
   function onKey(e) {
     if (!WDL.ui || WDL.ui.activeView !== 'layout') return;
-    if (typingTarget(e)) return;
+    if (typingTarget(e) || !store.state) return;
     var k = e.key, mod = e.ctrlKey || e.metaKey;
     if (k === ' ') { I.spaceDown = true; svg.style.cursor = 'grab'; e.preventDefault(); return; }
     if (mod && (k === 'z' || k === 'Z')) { e.preventDefault(); if (e.shiftKey) store.redo(); else store.undo(); return; }

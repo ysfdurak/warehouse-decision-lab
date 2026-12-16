@@ -53,7 +53,7 @@ function ordersFor(id) {
 }
 function anchor(plan, key) {
   const an = W.network.anchorOptions(plan);
-  return (key && an.find((a) => a.key === key || a.label === key)) || an.find((a) => /Sevkiyat alanı/.test(a.label)) || an[0];
+  return (key && an.find((a) => a.key === key || a.label === key)) || W.network.defaultAnchor(plan);
 }
 function ctxFor(a) {
   const p = planRec(a.planId).plan, stock = stockFor(p, a.stockId), orders = ordersFor(a.orderSetId), start = anchor(p, a.start);

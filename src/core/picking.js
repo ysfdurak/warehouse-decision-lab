@@ -226,8 +226,12 @@
     // SKU → tip → düğümler (R7.12: listede ilk gelen tip)
     var skuType = {}, skuZone = {}, skuNodesByType = {}, nodeLevel = {}, nodeAddr = {}, skuSeq = {}, pseq = opts.pickSeq || null;
     totals.offPathSkus = 0;
+    // Adres bir koridora bağlı olsa da başlangıçtan oraya yol olmayabilir (koridor silinmiş). O satır toplanamaz:
+    // "bulunamayan" sayılır; yoksa tur durağı sessizce düşer, maliyet azalmış gibi görünür.
+    var sources = [sN].concat(types.concat(zones).map(function (x) { return x.depot ? g.keyNode[x.depot] : undefined; })).filter(function (n) { return n !== undefined; }).map(function (n) { return N.dijkstra(g, n).dist; });
+    function reachable(n) { return n !== undefined && (!sources.length || sources.some(function (d) { return isFinite(d[n]); })); }
     Object.keys(loc).forEach(function (sku) {
-      var by = {}, cand = loc[sku].filter(function (aid) { return g.addrNode[aid] !== undefined; });
+      var by = {}, cand = loc[sku].filter(function (aid) { return reachable(g.addrNode[aid]); });
       // R7.14: toplama yolu tanımlıysa SKU, yolda ilk gelen adresinden toplanır (tek lokasyon)
       if (pseq && cand.length) {
         var on = cand.filter(function (aid) { return pseq[aid] !== undefined; }).sort(function (x, y) { return pseq[x] - pseq[y]; });

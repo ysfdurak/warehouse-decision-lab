@@ -30,8 +30,9 @@ Kaynağı değiştirdikten sonra tek dosyayı yeniden üretmek için: `node tool
 ## Testler
 
 ```bash
-node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js    # 104 çekirdek + 1 MCP süreç testi + 8 referans senaryosu (cevabı elle bilinen; bağımlılıksız)
-python3 tests/ui_smoke.py                            # 219 tarayıcı etkileşim kontrolü (Türkçe ve İngilizce) (Playwright + Chrome gerekir)
+node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js    # 123 çekirdek + 1 MCP süreç testi + 8 referans senaryosu (cevabı elle bilinen; bağımlılıksız)
+python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json   # 23 ekranlar arası denetim (önce: python3 -m http.server -d dist 8097)
+python3 tests/ui_smoke.py                            # 241 tarayıcı etkileşim kontrolü (Türkçe ve İngilizce) (Playwright + Chrome gerekir)
 python3 -m unittest tests/test_python_sqlite.py      # Python: dönüştürücü, JS ile ortak sözleşme, JSON şemaları
 node tools/make-fixtures.js                          # örnekleri ve sözleşme dosyasını yeniden üret
 python3 tests/ui_smoke.py --file dist/wdl.html       # aynı testler tek dosya sürümüne karşı

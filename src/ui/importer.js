@@ -58,6 +58,14 @@
     return [fields.map(function (f) { return f.key; })].concat(data.map(function (r) { return fields.map(function (f) { return map[f.key] >= 0 ? (r[map[f.key]] === undefined ? '' : r[map[f.key]]) : ''; }); }));
   }
 
+  /** Kanonik satırlar (ilk satır alan anahtarları) → nesne listesi */
+  function toObjects(rows) { return rows.slice(1).map(function (r) { var o = {}; rows[0].forEach(function (k, i) { o[k] = r[i]; }); return o; }); }
+
+  /** Reddedilen satırlar: dosyadaki satır numarası ve neden (ilk 5'i) */
+  function rejectedText(rej) {
+    return __('Reddedilen: {0}.', [rej.slice(0, 5).map(function (x) { return __('satır {0}: {1}', [x.row, x.reason]); }).join('; ') + (rej.length > 5 ? ' ' + __('… ve {0} satır daha', [rej.length - 5]) : '')]);
+  }
+
   function readFileRows(file) {
     if (/\.xlsx$/i.test(file.name)) return file.arrayBuffer().then(function (b) { return WDL.xlsx.open(b); }).then(function (wb) { return { workbook: wb }; });
     if (/\.xls$/i.test(file.name)) return Promise.reject(new Error(__('Eski .xls biçimi desteklenmiyor; Excel\'de .xlsx veya CSV olarak kaydedin.')));
@@ -71,10 +79,10 @@
     return dlg;
   }
 
-  /** opts: { title, fields, onDone(rows, fileName) } */
+  /** opts: { title, fields, onDone(rows, fileName), check(rows) → [{row, reason}] (isteğe bağlı: önizlemede reddedilecek satırlar) } */
   function open(opts) {
     var d = ensureDialog(), rows = null, wb = null, fname = '', map = {};
-    d.innerHTML = '<div class="dlg"><header><h2>' + esc(opts.title) + '</h2><button class="btn" data-x>✕</button></header><div class="body single"><div class="form" style="grid-template-columns:2fr 1fr 1fr"><div class="field"><label>' + __('Dosya (.csv, .txt veya .xlsx)') + '</label><input type="file" id="imFile" accept=".csv,.txt,.tsv,.xlsx,text/csv"></div><div class="field"><label>' + __('Sayfa') + '</label><select id="imSheet" disabled><option>—</option></select></div><div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" id="imHead" checked> ' + __('İlk satır başlık') + '</label></div></div><div id="imMap"></div><div id="imPrev"></div></div><footer><span class="msg" id="imMsg">' + __('Dosya seçin. Veriler bilgisayarınızdan çıkmaz.') + '</span><button class="btn" data-x>' + __('Vazgeç') + '</button><button class="btn primary" id="imOk" disabled>' + __('Devam') + '</button></footer></div>';
+    d.innerHTML = '<div class="dlg"><header><h2>' + esc(opts.title) + '</h2><button class="btn" data-x aria-label="' + __a('Kapat') + '">✕</button></header><div class="body single"><div class="form" style="grid-template-columns:2fr 1fr 1fr"><div class="field"><label>' + __('Dosya (.csv, .txt veya .xlsx)') + '</label><input type="file" id="imFile" accept=".csv,.txt,.tsv,.xlsx,text/csv"></div><div class="field"><label>' + __('Sayfa') + '</label><select id="imSheet" disabled><option>—</option></select></div><div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" id="imHead" checked> ' + __('İlk satır başlık') + '</label></div></div><div id="imMap"></div><div id="imPrev"></div></div><footer><span class="msg" id="imMsg">' + __('Dosya seçin. Veriler bilgisayarınızdan çıkmaz.') + '</span><button class="btn" data-x>' + __('Vazgeç') + '</button><button class="btn primary" id="imOk" disabled>' + __('Devam') + '</button></footer></div>';
     d.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { d.close(); }; });
     if (!d.open) d.showModal();
     var root = d.firstChild;
@@ -82,14 +90,19 @@
       if (!rows) return;
       var hasHead = root.querySelector('#imHead').checked, header = hasHead ? rows[0] : rows[0].map(function (_, i) { return __('Sütun {0}', [i + 1]); });
       if (!Object.keys(map).length) map = hasHead ? guess(rows[0], opts.fields) : {};
-      var colOpts = function (sel) { return '<option value="-1">— yok —</option>' + header.map(function (h, i) { return '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(h || __('Sütun {0}', [i + 1])) + '</option>'; }).join(''); };
+      var colOpts = function (sel) { return '<option value="-1">' + __('— yok —') + '</option>' + header.map(function (h, i) { return '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(h || __('Sütun {0}', [i + 1])) + '</option>'; }).join(''); };
       root.querySelector('#imMap').innerHTML = '<div class="sec">' + __('Sütun eşleştirme') + '</div><div class="form" style="grid-template-columns:repeat(2,1fr)">' + opts.fields.map(function (f) {
         return '<div class="field"><label>' + esc(f.label) + (f.required ? ' *' : '') + '</label><select data-map="' + f.key + '">' + colOpts(map[f.key] === undefined ? -1 : map[f.key]) + '</select></div>'; }).join('') + '</div>';
       var missing = opts.fields.filter(function (f) { return f.required && !(map[f.key] >= 0); });
       var out = mapRows(rows, opts.fields, map, hasHead);
       root.querySelector('#imPrev').innerHTML = '<div class="sec">' + __('Önizleme (ilk 5 satır / toplam {0})', [out.length - 1]) + '</div><table class="simple"><tr>' + opts.fields.map(function (f) { return '<th>' + esc(f.label) + '</th>'; }).join('') + '</tr>' + out.slice(1, 6).map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
       root.querySelector('#imOk').disabled = !!missing.length || out.length < 2;
-      root.querySelector('#imMsg').textContent = missing.length ? __('Zorunlu alan eşleştirilmedi: {0}', [missing.map(function (f) { return f.label; }).join(', ')]) : __('{0} satır aktarılmaya hazır.', [out.length - 1]);
+      var rej = !missing.length && opts.check && out.length > 1 ? opts.check(out) : [], ok = out.length - 1 - rej.length;
+      if (rej.length) {
+        root.querySelector('#imPrev').insertAdjacentHTML('beforeend', '<div class="info warn" style="margin-top:8px">' + esc(rejectedText(rej)) + '</div>');
+        if (!ok) root.querySelector('#imOk').disabled = true;
+      }
+      root.querySelector('#imMsg').textContent = rej.length ? __('{0} satır aktarılacak, {1} satır reddedilecek.', [ok, rej.length]) : missing.length ? __('Zorunlu alan eşleştirilmedi: {0}', [missing.map(function (f) { return f.label; }).join(', ')]) : __('{0} satır aktarılmaya hazır.', [out.length - 1]);
     }
     function loadSheet(name) { return wb.read(name).then(function (r) { rows = r; map = {}; draw(); }); }
     root.querySelector('#imFile').addEventListener('change', function () {
@@ -113,5 +126,5 @@
     return { loadRows: function (r, name) { rows = r; fname = name || 'veri'; map = {}; draw(); } };
   }
 
-  WDL.importer = { FIELDS: FIELDS, open: open, guess: guess, mapRows: mapRows, norm: norm };
+  WDL.importer = { FIELDS: FIELDS, open: open, guess: guess, mapRows: mapRows, toObjects: toObjects, rejectedText: rejectedText, norm: norm };
 })(globalThis.WDL = globalThis.WDL || {});

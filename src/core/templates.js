@@ -37,6 +37,8 @@
     return n;
   }
 
+  /** Tam sayı alanı: 2,5 kat sessizce 3'e yuvarlanmaz */
+  function tam(v, ad, min) { var n = num(v, ad, min); if (n !== Math.round(n)) throw new Error(__('{0} tam sayı olmalı.', [ad])); return n; }
   function normalize(p) {
     var q = {};
     Object.keys(DEFAULTS).forEach(function (k) { q[k] = p && p[k] !== undefined && p[k] !== '' ? p[k] : DEFAULTS[k]; });
@@ -45,13 +47,13 @@
     q.rackLength = num(q.rackLength, __('Raf uzunluğu'), 0.1);
     q.rackDepth = num(q.rackDepth, __('Raf derinliği'), 0.1);
     q.rackHeight = num(q.rackHeight, __('Raf yüksekliği'), 0.1);
-    q.bayCount = Math.round(num(q.bayCount, __('Göz sayısı'), 1));
-    q.levels = Math.round(num(q.levels, __('Kat sayısı'), 1));
+    q.bayCount = tam(q.bayCount, __('Göz sayısı'), 1);
+    q.levels = tam(q.levels, __('Kat sayısı'), 1);
     q.levelHeight = num(q.levelHeight, __('Kat yüksekliği'), 0.1);
     if (!M.RACK_TYPES[q.rackType]) throw new Error(__('Geçersiz raf tipi.'));
-    q.positionsPerBay = Math.round(num(q.positionsPerBay, __('Gözdeki palet pozisyonu'), 1));
-    q.slotsPerPosition = Math.round(num(q.slotsPerPosition, __('Palet alanı başına bölme'), 1));
-    q.levelStart = Math.round(num(q.levelStart, __('İlk raf katı kodu'), 0));
+    q.positionsPerBay = tam(q.positionsPerBay, __('Gözdeki palet pozisyonu'), 1);
+    q.slotsPerPosition = tam(q.slotsPerPosition, __('Palet alanı başına bölme'), 1);
+    q.levelStart = tam(q.levelStart, __('İlk raf katı kodu'), 0);
     q.aisleWidth = num(q.aisleWidth, __('Koridor genişliği'), 0.1);
     q.flueGap = num(q.flueGap, __('Sırt boşluğu'), 0);
     q.unitGap = num(q.unitGap, __('Blok arası boşluk'), 0);

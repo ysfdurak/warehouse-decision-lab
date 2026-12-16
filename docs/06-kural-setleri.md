@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **198** kural: ✅ 42 · 🟡 139 · ⬜ 17.
+Toplam **199** kural: ✅ 42 · 🟡 140 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -24,7 +24,7 @@ Toplam **198** kural: ✅ 42 · 🟡 139 · ⬜ 17.
 |---|---|---|---|
 | Sonuç | 13 | 86 | 11 |
 | Doğrulama | 2 | 17 | 0 |
-| Kod/görünüm | 27 | 30 | 6 |
+| Kod/görünüm | 27 | 31 | 6 |
 
 **Değerler kullanıcıdan gelir (2026-12-07).** Hiçbir sayı bir depoya özgü kabul edilmez; koddaki sayılar yalnız örnek varsayılandır.
 - **⚙ Parametre**: değer *Parametreler* ekranından girilir, dosya olarak dışa/içe aktarılır (`core/params.js`). Onay gerekmez; her kullanıcı kendi değerini girer.
@@ -173,13 +173,14 @@ Kod: `slotting.js` (`run`)
 | R6.16 | Birliktelik | Aynı siparişte geçen SKU çiftleri (sipariş başına en çok 30 SKU, en çok 60.000 çift); önerilerin yarısı en sık birlikte geçen SKU'nun yakınına | 🟡 ⚙ | Sonuç |
 | R6.17 | Kullanılmayan adres | Pasif adres ve koridor ağına bağlı olmayan (erişilemeyen) adres yerleşime alınmaz | 🟡 | Sonuç |
 | R6.18 | Birlikte sipariş kıyası | Yalnız sıklık (ABC, λ = 0) ile sıklık + birliktelik (λ > 0) yerleşimi aynı siparişlerle toplam yürümede kıyaslanır; en sık 5 çift listelenir (Yamashita ve ark., karışık raf) | 🟡 | Sonuç |
+| R6.19 | Hareket iş emri sırası | Her adımda hedef adres boştur; kapalı takas döngüsü bir taşıyıcının geçici alana alınmasıyla açılır; bugünkü stokla yapılamayan hareket nedeniyle ayrı listelenir | 🟡 | Kod/görünüm |
 
 ## R7 — Toplama simülasyonu
 Kod: `network.js`, `picking.js`
 
 | Kod | Kural | Şu anki davranış | Durum | Etki |
 |---|---|---|---|---|
-| R7.1 | Mesafe | Koridor ağı orta hatları üzerinden en kısa yol | ✅ (prompt §7.12, §13.5) | Sonuç |
+| R7.1 | Mesafe | Koridor ağı orta hatları üzerinden en kısa yol; ortak kenarı olan paralel iki koridor arasında kenar boyunca her duraktan karşıya geçilir | ✅ (prompt §7.12, §13.5) | Sonuç |
 | R7.2 | Yanal mesafe | Her durakta koridor genişliği kadar (ayarla açılıp kapanır) | 🟡 ⌨ | Sonuç |
 | R7.3 | Tek yön / geçiş kısıtı | Yok: koridorun "giriş" ayarı rotada kullanılmıyor. Toplama yolunda tek yön önerisi var (R7.15) ama ağ iki yönlü kalır | ⬜ | Sonuç |
 | R7.4 | Rota yöntemi | Varsayılan: en yakın sonraki lokasyon. Ekrandan başka yöntem seçilebilir (R7.16–R7.20); karar raporu seçilen yöntemi yazar | ✅ varsayılan (prompt §13.3) | Sonuç |
@@ -391,6 +392,9 @@ Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** 
 | 2026-12-09 | R16.6 eklendi: kalibrasyon, durak ve satır süresini ayrı bulamadığında uyarır. Tarayıcı testindeki ara sıra düşen kalibrasyon kontrolü buna bağlıydı; artık ayrıştırılabilen değeri (durak + satır toplamı) denetliyor. |
 | 2026-12-07 | Tutarsızlık düzeltildi: iskonto oranı belgede ve ekranda %30, çekirdekte 0,25'ti; çekirdek %30'a eşitlendi. |
 | 2026-12-07 | Her kurala **Etki** sütunu eklendi. `tests/unit.test.js` belgeyi denetler: yinelenen kod, durumsuz ya da etkisiz satır, kodda geçip belgede olmayan kural testi kırar. |
+| 2026-12-17 | Hata düzeltildi (R7.1): ara koridorla ana koridor gibi yan yana iki koridor ağda tek noktadan bağlanıyordu; rota koridorun ucuna kadar dolanıyordu. Örnek depoda toplam yürüme 106.909 m → 60.349 m, sipariş başı süre 6,5 → 4,8 dk, yıllık maliyet 201.637 → 148.652 TL oldu; uç uca koridorlar arasındaki 0,5 m'ye kadar boşluk yürünür, başlangıç bağlantısı raf içinden geçmez, yolu olmayan satır bulunamayan sayılır; adresleme önerisi artık sevkiyata yakın koridorları seçer. |
+| 2026-12-17 | R6.19 eklendi: takas iş emri basıldığı sırayla uygulanamıyordu (hedef adres doluydu). "Toplama başı kazanç" sütunu takas yönteminde sıklıkla çarpılmış değeri yazıyordu; artık yalnız metredir, sıralama yine sıklık × kazançtır. |
+| 2026-12-17 | R20.1 değişmedi; sevkiyat ekranı birden çok günün siparişi seçiliyse bunların tek güne dağıtıldığını, hangi günleri ve kaç siparişi kapsadığını yazar. |
 
 ### Bir kuralı değiştirmek için
 1. Bu tabloda kuralı ve yeni davranışı belirleyin.

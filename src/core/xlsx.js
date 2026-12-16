@@ -60,7 +60,7 @@
         if (type === 's') val = shared[+v] || '';
         else if (type === 'inlineStr') val = texts(inner);
         else if (type === 'b') val = v === '1' ? 'TRUE' : 'FALSE';
-        else val = v;
+        else val = type === 'n' && /[.eE]/.test(v) && isFinite(Number(v)) ? Number(v) : v;   // ondalıklı hücre sayı olarak taşınır: "2.125" metin kalırsa binlik sanılır
         row[ref ? colIndex(ref[1]) : row.length] = val;
       }
       for (var i = 0; i < row.length; i++) if (row[i] === undefined) row[i] = '';

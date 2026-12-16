@@ -1,5 +1,30 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-17 · çok gözlü tarama düzeltmeleri
+
+Sonucu değiştiren düzeltmeler:
+
+- **Rota ağı (R7.1):** Yan yana (paralel) iki koridor tek noktadan bağlanıyordu, rota koridorun ucuna kadar dolanıyordu. Örnek depoda toplam yürüme 106.909 → 60.349 m, sipariş başı süre 6,5 → 4,8 dk, yıllık maliyet 201.637 → 148.652 TL (saatlik 250 TL ile). Uç uca gelen iki koridorun arasındaki 0,5 m'ye kadar boşluk yürünür (arada raf yoksa); başlangıç noktasının bağlantısı rafın içinden geçmez. Adresleme önerileri de değişir: kendi planınızda kayıtlı senaryoları yeniden oluşturun.
+- **Yolu kalmayan satır:** Koridoru silinip ulaşılamayan adresteki satır "bulunamayan" sayılır; önceden sessizce düşüyor, maliyet azalmış görünüyordu.
+- **Dil:** Varsayılan başlangıç/bitiş noktası iki dilde de sevkiyat alanı; Türkçe ve İngilizce aynı sonucu verir.
+- **Takas yöntemi:** "Toplama başı kazanç" gerçek metre (önce sıklıkla çarpılmıştı).
+- **Hareket iş emri (R6.19):** Adımlar sırayla uygulanabilir; kapalı takas döngüsünde geçici alan adımı, yapılamayan hareketler ayrı listede.
+- **Sayı okuma:** Dosyada "1.000" bin, "1.250,5" bin iki yüz elli buçuktur (İngilizce kipte tersi). Takvimde olmayan tarih reddedilir.
+- **Doluluk:** Rafı silinmiş adres kapasiteye ve boş adrese girmez, "geçersiz" olarak ayrı yazılır.
+
+Uyarı ve kayıp önleme:
+
+- Veri ya da ayar değişince toplama, pano, karşılaştırma, analiz kartları, sevkiyat ve karar raporu "güncel değil" der; süre ve maliyet değerleri bütün tablolarda birlikte güncellenir.
+- Bulunamayan satır panoda yazar, kapsamı farklı çalıştırmalara yüzde verilmez; hiç satır eşleşmezse 0 TL yerine neden yazılır.
+- Sevkiyat: birden çok günün siparişi tek güne dağıtılıyorsa günler ve sipariş sayısıyla uyarır (hesap değişmedi).
+- Toplama sonucu sayfa yenilenince ve dil değişince durur; dil düğmesi açık ekranı korur.
+- SKU ve stok güncellemesinde boş bırakılan alan kayıtlı değeri silmez. İçe aktarma, reddedilecek satırları nedeniyle önceden yazar. Toplama kaydı ve mal kabul dosyası içe aktarımı çalışmıyordu, düzeltildi.
+- Geçersiz değerler (0 toplamacı, eksi sipariş, 2,5 parti) sessizce değiştirilmez; ileti görünür alanda çıkar. Raf büyütülünce adressiz gözler uyarı verir.
+- CSV'lerde ondalık virgül; yüzde yazımı dile göre tek biçim; İngilizce dosya adları.
+- Erişilebilirlik: nesne listesinden klavyeyle seçim, sonuç başlığına odak, menü ve sekme durumu, simge düğmelerine ve pencerelere ad.
+- `tests/ekran/`: ekranlar arası tutarlılık denetimi (ortak araç), CI'da.
+- 129 çekirdek/MCP/referans testi, 241 tarayıcı kontrolü, 23 ekran denetimi.
+
 ## Yayınlanmamış — 2026-12-14 · makale önerileri
 
 - **Sipariş yaşı ağırlığı (R7.30, Ö-001):** Benzer partilemede eski siparişe öncelik; sonuçta "en çok bekleyen sipariş" (kaç parti geç) ve bölge boşalma dengesi (R7.31). Ağırlık 0 eski davranışla birebir.
