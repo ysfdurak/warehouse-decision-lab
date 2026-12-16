@@ -859,7 +859,7 @@ test('toplama tipi: satırlar tiplere bölünür, toplamlar korunur, her tip ken
 });
 test('toplama tipi doğrulaması: ad, ters kat aralığı, negatif değer, bilinmeyen profil', () => {
   const e = TM.check({ pickTypes: [{ id: 'a', label: '', profile: 'uçak', perLineSec: -1, scope: { levelFrom: 3, levelTo: 1 } }] });
-  assert.ok(e.some((x) => /ad boş/.test(x)) && e.some((x) => /profil/.test(x)) && e.some((x) => /ters/.test(x)) && e.some((x) => /perLineSec/.test(x)));
+  assert.ok(e.some((x) => /ad boş/.test(x)) && e.some((x) => /profil/.test(x)) && e.some((x) => /ters/.test(x)) && e.some((x) => /Satır başı alma/.test(x)));
   assert.ok(TM.check({ utilization: 0 }).length && TM.check({ shiftHours: 30 }).length);
 });
 test('kaynak: gereken toplamacı, kapasite yükü ve gözlenen performans karşılaştırması', () => {
@@ -1586,4 +1586,144 @@ test('Ö-027 birlikte sipariş: yalnız ABC ve ABC + birliktelik aynı siparişl
   assert.equal(r.rows[1].vsAbc, 0); assert.ok(r.rows.every((x) => x.found === r.rows[0].found), 'aynı satırlar toplanır');
   assert.ok(r.rows[1].distance < r.rows[0].distance, 'ABC mevcut yerleşimden kısa');
   assert.equal(r.pairs.length, 3); assert.ok(r.pairs[0].orders >= r.pairs[2].orders && r.pairs[0].a < r.pairs[0].b);
+});
+
+// ---------- Çok gözlü tarama düzeltmeleri (Aralık 2026) ----------
+/** Örnek depo + sentetik stok ve sipariş ("Örnek veriyle dene" ile aynı) */
+function ornek() {
+  const st = sample.buildSamplePlan(); H.execute(st, A.prepare(st.plan, A.generate(st.plan, {}), 'keep').cmd);
+  const p = st.plan, stock = ST.synthetic(p, { fill: 0.7, seed: 7 }), skus = {};
+  Object.values(stock.carriers).forEach((c) => c.lines.forEach((l) => { skus[l.sku] = 1; }));
+  const orders = OR.synthetic(Object.keys(skus), { orders: 500, avgLines: 3, skew: 1.1, days: 20, seed: 11 });
+  const start = NW.anchorOptions(p).find((a) => p.objects[a.objectId].subtype === 'shipping');
+  return { st, p, stock, orders, start, g: NW.build(p, [start]) };
+}
+test('ağ: ortak kenarı olan paralel koridorlar kenar boyunca bağlıdır, rota uca dolanmaz (M1)', () => {
+  // Ara koridor (y 0–4) ve ana koridor (y 4–8) yan yana, 60 m; iki kısa koridor ara koridora dik iner
+  const s = emptyState(80, 40), p = s.plan;
+  const add = (x, y, l, w, code) => { const a = box('aisle', x, y, l, w, { code }); p.objects[a.id] = a; return a; };
+  add(0, 0, 60, 4, 'ARA'); add(0, 4, 60, 4, 'ANA');
+  const g = NW.build(p, [{ key: 'a', x: 50, y: 2 }, { key: 'b', x: 50, y: 6 }, { key: 'c', x: 20, y: 6 }]);
+  const d = (u, v) => NW.dijkstra(g, g.keyNode[u]).dist[g.keyNode[v]];
+  assert.ok(Math.abs(d('a', 'b') - 4) < 1e-6, 'karşıya geçiş 4 m olmalı: ' + d('a', 'b'));
+  assert.ok(Math.abs(d('a', 'c') - 34) < 1e-6, 'boyuna 30 + geçiş 4: ' + d('a', 'c'));
+  // Üç paralel koridor: ortadakinden geçerek üçüncüye
+  add(0, 8, 60, 4, 'UST');
+  const g3 = NW.build(p, [{ key: 'a', x: 33, y: 2 }, { key: 'd', x: 33, y: 10 }]);
+  assert.ok(Math.abs(NW.dijkstra(g3, g3.keyNode.a).dist[g3.keyNode.d] - 8) < 1e-6);
+});
+test('örnek depo: Sevkiyat\'a yakın A08, uzaktaki A01\'den kısa mesafede; öneri hızlı ürünü uzağa taşımaz (M1, M2)', () => {
+  const { p, stock, orders, start, g } = ornek(), dist = NW.dijkstra(g, g.keyNode[start.key]).dist;
+  const of = (code) => dist[g.addrNode[Object.values(p.addresses).find((a) => a.code === code).id]];
+  assert.ok(of('001-A08-060-01') < of('001-A01-060-01'), `A08 ${of('001-A08-060-01')} m, A01 ${of('001-A01-060-01')} m`);
+  // Alt sınır: ağ mesafesi düz mesafeden kısa olamaz; üst sınır: dik koridorlarda |dx| + |dy| + kavşak payı
+  Object.values(p.addresses).filter((a) => a.levelIndex === 0).forEach((a) => {
+    const w = A.slotWorld(p, a), man = Math.abs(w.x - start.x) + Math.abs(w.y - start.y), d = dist[g.addrNode[a.id]];
+    assert.ok(d >= Math.hypot(w.x - start.x, w.y - start.y) - 3 && d <= man + 45, `${a.code}: ağ ${d.toFixed(1)} m, |dx|+|dy| ${man.toFixed(1)} m`);
+  });
+  const inc = SL.incremental(p, stock, orders, { startPoint: start }, g);
+  assert.equal(inc.moves.filter((m) => /-A0[78]-/.test(m.fromCode) && /-A0[12]-/.test(m.toCode)).length, 0);
+});
+test('varsayılan başlangıç/bitiş: nesnenin tipine bakar, etiket dili değişse de aynıdır (M3)', () => {
+  const { p } = ornek(), tr = NW.defaultAnchor(p);
+  assert.equal(p.objects[tr.objectId].subtype, 'shipping');
+  const eski = M.AREA_SUBTYPES.shipping; M.AREA_SUBTYPES.shipping = 'Shipping area';
+  try { assert.equal(NW.defaultAnchor(p).key, tr.key); } finally { M.AREA_SUBTYPES.shipping = eski; }
+});
+test('takas: "toplama başı kazanç" metredir, depodaki en uzun mesafeyi aşamaz (M4)', () => {
+  const { p, stock, orders, start, g } = ornek(), sc = SL.scoreAddresses(p, { startPoint: start }, g).list, top = sc[sc.length - 1].score - sc[0].score;
+  const r = SL.improve(p, stock, orders, SL.currentAssignment(p, stock), { startPoint: start, iters: 4000 }, g);
+  assert.ok(r.moves.length > 50);
+  r.moves.forEach((m) => assert.ok(Math.abs(m.scoreGain) <= top + 1e-6, `${m.carrierId}: ${m.scoreGain} m > ${top} m`));
+  for (let i = 1; i < r.moves.length; i++) assert.ok(r.moves[i - 1].weightedGain >= r.moves[i].weightedGain);
+});
+/** İş emri satırlarını sırayla uygular; hedef doluysa ya da taşıyıcı yerinde değilse hata */
+function isEmriUygula(p, stock, html) {
+  const at = {}, yer = {}; Object.values(stock.carriers).forEach((c) => { at[c.addressCode] = c.id; yer[c.id] = c.addressCode; });
+  const rows = [...html.matchAll(/<tr><td class="chk">☐<\/td><td>\d+<\/td><td>([^<]*)<\/td><td>[^<]*<\/td><td><b>([^<]*)<\/b><\/td><td><b>([^<]*)<\/b><\/td>/g)];
+  let gecici = 0, dolu = 0;
+  rows.forEach(([, id, from, to]) => {
+    assert.ok(yer[id] === from, `${id} ${from} adresinde değil (${yer[id]})`);
+    if (from === 'GEÇİCİ ALAN') gecici--; else delete at[from];
+    if (to === 'GEÇİCİ ALAN') gecici++; else { if (at[to]) dolu++; at[to] = id; }
+    yer[id] = to;
+  });
+  return { rows: rows.length, dolu, gecici, yer };
+}
+test('iş emri: satırlar basıldığı sırayla uygulanabilir, hedef hiçbir adımda dolu değil (M58)', () => {
+  const { p, stock, orders, start, g } = ornek(), TK = globalThis.WDL.toolsKit;
+  const imp = SL.improve(p, stock, orders, SL.currentAssignment(p, stock), { startPoint: start, iters: 20000, lambda: 0.5 }, g);
+  const r = isEmriUygula(p, stock, TK.workOrderHtml('t', imp.moves, null, { plan: p, stockSet: stock }));
+  assert.equal(r.dolu, 0, 'hedefi dolu adım'); assert.equal(r.gecici, 0, 'geçici alanda taşıyıcı kalmaz');
+  imp.moves.forEach((m) => assert.equal(r.yer[m.carrierId], m.toCode));
+  const inc = SL.incremental(p, stock, orders, { startPoint: start }, g);
+  assert.equal(isEmriUygula(p, stock, TK.workOrderHtml('t', inc.moves, null, { plan: p, stockSet: stock })).dolu, 0);
+});
+test('iş emri sırası: kapalı döngü tek geçici adımla açılır; hedefi yabancı taşıyıcıyla dolu hareket listeye girmez (M58)', () => {
+  const { p } = ornek(), set = ST.createSet({ lineageId: p.lineageId }), ad = Object.values(p.addresses).filter((a) => /-A01-/.test(a.code)).slice(0, 4);
+  ['a', 'b', 'c'].forEach((id, i) => { set.carriers[id] = { id, type: 'pallet', addressId: ad[i].id, addressCode: ad[i].code, lines: [{ sku: 'X', qty: 1 }] }; });
+  const mv = (id, f, t) => ({ carrierId: id, sku: 'X', from: ad[f].id, to: ad[t].id, fromCode: ad[f].code, toCode: ad[t].code });
+  const s = SL.sequenceMoves(p, set, [mv('a', 0, 1), mv('b', 1, 0)]);
+  assert.deepEqual(s.steps.map((x) => x.move.carrierId + ':' + x.kind), ['a:out', 'b:move', 'a:in']); assert.equal(s.tempMax, 1);
+  const t = SL.sequenceMoves(p, set, [mv('a', 0, 2), mv('b', 1, 3)]);   // c yerinde duruyor → a yapılamaz
+  assert.deepEqual(t.steps.map((x) => x.move.carrierId), ['b']); assert.equal(t.blocked.length, 1); assert.match(t.blocked[0].reason, /dolu/);
+  assert.match(SL.sequenceMoves(p, set, [mv('a', 1, 3)]).blocked[0].reason, /bu adreste değil/);
+});
+test('sayı okuma: Türkçe binlik ve ondalık, İngilizce kip, Excel sayısı (M39)', () => {
+  const t = (v, l) => U.parseNum(v, l || 'tr');
+  [['1.000', 1000], ['1.250,5', 1250.5], ['12.345.678', 12345678], ['7,42', 7.42], ['1.5', 1.5], ['0.125', 0.125], ['1,000', 1], ['1 250', 1250], ['-2', -2], [2.125, 2.125], ['1,250.5', 1250.5]].forEach(([a, b]) => assert.equal(t(a), b, String(a)));
+  assert.equal(t('1,000', 'en'), 1000); assert.equal(t('1.000', 'en'), 1); assert.equal(t('1,250.5', 'en'), 1250.5);
+  ['abc', '', '1.2.3', '12..5', '1.00,5'].forEach((v) => assert.ok(Number.isNaN(t(v)), v));
+});
+test('içe aktarma: "1.000" adet 1000 okunur; dışa aktarılan ondalık virgülledir ve aynen geri okunur (M39, M49)', () => {
+  const r = OR.fromCsv([['siparis_no', 'sku', 'miktar'], ['X1', 'A', '1.000'], ['X2', 'B', '1,5'], ['X3', 'C', 2.125]], {});
+  assert.deepEqual(r.set.lines.map((l) => l.qty), [1000, 1.5, 2.125]);
+  const csv = OR.exportCsv(r.set); assert.match(csv, /X2;B;1,5/);
+  assert.deepEqual(OR.fromCsv(A.parseCsv(csv), {}).set.lines.slice(0, 2).map((l) => l.qty), [1000, 1.5]);
+  const p = ornek().p, set = ST.createSet({}), code = Object.values(p.addresses)[0].code;
+  const im = ST.planImport(set, p, [['palet_id', 'adres', 'sku', 'miktar', 'agirlik_kg'], ['P1', code, 'A', '1.200', '1.250,5']]);
+  assert.equal(im.carriers.P1.lines[0].qty, 1200); assert.equal(im.carriers.P1.weightKg, 1250.5);
+  assert.equal(ST.importSkus(set, [['sku', 'agirlik_kg'], ['A', '1.000']]).cmd.patches[0].after.weightKg, 1000);
+});
+test('Excel: ondalıklı hücre sayı olarak gelir, binlik sanılmaz (M39)', () => {
+  const X = globalThis.WDL.xlsx || (require(path.join(__dirname, '..', 'src', 'core', 'xlsx.js')), globalThis.WDL.xlsx);
+  const rows = X.parseSheet('<row r="1"><c r="A1"><v>2.125</v></c><c r="B1"><v>123456789012345678</v></c></row>', []);
+  assert.equal(rows[0][0], 2.125); assert.equal(rows[0][1], '123456789012345678');
+});
+test('tarih: takvimde olmayan gün reddedilir (M40)', () => {
+  const r = OR.fromCsv([['siparis_no', 'sku', 'miktar', 'tarih'], ['1', 'A', '1', '2026-02-31'], ['2', 'A', '1', '2026-13-45'], ['3', 'A', '1', '31.04.2026'], ['4', 'A', '1', '28.02.2026']], {});
+  assert.deepEqual(r.set.lines.map((l) => l.date), ['2026-02-28']); assert.deepEqual(r.rejected.map((x) => x.row), [2, 3, 4]);
+});
+test('SKU: boş bırakılan alan kayıtlı değeri silmez; içe aktarma ve stok birleştirme de silmez (M36)', () => {
+  const set = ST.createSet({}); set.skus.A = { code: 'A', name: 'Eski', unit: 'koli', lengthCm: 13, widthCm: 28, heightCm: 18, weightKg: 7.42, caseQty: 6, category: 'K' };
+  const bos = { code: 'A', name: 'Değişti', unit: 'adet', lengthCm: null, widthCm: null, heightCm: null, weightKg: null, caseQty: null, category: '' };
+  assert.deepEqual(ST.upsertSku(set, bos, { keepBlank: true, noUnit: true }).patches[0].after, Object.assign({}, set.skus.A, { name: 'Değişti' }));
+  assert.equal(ST.upsertSku(set, bos).patches[0].after.weightKg, null, '"Düzenle" ile açılan formda boş alan silmedir');
+  assert.equal(ST.importSkus(set, [['sku', 'ad'], ['A', 'Yeni']]).cmd.patches[0].after.caseQty, 6);
+  const p = ornek().p, ad = Object.values(p.addresses)[0]; set.carriers.P1 = { id: 'P1', type: 'box', addressId: ad.id, addressCode: ad.code, lines: [{ sku: 'A', qty: 4 }], weightKg: 300, heightM: 1.2 };
+  const c = ST.importCommand(set, ST.planImport(set, p, [['palet_id', 'adres', 'sku', 'miktar', 'agirlik_kg'], ['P1', ad.code, 'A', '9', '']]), 'merge').patches[0].after;
+  assert.deepEqual([c.weightKg, c.heightM, c.type, c.lines[0].qty], [300, 1.2, 'box', 9]);
+});
+test('doluluk: rafı silinen adres kapasiteye ve boş adrese girmez (M12)', () => {
+  const { st, p, stock } = ornek(), once = ST.occupancy(p, stock).counts;
+  H.execute(st, O.deleteObjects(p, Object.values(p.objects).filter((o) => o.type === 'rack' && o.rackType !== 'minirack').map((o) => o.id)));
+  const c = ST.occupancy(p, stock).counts, kalan = M.summary(p).positions;
+  assert.equal(kalan, 810); assert.equal(c.empty + c.zero + c.stocked + c.full + c.over, kalan); assert.equal(c.capacity, kalan);
+  assert.equal(c.invalid, 2400); assert.ok(c.empty < once.empty && c.carriersInvalid > 1000);
+});
+test('doğrulama: raf büyütülünce adressiz gözler uyarı verir; tam adresli planda uyarı yok (M34)', () => {
+  const { st, p } = ornek(); assert.equal(codes(A.validate(p)).indexOf('ADDR_INCOMPLETE'), -1);
+  const r = Object.values(p.objects).find((o) => o.type === 'rack'); H.execute(st, O.updateProps(p, [r.id], { levels: r.levels + 1 }, 't'));
+  const i = A.validate(p).find((x) => x.code === 'ADDR_INCOMPLETE'); assert.ok(i); assert.match(i.message, /30 gözün/);
+});
+test('süre parametreleri: eksi ya da sıfır günlük sipariş reddedilir, ileti alan adını yazar (M28)', () => {
+  assert.match(TM.check({ ordersPerDay: -5 }).join(), /Günlük sipariş/); assert.ok(TM.check({ ordersPerDay: 0 }).length);
+  assert.deepEqual(TM.check({ ordersPerDay: null }), []); assert.ok(TM.check({ capWeightKg: -1 }).length && TM.check({ perCaseSec: -1 }).length);
+});
+test('ikmal: gözdeki miktarı 0 olan SKU "günlük talep aşıyor" değil "göz boş" işaretlenir (M22)', () => {
+  const OP = globalThis.WDL.opsAnalysis, { p, stock, orders } = ornek(), r = OP.replenishment(p, stock, orders.lines, 20, {});
+  const bos = r.rows.filter((x) => x.pickCarriers > 0 && !(x.pickQty > 0)); assert.ok(bos.length); bos.forEach((x) => assert.match(x.flag, /boş/));
+});
+test('şablon: kesirli kat sayısı sessizce yuvarlanmaz (M96)', () => {
+  assert.throws(() => T.rackBlock({ codeStart: 'A1', codeEnd: 'A2', levels: 2.5 }), /tam sayı/);
 });

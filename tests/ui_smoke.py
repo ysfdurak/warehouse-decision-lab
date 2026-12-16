@@ -54,6 +54,110 @@ EKSIK_JS = """() => { const soz = new Set(); Object.values(window.I18N_EN || {})
 GORUNEN_TR = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'tools', 'i18n', 'gorunen_turkce.js'), encoding='utf-8').read()
 
 
+def tarama(browser):
+    """Çok gözlü tarama (Aralık 2026): ekranlar arası hatalar. Her denetim düzeltmeden önceki sürümde kırmızıydı (--yalniz tarama --file <eski>)."""
+    ctx = browser.new_context(viewport={'width': 1366, 'height': 768}, accept_downloads=True)
+    ctx.set_offline(True)
+    pg = ctx.new_page(); err = []
+    pg.on('pageerror', lambda e: err.append(str(e)))
+    pg.on('dialog', lambda d: d.accept())
+    MOD = '#view-module'
+
+    def bekle(ifade):  # wait_for_function CSP'de (unsafe-eval yok) çalışmaz: evaluate ile yoklanır
+        for _ in range(600):
+            if pg.evaluate(ifade): return
+            pg.wait_for_timeout(100)
+        raise TimeoutError(ifade)
+
+    def git(v): pg.evaluate("v => WDL.ui.showView(v)", v); pg.wait_for_timeout(250)
+
+    def bas(sec):
+        pg.click(sec); pg.wait_for_timeout(120)
+        bekle('!WDL.simViews.state.busy'); pg.wait_for_timeout(150)
+
+    def gorunur_ileti():  # görünür alanda, ekran okuyucunun duyurduğu ileti
+        return pg.evaluate("""() => [...document.querySelectorAll('[role=alert],[role=status]')].filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top >= 0 && r.bottom <= innerHeight; }).map(e => e.innerText).join(' ')""")
+
+    pg.goto(URL); pg.wait_for_timeout(600)
+    acik = pg.eval_on_selector_all('#toolbar button', 'e => e.filter(b => !b.disabled && b.offsetParent).length')
+    check('Plan yokken araç çubuğu düğmeleri kapalı (M72, M73)', acik == 0, acik)
+    pg.click('[data-w=example]')
+    bekle("WDL.ui.activeView === 'picking' && !!WDL.simViews.state.orderSet && !!document.querySelector('[data-sim=pickrun]:not([disabled])')")
+
+    # M64: sonuç görünür alana gelir, odak sonuç başlığında
+    bas('[data-sim=pickrun]')
+    od = pg.evaluate("() => { const a = document.activeElement, r = a.getBoundingClientRect(); return [a.tagName, a.innerText.slice(0, 20), r.top >= 0 && r.top < innerHeight]; }")
+    check('Simülasyon bitince sonuç başlığı görünür ve odakta (M64)', od[0] == 'H3' and od[1].startswith('Sonuç') and od[2], od)
+    # M29, M63: hata görünür alanda ve duyurulur, sayfa başa atlamaz
+    pg.fill('[data-tm=utilization]', '150'); ust = pg.eval_on_selector(MOD + ' .page', 'e => e.scrollTop'); pg.press('[data-tm=utilization]', 'Tab'); pg.wait_for_timeout(300)
+    check('Geçersiz verimlilikte neden görünür alanda yazar (M29)', 'Verimlilik' in gorunur_ileti(), gorunur_ileti())
+    check('Geçersiz değerden sonra kaydırma yeri korunur (M29)', abs(pg.eval_on_selector(MOD + ' .page', 'e => e.scrollTop') - ust) < 60)
+    pg.select_option('#pkStr', 'sequence'); pg.click('[data-sim=pickrun]'); pg.wait_for_timeout(400)
+    check('Çalıştırma hatası görünür alanda yazar (M63)', 'toplama yolunu tanımlayın' in gorunur_ileti(), gorunur_ileti())
+    pg.select_option('#pkStr', 'nearest'); bas('[data-sim=pickrun]')
+    m0 = pg.evaluate('Math.round(WDL.simViews.state.lastPick.res.totals.distance)')
+    # M17: yenilemede sonuç durur
+    pg.reload(); bekle('!!WDL.store.stock'); git('overview'); pg.wait_for_timeout(500)
+    check('Yenilemeden sonra toplama sonucu panoda durur (M17)', 'toplama simülasyonu yok' not in pg.inner_text('#dashBox') and pg.evaluate('!!WDL.simViews.state.lastPick && Math.round(WDL.simViews.state.lastPick.res.totals.distance)') == m0)
+    git('picking'); tur = pg.locator('[data-route="0"]').count() == 1
+    if tur:
+        pg.click('[data-route="0"]'); pg.wait_for_timeout(300)
+    else:
+        bas('[data-sim=pickrun]')   # sonraki denetimler için
+    check('Saklanan sonuçtan tur planda çizilir (M17)', tur and pg.evaluate('WDL.renderer.overlay.route.points.length') > 2)
+    pg.evaluate("WDL.renderer.overlay.route = null")
+    # M21: işlenmeden kalan sipariş
+    git('picking'); pg.select_option('#labSp', 'evening'); bas('[data-lab=shiftrun]')
+    kpi = pg.evaluate("""() => { const c = [...document.querySelectorAll('#view-module .kpi')].find(k => /işlenen sipariş/.test(k.innerText)); const o = {}; [...c.children].forEach(d => { o[d.querySelector('span').innerText] = Number(d.querySelector('b').innerText); }); return o; }""")
+    check('Vardiya akışı: işlenen + gün sonunda kalan = günlük sipariş (M21)', kpi.get('işlenen sipariş', 0) + kpi.get('gün sonunda işlenmeden kalan', 0) == 25, kpi)
+    # M88: eksik kodla katsayı önerilmez
+    pg.fill('#clCodes', '001-A01-001-01, XX-9'); pg.fill('#clM', '200'); bas('[data-sim=calrun]')
+    check('Model doğrulama: bulunamayan kod varken katsayı önerilmez (M88)', pg.locator('[data-sim=calapply]').count() == 0 and 'XX-9' in pg.inner_text(MOD))
+    pg.fill('#clCodes', '001-A01-001-01'); bas('[data-sim=calrun]')
+    check('Model doğrulama: kodlar tamsa katsayı önerilir', pg.locator('[data-sim=calapply]').count() == 1)
+    # Toplama kaydı içe aktarma: satırlar alan adlarıyla gelir
+    pg.click('[data-lab=calimp]')
+    pg.set_input_files('#imFile', files=[{'name': 'kayit.csv', 'mimeType': 'text/csv', 'buffer': 'kullanici;zaman;adres;adet\nA;2026-01-05 08:00;001-A01-001-01;1.000\n'.encode()}]); pg.wait_for_timeout(300); pg.click('#imOk'); pg.wait_for_timeout(200)
+    check('Kalibrasyon kaydı içe aktarılınca alanlar okunur', pg.evaluate("WDL.labViews.state.calib.rows.length === 1 && WDL.labViews.state.calib.rows[0].user") == 'A')
+    # M6: birden çok günün siparişi tek güne yığılıyorsa ekran söyler
+    git('outbound'); pg.click('[data-flb=outrun]'); pg.wait_for_timeout(300); t = pg.inner_text(MOD)
+    check('Sevkiyat: 20 günün siparişinin tek güne yığıldığı, günler ve sipariş sayısıyla yazar (M6)', '20 günün siparişleri tek güne' in t and '2026-01-05' in t and '20 günlük 500 sipariş' in t)
+    # M87: hatalı kalemde eski tutar kalmaz
+    git('results'); bas('[data-sim=cmprun]'); bas('[data-lab=finrun]'); pg.fill('#finItems', 'Raf;-5000;0'); bas('[data-lab=finrun]')
+    check('Yatırım: hatalı kalemde eski tutarlar ekrandan kalkar, neden yazar (M87)', 'toplam yatırım (yenileme dahil)' not in pg.inner_text(MOD) and 'Yatırım kalemi 1' in gorunur_ileti(), gorunur_ileti())
+    pg.fill('#finItems', 'Raf;250.000;10'); bas('[data-lab=finrun]')
+    check('Yatırım kalemi "250.000" 250 bin okunur (M39)', pg.evaluate('WDL.labViews.state.fin.res.totalCapex') == 250000)
+    # M36: yalnız adla kaydedilen SKU'nun ölçüleri kalır
+    git('data'); pg.fill('#dlS_sku', 'SKU-00001'); pg.fill('#dlS_ad', 'Değişti'); pg.click('[data-dl=skuadd]'); pg.wait_for_timeout(250)
+    sk = pg.evaluate("WDL.store.stock.plan.skus['SKU-00001']")
+    check('SKU yalnız adla güncellenince ölçü, ağırlık ve koli kalır (M36)', sk['name'] == 'Değişti' and sk['weightKg'] and sk['caseQty'] and sk['lengthCm'], sk)
+    # M45: yanlış yedek dosyası
+    pg.evaluate("""() => { try { const r = WDL.ui.importWorkspaceText('{"format":"x"}', 'merge'); return r && r.then ? r.then(() => 1, () => 0) : 0; } catch (e) { return 0; } }"""); pg.wait_for_timeout(300)
+    check('Yanlış dosyayla tam yedek geri yüklemesi ekranda neden yazar (M45)', 'tam yedeği değil' in gorunur_ileti(), gorunur_ileti())
+    # M40, M42: önizleme reddedilecek satırı, sayısını ve nedenini yazar
+    git('picking'); pg.click('[data-sim=ordimp]')
+    pg.set_input_files('#imFile', files=[{'name': 's.csv', 'mimeType': 'text/csv', 'buffer': 'siparis_no;sku;miktar;tarih\nX1;SKU-00001;1.000;2026-03-01\nX2;SKU-00002;-2;2026-03-01\nX3;SKU-00003;1;2026-13-45\n'.encode()}]); pg.wait_for_timeout(300)
+    t = pg.inner_text('#dlgImport')
+    check('İçe aktarma önizlemesi reddedilecek satırları nedeniyle yazar (M40, M42)', '1 satır aktarılacak, 2 satır reddedilecek' in t and 'satır 3' in t and '2026-13-45' in t, t[-300:])
+    pg.click('#imOk'); pg.wait_for_timeout(300)
+    check('İçe aktarma sonrası reddedilen satır ve neden yazar (M42)', 'satır 3' in pg.inner_text(MOD) and pg.evaluate('WDL.simViews.state.orderSet.lines.map(l => l.qty)') == [1000])
+    # M70: hiçbir SKU eşleşmiyorsa sonuç kartı yerine neden
+    pg.evaluate("WDL.simViews.loadOrderCsv('siparis_no;sku;miktar\\nX1;URN-1;2', 'u.csv')"); pg.wait_for_timeout(200); bas('[data-sim=pickrun]'); t = pg.inner_text(MOD)
+    check('SKU kodları hiç eşleşmeyince 0 TL sonuç değil neden yazar (M70)', '0 TL' not in t and 'URN-1' in gorunur_ileti(), gorunur_ileti())
+    # M71: rafı silinmiş adresler ön koşulda ✅ sayılmaz
+    pg.evaluate("() => { const o = WDL.store.plan.objects; WDL.store.setSelection(Object.keys(o).filter(k => o[k].type === 'rack' && o[k].rackType !== 'minirack')); WDL.store.deleteSelection(); }"); git('picking')
+    check('Ön koşullar: 2400 geçersiz adres ✅ sayılmaz (M71)', '✅ Adresler' not in pg.inner_text(MOD) and '2400 geçersiz' in pg.inner_text(MOD))
+    pg.evaluate('WDL.store.undo()')
+    # M78: klavyeyle nesne seçimi
+    git('layout'); ilk = pg.evaluate("WDL.store.selection.length")
+    ok = pg.locator('#objPicker').count() == 1
+    if ok:
+        pg.focus('#objPicker'); pg.keyboard.press('ArrowDown'); pg.wait_for_timeout(250)
+    check('Nesne listesinden klavyeyle tek nesne seçilir, odak listede kalır (M78)', ok and pg.evaluate("WDL.store.selection.length === 1 && document.activeElement.id === 'objPicker' && !!document.querySelector('#tab-props input[data-key=id]')"), ilk)
+    check('Düzeltme denetimlerinde sayfa hatası yok', not err, err[:3])
+    ctx.close()
+
+
 def ingilizce(browser):
     """İngilizce kipte bütün ekranlar, çalıştırma düğmeleri, iletişim kutuları ve indirilen dosyalar gezilir;
     ekranda Türkçe metin ya da sözlükte karşılığı olmayan metin kalmamalı (src/i18n: __() ve katalog; ortak kaynak ysfdurak.com/araclar/i18n)."""
@@ -160,6 +264,9 @@ def main():
         if CHROME:
             launch['executable_path'] = CHROME
         browser = p.chromium.launch(**launch)
+        if '--yalniz' in args:   # yalnız tarama düzeltmeleri (ör. eski sürümde kırmızı olduğunu görmek için)
+            tarama(browser); browser.close()
+            sys.exit(1 if any(not r[1] for r in results) else 0)
         user_dir = tempfile.mkdtemp()
         ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True)
         ctx.set_offline(True)  # çevrimdışı çalışmalı
@@ -982,6 +1089,9 @@ def main():
         check('Mal Kabul: veri varken eksik uyarısı yok', 'Önce tamamlanması gerekenler' not in fp.inner_text('#view-module'))
         check('Telefonda yatay taşma yok', fp.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
         check('İlk kez gelen akışında sayfa hatası yok', not ferr, ferr[:3])
+
+        print('Tarama düzeltmeleri')
+        tarama(browser)
 
         print('İngilizce sürüm (?lang=en)')
         ingilizce(browser)

@@ -37,6 +37,15 @@ jobs:
         run: python3 tests/ui_smoke.py --chrome "$(command -v google-chrome)"
       - name: Tarayıcı testleri (tek dosya sürümü, çift tıklama koşulu)
         run: python3 tests/ui_smoke.py --chrome "$(command -v google-chrome)" --file dist/wdl.html
+      - name: Ekran testleri için Chromium
+        run: python3 -m playwright install --with-deps chromium
+      - name: Ekran testleri (aynı sayı, dil, geçersiz değer, taslak, rastgele işler)
+        run: |
+          python3 -m http.server 8097 --bind 127.0.0.1 -d dist > /dev/null 2>&1 &
+          sunucu=$!
+          trap 'kill $sunucu' EXIT
+          sleep 1
+          python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json
       - name: Dağıtım paketi (wdl.html + 3b klasörü)
         uses: actions/upload-artifact@v7
         with:
