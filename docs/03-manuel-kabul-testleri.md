@@ -21,7 +21,7 @@ Hazırlık: Tarayıcı verisini temizleyin veya gizli olmayan yeni bir profil a�
 | K12 | Mobil ve masaüstü | Telefonda aç: örnek plan → nesneye dokun → X değerini değiştir → Geri al → *Şablon* aç. İki parmakla yakınlaştır. *Çoklu* ile iki nesne seç. | Alt panel açılır/kapanır; dokunma ile seçim; sayısal düzenleme; boş alanda sürükleme kaydırır. |
 | K13 | İnternetsiz çalışma | Uçak modu / ağ kablosu çıkar → dosyayı aç ve K2–K9'u tekrarla. | Her şey çalışır. |
 | K14 | Harici veri aktarımı yok | Tarayıcı Geliştirici Araçları → Ağ (Network) sekmesi açıkken uygulamayı kullan. | `file:`/`blob:` dışında hiçbir istek yok. |
-| K15 | Sentetik veriyle test | Karşılama → *Sentetik örnek planı aç*. | 80×50 m, 19 raf sırası (16 palet rafı + 3 minirack), 16 koridor, 3.480 adres birimi; Doğrulama: hata yok. |
+| K15 | Sentetik veriyle test | Karşılama → *Sentetik örnek planı aç*. | 80×50 m, 19 raf sırası (16 palet rafı + 3 minirack), 16 koridor, 3.210 adres birimi; Doğrulama: hata yok. |
 | E1 | Onay ve sürüm koruma (ek) | Örnek planda *Plan → Planı onayla*. Bir nesneyi silmeyi dene. Kilit çubuğundan *Taslak kopya oluştur*. | Onaylı plan kilitli; v2 taslak açılır; *Planları listele*'de v1 "Onaylı" olarak durur ve silinemez. Hatalı planda onay düğmesi pasif. |
 | E3 | Adres biçimi ve raf tipi (ek) | *Plan* → koridor hanesini 4, adres kodunu 002 yap. Sonra bir rafı seç → Raf tipi *Minirack*. | Örnek adres `002-A001-500-01` olur. Minirack seçilince palet alanı başına adres 3 olur, adres birimi sayısı üç katına çıkar. A100 gibi 3 haneye sığmayan kodda uyarı çıkar. |
 | E2 | Erişim yüzü (ek) | Bir rafı koridordan 2 m uzaklaştır. | "Raf yüzü bağlı koridora bitişik değil" hatası. Geri koyup *Otomatik bağla* → hata gider. |

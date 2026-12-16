@@ -7,7 +7,7 @@ nerede olduğu, sonra nasıl çalıştığı, en sonda kod yeri ve testler anlat
 
 Toplama Simülasyonu → Rota yöntemi listesinde seçilir.
 
-**Ortak kural:** Mesafe her yöntemde koridor ağındaki en kısa yoldur. Yöntemler yalnızca *ziyaret sırasını* belirler.
+**Ortak kural:** Mesafe her yöntemde koridor ağındaki en kısa yoldur. Ortak kenarı olan paralel iki koridor (ör. ara koridor + ana koridor) kenar boyunca bağlıdır. Yöntemler yalnızca *ziyaret sırasını* belirler.
 
 | Yöntem | Fikir | Ne zaman iyi |
 |---|---|---|
@@ -47,7 +47,7 @@ uzun yürüme. Hangisinin ağır bastığını Kural kıyası (aşağıda) söyl
 - Yalnızca amacı düşüren değişim kabul edilir.
 - λ = 0 ise yalnızca hızlı ürünler yakına gelir. λ büyüdükçe aynı siparişte geçen ürünler birbirine yaklaşır.
 
-**Sonuç:** Hareket listesi artımlı slotting'deki gibi çıkar. Senaryo olarak kaydedilir ve karşılaştırmaya girer.
+**Sonuç:** Hareket listesi artımlı slotting'deki gibi çıkar (öncelik sırası: toplama sıklığı × kazanç). Senaryo olarak kaydedilir ve karşılaştırmaya girer.
 
 **ABC ile kıyas (R6.18, 14 Aralık 2026):** Sonuçlar → "Birlikte sipariş: ABC ile kıyas". Aynı başlangıçtan iki takas
 yerleşimi kurulur: yalnız sıklık (λ = 0) ve sıklık + birliktelik (Parametreler'deki λ). Üçü (mevcut, yalnız ABC, ABC +
@@ -67,7 +67,7 @@ ABC'nin göremediği kazancı yakalayabilir (Yamashita ve ark.); ama her depoda 
 | 6 | Vardiya akışı | Toplama | Saatlik gelen / işlenen / birikim, kesim saatindeki bekleyen sipariş |
 | 7 | Kalibrasyon | Toplama | Gerçek toplama kaydından hız, durak, satır ve adet süresi önerisi (R², hata) |
 | 8 | Sürüm farkı | Veri Yönetimi | İki plan sürümü arasında taşınan / eklenen / silinen nesneler, adres kodu değişiklikleri, etkilenen stok |
-| 9 | Çıktılar | Toplama | Adres etiketi, hareket iş emri (toplama yolu sırasıyla), toplama listesi (HTML, yazdırılır) |
+| 9 | Çıktılar | Toplama | Adres etiketi, hareket iş emri (uygulanabilir sırayla: hedef her adımda boş, R6.19), toplama listesi (HTML, yazdırılır) |
 | 10 | Kural kıyası (R8.8) | Sonuçlar | İki kural arasında sipariş başı süre farkı, %95 güven aralığı ve "anlamlı mı" |
 | 11 | Birlikte sipariş kıyası (R6.18) | Sonuçlar | Yalnız ABC ile ABC + birliktelik yerleşiminin yürüme farkı, en sık çiftler |
 | 12 | Yük adaleti ve olay günlüğü (R14.4–R14.5) | Toplama (Sıkışma kartı) | Jain endeksi; Disco/ProM/pm4py için olay günlüğü CSV |

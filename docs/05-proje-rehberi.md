@@ -60,7 +60,7 @@ Geçmiş bir ağaçtır. Yeni işlem, bulunduğunuz düğümün yeni çocuğu ol
 Tarayıcının IndexedDB'sinde, yalnızca o bilgisayarda. Şifreli değil. Uygulama hiçbir ağ isteği yapmıyor; `index.html` içindeki güvenlik kuralı (`connect-src 'none'`) tarayıcıya ağ isteğini yasaklatıyor.
 
 **Adres sayısı nasıl hesaplanıyor?**
-Her aktif göz için: raf katı × gözdeki palet pozisyonu × palet alanı başına bölme. Palet rafında bölme 1, minirack'te 3. Örnek planda A bloğu 16 × 10 × 5 × 3 = 2.400, minirack B bloğu 3 × 10 × 4 × 3 × 3 = 1.080 → 3.480.
+Her aktif göz için: raf katı × gözdeki palet pozisyonu × palet alanı başına bölme. Palet rafında bölme 1, minirack'te 3. Örnek planda A bloğu 16 × 10 × 5 × 3 = 2.400, minirack B bloğu 3 × 10 × 3 × 3 × 3 = 810 → 3.210.
 
 **Eski kayıtlarım yeni sürümde bozulur mu?**
 Hayır. Plan şema sürümü taşır (şu an 2). Eski yedek veya tarayıcı kaydı açılırken `model.migratePlan` eksik alanları ekler. Yeni bir alan eklerken: `SCHEMA_VERSION`'ı artır, `migratePlan`'a bir adım yaz, `tests/unit.test.js`'e geçiş testi ekle.
@@ -120,6 +120,19 @@ Senaryo kaydedilirken plan yerleşiminin, adreslerin ve kapasitenin özet değer
 
 **Python'a nasıl geçilir?**
 `src/core` dosyaları saf fonksiyon; aynı yapıda Python modüllerine çevrilir. Veri, JSON paketi (`wdl-plan-bundle`) ile taşınır; SQLite tablo önerisi `01-mimari-ve-veri-modeli.md` §1.8'de.
+
+## 5.3a Çok gözlü tarama (Aralık 2026)
+
+Birim testleri yeşilken ekranlar arasında çıkan hatalar. Her biri `tests/unit.test.js`, `tests/ui_smoke.py` (`tarama`) ya da `tests/ekran/ekran.json` ile korunur.
+
+| Bulgu | Kök neden | Ne yapıldı |
+|---|---|---|
+| Sevkiyat'a en yakın A08 rafı A01'den uzak hesaplanıyordu (226 m'ye 147 m); adresleme hızlı ürünü uzağa taşıyordu | Ana koridorla yan yana duran ara koridor, koridor ağında tek noktadan (batı uçtan) bağlıydı | `network.js › linkParallel`: ortak kenarı olan paralel koridorlar, kenar üzerindeki her duraktan birbirine bağlanır. Örnek depoda yürüme 106.909 → 63.564 m |
+| Türkçe ve İngilizce ekranda farklı sonuç | Varsayılan başlangıç, etiketin Türkçe metniyle aranıyordu | `network.defaultAnchor` nesnenin tipine bakar |
+| Takas iş emri sahada uygulanamıyordu (1.845 adımın 922'sinde hedef dolu) | Liste eski adrese göre sıralanıyordu, doluluk hesaba katılmıyordu | `slotting.sequenceMoves` (R6.19): hedef boşalmadan adım yazılmaz, döngü geçici alanla açılır |
+| Raf ya da stok değişince eski sonuç uyarısız duruyordu; rapor "tüm senaryolar güncel" diyordu | Güncellik yalnız kayıtlı senaryoda denetleniyordu | Her sonuç üretildiği verinin damgasını taşır (`simViews.stamp / staleNow`); pano, toplama, karşılaştırma, analiz kartları, sevkiyat ve rapor aynı denetimi kullanır |
+| Bulunamayan satırlar süreden düşünce maliyet %53 azalmış görünüyordu | Eksik satır yalnız Toplama ekranında yazıyordu | Pano eksik satırı yazar, kapsamı farklı çalıştırmalar arasında yüzde vermez; rapor eksik satırı çok olan yerleşimi "en iyi" seçmez |
+| "1.000" adet 1 okunuyordu | Her okuyucu kendi sayı çevirisini yapıyordu | Tek okuyucu: `util.parseNum` (dile göre binlik/ondalık; Excel sayısı olduğu gibi) |
 
 ## 5.3b Kullanıcı gözüyle denetim (9 Aralık 2026)
 
