@@ -1454,7 +1454,7 @@ window.I18N_EN = {
  "Tam yedekten geri yükle…": "Restore from full backup…",
  "Tam yeniden yerleşim": "Full re-slotting",
  "Tanımlı toplamacı · yük": "Assigned pickers · load",
- "Tanımsız (hiçbir tipe uymayan adresler)": "Undefined (locations matching no type)",
+ "Tanımsız (hiçbir tipe uymayan adresler)": "Unassigned (locations matching no type)",
  "Tanınmayan: {0}": "Unrecognised: {0}",
  "Taranmış plan, CAD çıktısı veya fotoğrafı altlık olarak koyup üzerine çizebilirsiniz. Görsel yalnızca bu cihazda saklanır. Ölçek için: {0}Ölç{1} aracıyla görsel üzerinde bilinen bir uzunluğu (ör. kolon aksı) ölçün, sonra burada gerçek uzunluğunu girin.": "You can place a scanned plan, CAD print or photo as an underlay and draw on top of it. The image is stored only on this device. To set the scale: use the {0}Measure{1} tool to measure a known length on the image (e.g. a column grid line), then enter its real length here.",
  "Tarih": "Date",
