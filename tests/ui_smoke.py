@@ -869,6 +869,25 @@ def main():
         pg.set_input_files('#fileInput', path)
         pg.wait_for_timeout(700)
         check('JSON yedek geri yüklenir (aynı kimlik → yeni kopya)', obj_count(pg) == count and pg.evaluate('WDL.store.plan.id') != bundle['plan']['id'])
+        # Tur 2 (19 Aralık 2026): kötü niyetli plan yedeği. Alan alt türü, nesne kimliği ve adres konumu SVG'ye
+        # kaçışlanmadan yazılıyordu: sınıf/özellikten çıkıp öğe ve satır içi olay işleyicisi oluşuyordu.
+        onceki_plan = pg.evaluate('WDL.store.plan.id')
+        kotu = json.loads(json.dumps(bundle))
+        YUK = '"><b class="xss">X</b><g onmouseover="window.__x=1" '
+        objs = kotu['plan']['objects']
+        tas = next(o for o in objs.values() if o['type'] in ('column', 'rack'))
+        alan = json.loads(json.dumps(tas)); alan.update(type='area', id='alan-kotu', subtype='receiving' + YUK, length=6, width=4); objs[alan['id']] = alan
+        kolon = json.loads(json.dumps(tas)); kolon['id'] = 'k' + YUK; objs[kolon['id']] = kolon
+        for adr in list(kotu['plan'].get('addresses', {}).values())[:50]: adr['position'] = '<b class="xss">1</b>'
+        kotu['plan']['id'] = 'kotu-plan'
+        kp = os.path.join(tempfile.mkdtemp(), 'kotu.json'); pathlib.Path(kp).write_text(json.dumps(kotu), encoding='utf-8')
+        pg.set_input_files('#fileInput', kp); pg.wait_for_timeout(800)
+        pg.click('#mainNav [data-view=layout]'); pg.wait_for_timeout(300)
+        pg.evaluate('WDL.renderer.fitSite && WDL.renderer.fitSite()'); pg.wait_for_timeout(300)
+        olay = pg.evaluate("[...document.querySelectorAll('b.xss')].length + [...document.querySelectorAll('#layerObjects *')].filter(e => [...e.attributes].some(a => a.name.startsWith('on'))).length")
+        check('Kötü niyetli plan yedeği: alt tür, kimlik ve adres konumu çizimde öğe/olay işleyicisi oluşturmaz', pg.evaluate('WDL.store.plan.id') != bundle['plan']['id'] and olay == 0, olay)
+        pg.evaluate('id => WDL.ui.openPlan(id)', onceki_plan); pg.wait_for_timeout(800)
+        pg.click('#mainNav [data-view=data]'); pg.wait_for_timeout(200)
         # 8 Sürüm farkı: geri yüklenen kopyayı değiştirip kaydet, orijinalle karşılaştır
         pg.evaluate('''() => { const o = Object.values(WDL.store.plan.objects).find(x => x.type === 'column'); WDL.store.exec(WDL.ops.updateProps(WDL.store.plan, [o.id], { x: o.x + 2 })); return WDL.store.saveNow(); }''')
         pg.wait_for_timeout(500)

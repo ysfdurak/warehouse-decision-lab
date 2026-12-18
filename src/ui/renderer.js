@@ -65,7 +65,7 @@
     if (sev === 'error') cls += ' err'; else if (sev === 'warning') cls += ' warn';
     if (store.selection.indexOf(o.id) >= 0) cls += ' sel';
     var sw = sev === 'error' ? 2 : 1;
-    var s = '<g class="' + cls + '" data-id="' + o.id + '" transform="translate(' + f(c.x) + ' ' + f(c.y) + ') rotate(' + f(o.rotation || 0) + ')">';
+    var s = '<g class="' + esc(cls) + '" data-id="' + esc(o.id) + '" transform="translate(' + f(c.x) + ' ' + f(c.y) + ') rotate(' + f(o.rotation || 0) + ')">';
     if (!(L > 0) || !(W > 0)) {
       // Geçersiz ölçü: tıklanabilir küçük işaret
       return s + '<rect class="body" x="-0.3" y="-0.3" width="0.6" height="0.6" vector-effect="non-scaling-stroke" stroke-width="2"/></g>';
@@ -208,7 +208,7 @@
         var w = WDL.addressing.slotWorld(store.plan, a); if (!w) continue;
         var stc = '';
         if (store.showOccupancy && store.occupancy) { var oc = store.occupancy.byAddress[a.id]; stc = ' s-' + (oc ? oc.state : 'empty'); }
-        out += '<text class="adr-label' + (a.status === 'inactive' ? ' off' : '') + stc + '" x="' + f(w.x) + '" y="' + f(w.y) + '" font-size="' + f(fs) + '" text-anchor="middle" dominant-baseline="central">' + a.position + '</text>';
+        out += '<text class="adr-label' + (a.status === 'inactive' ? ' off' : '') + stc + '" x="' + f(w.x) + '" y="' + f(w.y) + '" font-size="' + f(fs) + '" text-anchor="middle" dominant-baseline="central">' + esc(a.position) + '</text>';
         n++;
       }
     }
@@ -301,7 +301,7 @@
   function updateObjects(ids) {
     ids.forEach(function (id) {
       var o = store.plan.objects[id]; if (!o) return;
-      var el = gObj.querySelector('[data-id="' + id + '"]');
+      var el = gObj.querySelector('[data-id="' + CSS.escape(String(id)) + '"]');
       if (!el) return;
       var tmp = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       tmp.innerHTML = objectSvg(o);
