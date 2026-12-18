@@ -180,7 +180,7 @@
     d.addresses.recoded.forEach(function (x) { r.push(['adres', __('kod değişti'), x.a.id, x.b.code, x.a.code + ' → ' + x.b.code]); });
     d.addresses.status.forEach(function (x) { r.push(['adres', 'durum', x.a.id, x.b.code, x.a.status + ' → ' + x.b.status]); });
     d.affected.forEach(function (x) { r.push(['stok', __('etkilenen taşıyıcı'), x.carrier.id, x.carrier.addressCode || '', x.reason]); });
-    return '\uFEFF' + r.map(function (x) { return x.map(function (v) { return String(v).replace(/;/g, ','); }).join(';'); }).join('\r\n');
+    return U.csvText(r);
   }
 
   // ---------- K3 ----------

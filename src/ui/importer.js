@@ -69,7 +69,8 @@
   function readFileRows(file) {
     if (/\.xlsx$/i.test(file.name)) return file.arrayBuffer().then(function (b) { return WDL.xlsx.open(b); }).then(function (wb) { return { workbook: wb }; });
     if (/\.xls$/i.test(file.name)) return Promise.reject(new Error(__('Eski .xls biçimi desteklenmiyor; Excel\'de .xlsx veya CSV olarak kaydedin.')));
-    return file.text().then(function (t) { return { rows: WDL.addressing.parseCsv(t) }; });
+    // file.text() değil: Türkçe Excel CSV'si Windows-1254'tür, UTF-8 sanılırsa Türkçe harfler bozulur (util.decodeText)
+    return file.arrayBuffer().then(function (b) { return { rows: WDL.addressing.parseCsv(WDL.util.decodeText(b)) }; });
   }
 
   var dlg;
@@ -113,7 +114,9 @@
           s.innerHTML = wb.sheets.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join(''); s.disabled = false;
           return loadSheet(wb.sheets[0]);
         }
-        wb = null; rows = res.rows; map = {}; draw();
+        wb = null; map = {};
+        if (!res.rows.length) { rows = null; root.querySelector('#imMsg').textContent = __('Dosya boş: okunacak satır yok.'); root.querySelector('#imOk').disabled = true; return; }
+        rows = res.rows; draw();
       }).catch(function (e) { root.querySelector('#imMsg').textContent = __('Okunamadı: {0}', [e.message]); });
     });
     root.querySelector('#imSheet').addEventListener('change', function () { if (wb) loadSheet(this.value); });

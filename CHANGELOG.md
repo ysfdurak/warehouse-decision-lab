@@ -1,5 +1,13 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-18 · gece ön testi (dosya güvenliği)
+
+- **Türkçe Excel CSV'si:** İçe aktarma sihirbazı dosyayı önce katı UTF-8, olmazsa Windows-1254 olarak okur. Önceden Excel'in "CSV (virgülle ayrılmış)" kaydındaki Ş/ı/ğ harfleri sessizce bozuluyordu (SKU kodu, ürün adı).
+- **CSV dışa aktarımı:** Bütün CSV'ler tek hücre kuralıyla yazılır: `;`, tırnak ya da satır sonu içeren metin tırnaklanır (önceden sipariş, SKU ana verisi, hareket listesi ve karşılaştırma dosyasında sütunlar kayıyordu, uygulama kendi dosyasını geri okuyamıyordu). `=`, `+`, `-`, `@` ile başlayan metin Excel'de formül olarak çalışmasın diye kesme işareti alır; WDL kendi dosyasını geri okurken bu işareti kaldırır, sayılar değişmez.
+- **Boş dosya:** Boş CSV "Dosya boş" der; önceden ekranda program hatası (`undefined`) görünüyordu.
+- **MCP:** JSON olmayan dosyanın ilk harfleri hata iletisiyle istemciye gitmez; 200 MB üstü dosya okunmaz.
+- **Telefon:** Toplama yolu koridor süzgeci ve parametre listesi alanı 360 px'te okunur genişlikte.
+
 ## Yayınlanmamış — 2026-12-17 · çok gözlü tarama düzeltmeleri
 
 Sonucu değiştiren düzeltmeler:

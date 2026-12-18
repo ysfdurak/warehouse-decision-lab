@@ -30,7 +30,7 @@
   function stLabel(k) { return PK.STRATEGIES[k] ? PK.STRATEGIES[k].label : k; }
   function card(title, body) { return '<h3 style="margin-top:20px">' + title + '</h3><div class="card">' + body + '</div>'; }
   function dl(html, name) { WDL.ui.downloadText(html, name, 'text/html'); }
-  function csv(rows, name) { WDL.ui.downloadText('\uFEFF' + rows.map(function (r) { return r.map(function (v) { return String(v === null || v === undefined ? '' : U.csvNum(v)).replace(/;/g, ','); }).join(';'); }).join('\r\n'), name, 'text/csv'); }
+  function csv(rows, name) { WDL.ui.downloadText(U.csvText(rows), name, 'text/csv'); }
 
   // ================= Sonuçlar =================
   function resultsCards() {

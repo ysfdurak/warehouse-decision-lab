@@ -579,7 +579,7 @@
       }
       if (k === 'movesexp') {
         var rows = [['sira', 'tasiyici', 'sku', 'sinif', 'eski_adres', 'yeni_adres', 'toplama_basi_kazanc_m']].concat(S.lastSlot.res.moves.map(function (mv, i) { return [i + 1, mv.carrierId, mv.sku, mv.cls, mv.fromCode, mv.toCode, U.csvNum(U.round(mv.scoreGain, 1))]; }));
-        WDL.ui.downloadText('\uFEFF' + rows.map(function (r) { return r.join(';'); }).join('\r\n'), 'wdl-hareket-listesi.csv', 'text/csv');
+        WDL.ui.downloadText(U.csvText(rows), 'wdl-hareket-listesi.csv', 'text/csv');
       }
       if (k === 'slotsave') {
         var L = S.lastSlot; if (!L) return;   // çift tık: ilk tık senaryoyu aldı
@@ -618,7 +618,7 @@
       if (k === 'cmpexp') {
         refreshCompare();
         var r2 = [['yerlesim', 'yurume_m', 'siparis_basi_sn', 'kisi_saat_gun', 'yillik_maliyet_tl', 'hareket', 'bulunamayan_satir', 'guncel_degil']].concat(S.compare.rows.map(function (r) { return [r.label, Math.round(r.t.distance), Math.round(r.tm.perOrderSec), U.round(r.tm.hoursPerDay, 2), r.tm.costPerYear === null ? '' : Math.round(r.tm.costPerYear), r.moves === null ? '' : r.moves, r.t.unfound, r.stale && r.stale.length ? r.stale.join(' / ') : '']; }));
-        WDL.ui.downloadText('\uFEFF' + r2.map(function (r) { return r.map(U.csvNum).join(';'); }).join('\r\n'), 'wdl-karsilastirma.csv', 'text/csv');
+        WDL.ui.downloadText(U.csvText(r2), 'wdl-karsilastirma.csv', 'text/csv');
       }
       if (k === 'report') WDL.report.download(refreshCompare(), { rules: S.rules, scenarios: S.scenarios, orderSet: S.orderSet });
       if (k === 'calrun') {

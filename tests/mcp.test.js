@@ -35,6 +35,9 @@ test('MCP: initialize, tools/list, araç çağrıları ve hata durumu (stdio sü
     const sl = await tool('wdl_slotting', { mode: 'incremental', maxMoves: 20 }); assert.ok(sl.data.moves <= 20 && sl.data.walkingChangePct <= 0);
     const rp = await tool('wdl_replenishment', {}); assert.ok(rp.data.tasksPerDay > 0);
     const bad = await tool('wdl_open_workspace', { path: '/etc/passwd' }); assert.ok(bad.err);
+    // JSON olmayan .json dosyasının içeriği hata iletisiyle yapay zekâ istemcisine sızmaz (Node'un JSON.parse iletisi ilk harfleri yazar)
+    const gizli = path.join(path.dirname(file), 'baska.json'); fs.writeFileSync(gizli, 'gizli_sifre=abc123');
+    const sz = await tool('wdl_open_workspace', { path: gizli }); assert.ok(sz.err && !/gizli|abc123/.test(sz.data), sz.data);
     const unk = await call('tools/call', { name: 'yok', arguments: {} }); assert.ok(unk.error);
     const meth = await call('foo/bar', {}); assert.equal(meth.error.code, -32601);
   } finally { proc.kill(); }

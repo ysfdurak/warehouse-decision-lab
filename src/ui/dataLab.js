@@ -79,8 +79,7 @@
       if (k === 'skuimp') WDL.importer.open({ title: __('SKU ana verisi — sütun eşleştirme'), fields: WDL.importer.FIELDS.skus, onDone: importSkuRows });
       if (k === 'paste-dlPasteSku') WDL.importer.open({ title: __('Yapıştırılan SKU verisi'), fields: WDL.importer.FIELDS.skus, onDone: importSkuRows }).loadRows(pasteRows('dlPasteSku'), __('yapıştırılan'));
       if (k === 'skuexp') {
-        var rows = [['sku', 'ad', 'birim', 'uzunluk_cm', 'genislik_cm', 'yukseklik_cm', 'agirlik_kg', 'koli_ici_adet', 'kategori']].concat(Object.values(store.stock.plan.skus).map(function (x) { return [x.code, x.name, x.unit, x.lengthCm, x.widthCm, x.heightCm, x.weightKg, x.caseQty, x.category].map(function (v) { return v === null || v === undefined ? '' : WDL.util.csvNum(v); }); }));
-        WDL.ui.downloadText('\uFEFF' + rows.map(function (r) { return r.join(';'); }).join('\r\n'), 'wdl-sku.csv', 'text/csv');
+        WDL.ui.downloadText(WDL.stock.exportSkusCsv(store.stock.plan), 'wdl-sku.csv', 'text/csv');
       }
       if (k === 'skufill') {
         var used = {}; Object.values(store.stock.plan.carriers).forEach(function (c) { (c.lines || []).forEach(function (l) { used[l.sku] = 1; }); });

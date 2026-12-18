@@ -1751,3 +1751,28 @@ test('ağ: uç uca iki koridor arasındaki 0,2 m aralık yürünür; arada raf v
   assert.ok(Math.abs(acik[0] - 30) < 0.1); assert.equal(kapali[0], Infinity);
   assert.deepEqual([acik[1], kapali[1]], [false, true], 'doğrulama rota ağıyla aynı şeyi söyler');
 });
+// --- Gece ön testi (18 Aralık 2026): dosya okuma ve CSV dışa aktarımı ---
+test('dosya: Türkçe Excel CSV\'si (Windows-1254) bozulmadan okunur; UTF-8 ve BOM olduğu gibi kalır', () => {
+  const metin = 'sku;ad\nŞAL-01;Çiğ süt ığdır\n';
+  const w1254 = Buffer.from(metin.replace(/[ŞÇğıİşçöüÖÜĞ]/g, (c) => String.fromCharCode({ 'Ş': 0xDE, 'Ç': 0xC7, 'ğ': 0xF0, 'ı': 0xFD, 'İ': 0xDD, 'ş': 0xFE, 'ç': 0xE7, 'ö': 0xF6, 'ü': 0xFC, 'Ö': 0xD6, 'Ü': 0xDC, 'Ğ': 0xD0 }[c])), 'latin1');
+  assert.equal(U.decodeText(w1254), metin);
+  assert.equal(U.decodeText(Buffer.from('\uFEFF' + metin, 'utf8')).replace(/^\uFEFF/, ''), metin);
+  assert.equal(U.decodeText(Buffer.from(metin, 'utf8')), metin);
+});
+test('CSV dışa aktarımı: ";" ve tırnak içeren metin geri okununca aynı; formülle başlayan metin Excel\'de çalışmaz, sayı bozulmaz', () => {
+  const kotu = ['=HYPERLINK("http://x","tikla")', '+1+1', '@SUM(A1)', '-2+3'];
+  assert.equal(U.csvCell('-5'), '-5'); assert.equal(U.csvCell('1.250,75'), '1.250,75'); assert.equal(U.csvCell(-5), '-5');
+  kotu.forEach((v) => assert.ok(/^"?'/.test(U.csvCell(v)), v + ' kesme işaretiyle başlamalı: ' + U.csvCell(v)));
+  // Sipariş: ";" içeren SKU ve formüllü sipariş no geri okununca aynı
+  const set = OR.createSet({ name: 't' }); set.lines.push({ orderId: '=cmd|\' /C calc\'!A0', sku: 'KALEM;MAVİ "B"', qty: 2, date: '2026-01-05' });
+  const geri = OR.fromCsv(A.parseCsv(OR.exportCsv(set)), { name: 'g' }).set.lines[0];
+  assert.deepEqual([geri.orderId, geri.sku, geri.qty], ['=cmd|\' /C calc\'!A0', 'KALEM;MAVİ "B"', 2]);
+  assert.ok(!/(^|;|\n)=cmd/.test(OR.exportCsv(set)), 'hücre = ile başlamamalı');
+  // SKU ana verisi: adı ";" içeren SKU geri okununca sütunlar kaymaz
+  const ss = ST.createSet({ name: 's' }); ss.skus['S1'] = { code: 'S1', name: 'Kalem; mavi', unit: 'adet', lengthCm: 1.5, widthCm: null, heightCm: null, weightKg: 0.2, caseQty: 12, category: '@grup' };
+  const r = A.parseCsv(ST.exportSkusCsv(ss)), h = r[0].map(U.headerKey), sat = r[1];
+  assert.deepEqual([sat[h.indexOf('ad')], sat[h.indexOf('birim')], sat[h.indexOf('kategori')], sat[h.indexOf('koli_ici_adet')]], ['Kalem; mavi', 'adet', '@grup', '12']);
+  // Stok ve adres dışa aktarımı da formül korumalı
+  const st2 = ST.createSet({ name: 'k' }); st2.carriers['=1+1'] = { id: '=1+1', type: 'pallet', addressCode: '', lines: [{ sku: '@x', qty: 1 }], weightKg: null, heightM: null };
+  assert.ok(!/(^|;|\n)[=@]/.test(ST.exportCsv(st2)), ST.exportCsv(st2));
+});

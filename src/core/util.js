@@ -100,6 +100,29 @@
   /** CSV hücresi: sayı ondalık virgülle yazılır (ayraç ';', Türkçe Excel). İngilizce kipte indirme sırasında noktaya döner (app.js csvIngilizce). */
   function csvNum(v) { return typeof v === 'number' && isFinite(v) ? String(v).replace('.', ',') : v; }
 
+  /**
+   * Kullanıcının dosyası (bayt) → metin. Türkçe Excel "CSV (virgülle ayrılmış)" kaydı Windows-1254'tür; File.text() onu UTF-8
+   * sanıp "Ş/ı/ğ" harflerini sessizce bozar (hata defteri 5, 35). Önce katı UTF-8, olmazsa windows-1254.
+   */
+  function decodeText(buf) {
+    var b = buf instanceof ArrayBuffer ? new Uint8Array(buf) : buf;
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(b); }
+    catch (e) { return new TextDecoder('windows-1254').decode(b); }
+  }
+
+  /**
+   * CSV hücresi (ayraç ';'): ayraç, tırnak ya da satır sonu içeren metin tırnaklanır; =, +, -, @, sekme ile başlayan metin
+   * Excel'de formül olarak çalışmasın diye önüne kesme işareti alır (CSV/formül enjeksiyonu). Sayılar (-5, 1.250,75) aynen kalır.
+   * WDL kendi dosyasını geri okurken bu kesme işaretini kaldırır (addressing.parseCsv), yani gidiş-dönüş değeri değiştirmez.
+   */
+  function csvCell(v) {
+    var s = v === null || v === undefined ? '' : String(csvNum(v));
+    if (/^[=+\-@\t\r]/.test(s) && !/^[-+]?\d[\d.,]*%?$/.test(s)) s = "'" + s;
+    return /[";\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  /** Satırlar → BOM'lu, ';' ayraçlı CSV metni (her hücre csvCell'den geçer) */
+  function csvText(rows) { return '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(';'); }).join('\r\n'); }
+
   /** 'YYYY-MM-DD' takvimde var mı (2026-02-31 ve 2026-13-01 yoktur) */
   function isDate(s) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s)), d = m && new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
@@ -113,5 +136,5 @@
     return globalThis.DIL === 'en' ? s + n + '%' : s + '%' + n;
   }
 
-  WDL.util = { pctText: pctText, parseNum: parseNum, csvNum: csvNum, isDate: isDate, headerKey: headerKey, newId: newId, clone: clone, round: round, isNum: isNum, codeRange: codeRange };
+  WDL.util = { decodeText: decodeText, csvCell: csvCell, csvText: csvText, pctText: pctText, parseNum: parseNum, csvNum: csvNum, isDate: isDate, headerKey: headerKey, newId: newId, clone: clone, round: round, isNum: isNum, codeRange: codeRange };
 })(globalThis.WDL = globalThis.WDL || {});
