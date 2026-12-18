@@ -320,10 +320,12 @@
       else cell += ch;
     }
     if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    // Dışa aktarımın formül korumasıyla eklenen kesme işareti geri alınır ('=x → =x): WDL dosyası gidiş-dönüşte değişmez
+    rows = rows.map(function (r) { return r.map(function (c) { return /^'[=+\-@\t\r]/.test(c) ? c.slice(1) : c; }); });
     return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
   }
 
-  function csvCell(v) { var s = v === null || v === undefined ? '' : String(v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function csvCell(v) { return WDL.util.csvCell(v); }
 
   function exportCsv(plan) {
     var head = ['adres', 'adres_kodu', 'koridor', 'sira', 'raf_kati', 'durum', 'kaynak', 'adres_id', 'raf_id', 'raf_adi', 'yuz', 'goz', 'palet_pozisyonu', 'bolme', 'x_m', 'y_m'];

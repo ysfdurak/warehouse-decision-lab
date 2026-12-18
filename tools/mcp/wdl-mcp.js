@@ -27,7 +27,9 @@ let ws = null, wsPath = null;
 function loadWorkspace(p) {
   const abs = path.resolve(p);
   if (!/\.json$/i.test(abs)) throw new Error('Yalnız .json yedek dosyası okunur.');
-  const b = JSON.parse(fs.readFileSync(abs, 'utf8'));
+  if (fs.statSync(abs).size > 200 * 1024 * 1024) throw new Error('Dosya çok büyük (200 MB sınırı).');
+  let b;   // JSON.parse iletisi dosyanın ilk harflerini yazar: başka bir .json dosyasının içeriği istemciye gitmesin
+  try { b = JSON.parse(fs.readFileSync(abs, 'utf8')); } catch (e) { throw new Error('Dosya geçerli bir JSON değil.'); }
   if (b.format !== 'wdl-workspace-bundle') throw new Error('Dosya bir WDL tam yedeği değil (format wdl-workspace-bundle olmalı).');
   (b.plans || []).forEach((r) => W.model.migratePlan(r.plan));
   // yedekteki parametre seti (Parametreler ekranı) hesaplara uygulanır; yoksa örnek varsayılanlar

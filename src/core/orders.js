@@ -59,7 +59,7 @@
   }
 
   function exportCsv(set) {
-    return '\uFEFF' + [['siparis_no', 'sku', 'miktar', 'tarih']].concat(set.lines.map(function (l) { return [l.orderId, l.sku, U.csvNum(l.qty), l.date || '']; })).map(function (r) { return r.join(';'); }).join('\r\n');
+    return U.csvText([['siparis_no', 'sku', 'miktar', 'tarih']].concat(set.lines.map(function (l) { return [l.orderId, l.sku, l.qty, l.date || '']; })));
   }
 
   function fromCsv(rows, opts) {

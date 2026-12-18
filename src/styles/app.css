@@ -212,7 +212,8 @@ dialog::backdrop { background: rgba(16,24,40,.45); }
   .sheet-handle { display: block; height: 6px; width: 40px; background: #c4ccd6; border-radius: 3px; margin: 6px auto 0; }
   .tb { height: 40px; padding: 0 12px; }
   .tb .lbl { display: none; }
-  .form[style*=repeat], .form[style*="1fr 1fr"] { grid-template-columns: 1fr 1fr !important; }   /* 4–5 sütunlu formlar telefonda okunmuyordu */
+  .form[style*=repeat], .form[style*="1fr 1fr"] { grid-template-columns: 1fr 1fr !important; }
+  .form[style*="3fr 1fr"] { grid-template-columns: 1fr !important; }   /* toplama yolu: koridor süzgeci 70 px'e sıkışıyordu (ekran testi, 18 Aralık 2026) */   /* 4–5 sütunlu formlar telefonda okunmuyordu */
   .field input, .field select { height: 40px; }
   .field input[type=checkbox] { height: 20px; width: 20px; }
   .btn { height: 40px; }
@@ -286,7 +287,7 @@ table.rv-inner th.rv-lv { font-size: 8px; padding-right: 2px; }
 .pm-table td.pm-unit, .pm-table td.pm-def { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .pm-table tr.pm-changed td { background: var(--accent-weak); }
 .pm-table tr.pm-changed td.pm-val input { border-color: var(--accent); font-weight: 600; }
-@media (max-width: 700px) { .pm-table td.pm-def, .pm-table th:nth-child(5) { display: none; } .pm-table td.pm-val { width: 110px; } }
+@media (max-width: 700px) { .pm-table td.pm-def, .pm-table th:nth-child(5) { display: none; } .pm-table td.pm-val { width: 110px; } .pm-table td.pm-val input:not([type=number]) { min-width: 120px; } }
 
 /* Menü düğmesi: kalemler üst çubuğa sığmayınca görünür (telefon, dar pencere) */
 [hidden] { display: none !important; }

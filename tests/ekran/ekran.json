@@ -665,5 +665,41 @@
    ],
    "indir": "[data-sim=cmpexp]"
   }
- ]
+ ],
+ "hoyrat": {
+  "dosya": [
+   {
+    "ad": "Sipariş içe aktarma sihirbazı",
+    "adimlar": [
+     {
+      "js": "() => WDL.ui.showView('picking')"
+     },
+     {
+      "bekle": 400
+     },
+     {
+      "tikla": "[data-sim=ordimp]"
+     },
+     {
+      "bekle": 300
+     }
+    ],
+    "sec": "#imFile",
+    "kabul": ".csv,.txt,.tsv,.xlsx,text/csv"
+   },
+   {
+    "ad": "Plan yedeği (JSON) içe aktarma",
+    "adimlar": [
+     {
+      "js": "() => WDL.ui.showView('data')"
+     },
+     {
+      "bekle": 300
+     }
+    ],
+    "sec": "[data-act=import]",
+    "kabul": "json"
+   }
+  ]
+ }
 }

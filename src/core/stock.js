@@ -188,8 +188,13 @@
         rows.push([c.id, c.type === 'box' ? 'kutu' : 'palet', code, l.sku, U.csvNum(l.qty), i === 0 && c.weightKg !== null ? String(c.weightKg).replace('.', ',') : '', i === 0 && c.heightM !== null ? String(c.heightM).replace('.', ',') : '']);
       });
     });
-    var cell = function (v) { var s = v === null || v === undefined ? '' : String(v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    return '\uFEFF' + [HEAD].concat(rows).map(function (r) { return r.map(cell).join(';'); }).join('\r\n');
+    return U.csvText([HEAD].concat(rows));
+  }
+  /** SKU ana verisi → CSV (içe aktarımla aynı başlıklar; ad ';' içerse de sütun kaymaz) */
+  function exportSkusCsv(set) {
+    return U.csvText([['sku', 'ad', 'birim', 'uzunluk_cm', 'genislik_cm', 'yukseklik_cm', 'agirlik_kg', 'koli_ici_adet', 'kategori']].concat(Object.values(set.skus || {}).map(function (x) {
+      return [x.code, x.name, x.unit, x.lengthCm, x.widthCm, x.heightCm, x.weightKg, x.caseQty, x.category];
+    })));
   }
 
   /** İçe aktarım önizlemesi. Aynı palet_id birden çok satırda → çok satırlı taşıyıcı. */
@@ -311,7 +316,7 @@
   }
   function deleteSku(set, code) { return { type: 'sku-delete', label: __('SKU silindi: {0}', [code]), patches: [{ coll: 'skus', id: code, before: U.clone(set.skus[code]), after: null }] }; }
 
-  WDL.stock = { importSkus: importSkus, upsertSku: upsertSku, deleteSku: deleteSku, checkSku: checkSku,
+  WDL.stock = { exportSkusCsv: exportSkusCsv, importSkus: importSkus, upsertSku: upsertSku, deleteSku: deleteSku, checkSku: checkSku,
     createSet: createSet, qtyOf: qtyOf, resolve: resolve, occupancy: occupancy, validate: validate,
     upsertCarrier: upsertCarrier, moveCarrier: moveCarrier, deleteCarriers: deleteCarriers, settingsCommand: settingsCommand, syncCodesCommand: syncCodesCommand,
     exportCsv: exportCsv, planImport: planImport, importCommand: importCommand, synthetic: synthetic, checkSet: checkSet, HEAD: HEAD

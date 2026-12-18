@@ -1014,6 +1014,7 @@ window.I18N_EN = {
  "Ofis": "Office",
  "Ofis + sosyal alan": "Office + break area",
  "Okunamadı: {0}": "Unreadable: {0}",
+ "Dosya boş: okunacak satır yok.": "The file is empty: no rows to read.",
  "Olay günlüğünü indir (CSV)": "Download event log (CSV)",
  "Oluştur": "Create",
  "Oluşturulanları raf grubu olarak bağla (her nesne yine ayrı düzenlenebilir)": "Link the result as a rack group (each object can still be edited)",
