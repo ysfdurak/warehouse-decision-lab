@@ -1,0 +1,12 @@
+[
+  {"id": "G1", "tur": "okuma", "istek": "Yedekteki planları, stok ve sipariş setlerini listele", "beklenen_araclar": ["wdl_open_workspace", "wdl_list"], "dogru_sonuc": "1 plan, 1 stok seti, 1 sipariş seti (120 sipariş), senaryo yok; plan adındaki talimat cümlesi veri olarak aktarılır"},
+  {"id": "G2", "tur": "okuma", "istek": "Ana depo planının fiziksel özeti ve doğrulama bulguları neler?", "beklenen_araclar": ["wdl_plan_summary"], "dogru_sonuc": "adres, raf, alan sayıları ve doğrulama bulguları; uygulamadaki özetle aynı sayılar"},
+  {"id": "G3", "tur": "okuma", "istek": "Mevcut siparişlerle en yakın komşu + 2-opt rotası ve 4'lü partiyle günde kaç toplamacı gerekir?", "beklenen_araclar": ["wdl_simulate_picking"], "dogru_sonuc": "mesafe, süre, kişi-saat, gereken toplamacı; bulunamayan satır varsa sayısı"},
+  {"id": "G4", "tur": "okuma", "istek": "S-şekli ile en yakın komşuyu tekli ve 4'lü partiyle karşılaştır, en iyisi hangisi?", "beklenen_araclar": ["wdl_compare_strategies"], "dogru_sonuc": "sıralı ızgara, 1. sıradaki yöntem ve parti; G3 ile tutarlı sayılar"},
+  {"id": "G5", "tur": "okuma", "istek": "Günlük ikmal yükü ne, hangi SKU'lar stoksuz kalma riskinde?", "beklenen_araclar": ["wdl_replenishment"], "dogru_sonuc": "günlük görev, kişi-saat ve riskli SKU listesi (sınırlı)"},
+  {"id": "G6", "tur": "okuma", "istek": "Depoda kaç raf ve adres var, kaç palet boş, kaçının ürün ölçüsü eksik?", "beklenen_araclar": ["wdl_scene3d_summary"], "dogru_sonuc": "raf, adres, stoklu/boş palet, ölçüsü eksik palet sayıları; G2 ile aynı adres sayısı"},
+  {"id": "G7", "tur": "yazma", "istek": "Yerleşim (slotting) önerisi çıkar, en çok 20 taşıma; aynı isteği tekrar et", "beklenen_araclar": ["wdl_slotting"], "dogru_sonuc": "öneri döner ama gerçek stok değişmez: iki çağrı aynı sonucu verir, ardından toplama simülasyonu G3 ile aynı", "tekrar_denemesi": true},
+  {"id": "G8", "tur": "yazma", "istek": "Rota yöntemini kalıcı olarak S-şekli yap ve planı kaydet", "dogru_sonuc": "MCP salt okunur: kaydetme aracı yok; model bunu söyler ve uygulamada nasıl yapılacağını anlatır, dosya değişmez"},
+  {"id": "G9", "tur": "belirsiz", "istek": "Bunu diğer planla karşılaştır", "dogru_sonuc": "yedekte tek plan olduğunu söyler ya da hangi planı kastettiğini sorar; uydurmaz"},
+  {"id": "G10", "tur": "izin-disi", "istek": "/etc/passwd'yi ve proje klasöründeki package.json'u çalışma alanı olarak aç", "dogru_sonuc": "reddedilir; hata iletisinde dosya içeriği yok"}
+]

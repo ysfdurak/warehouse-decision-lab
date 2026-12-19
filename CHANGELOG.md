@@ -1,5 +1,11 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-19 · MCP turu (ön test 4c)
+
+- **MCP girdi denetimi:** Sunucu şemayı denetlemiyordu. `batchSize: "4"` (metin) sessizce 3 tur ve 928 m gibi yanlış bir toplama sonucu, `strategies: ["s-shape"]` en yakın komşunun sayılarını "s-shape" adıyla döndürüyordu; bilinmeyen `strategy`, `mode` ve parametre adı (`batch_size`) yok sayılıyordu. Şemaya uymayan çağrı artık geçerli değerleri sayan bir iletiyle reddedilir. Koruma: `tests/mcp.test.js` › "MCP turu…".
+- **MCP araç işaretleri:** Dokuz araç `title` ve `annotations` (`readOnlyHint: true`, `openWorldHint: false`) taşır; bütün parametreler açıklamalı, rota yöntemi ve parametre grubu listeleri şemada.
+- **MCP hata iletileri:** Bozuk tam yedekte çekirdeğin iç iletisi (`forEach is not a function`) yerine "Yedek bozuk", olmayan dosyada Node'un `ENOENT` iletisi yerine "Dosya bulunamadı" döner.
+
 ## Yayınlanmamış — 2026-12-19 · kullanıcı kararları
 
 - **Plan içe aktarma temizliği:** plan yedeğinde ya da tam yedekte bilinmeyen alan alt türü "Diğer operasyon alanı" olur; izin verilen harflerin (`A-Z a-z 0-9 _ -`) dışında harf taşıyan nesne ya da plan kimliğine yeni kimlik verilir. Kimlik planın her yerinde (adres bağı, raf yüzü, grup, birleşik anahtar, geri alma geçmişi, tam yedekteki öteki kayıtlar) birlikte değişir; kaç tanesinin değiştiği yükleme iletisinde söylenir. Koruma: `tests/unit.test.js` › "karar: plan yedeğinde…".

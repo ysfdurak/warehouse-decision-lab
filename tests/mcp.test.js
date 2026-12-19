@@ -44,3 +44,25 @@ test('MCP: initialize, tools/list, araç çağrıları ve hata durumu (stdio sü
     const meth = await call('foo/bar', {}); assert.equal(meth.error.code, -32601);
   } finally { proc.kill(); }
 });
+
+// MCP turu (ön test 4c, 19 Aralık 2026): şema denetlenmiyordu; batchSize "4" (metin) sessizce yanlış sonuç,
+// strategies ["s-shape"] en yakın komşunun sayılarını "s-shape" adıyla döndürüyordu. Araçlar salt okunur işaretli.
+test('MCP turu: şemaya uymayan çağrı açıklamayla reddedilir, araçlar readOnlyHint ve başlık taşır', () => {
+  const M = require(path.join(__dirname, '..', 'tools', 'mcp', 'wdl-mcp.js'));
+  const t = (ad) => M.TOOLS.find((x) => x.name === ad).inputSchema;
+  assert.match(M.dogrula(t('wdl_simulate_picking'), { batchSize: '4' }, 'arguments'), /tam sayı/);
+  assert.match(M.dogrula(t('wdl_simulate_picking'), { strategy: 'uydurma' }, 'arguments'), /Geçerli değerler: nearest/);
+  assert.match(M.dogrula(t('wdl_compare_strategies'), { strategies: ['s-shape'] }, 'arguments'), /strategies\[0\]/);
+  assert.match(M.dogrula(t('wdl_simulate_picking'), { batch_size: 4 }, 'arguments'), /Bilinmeyen parametre/);
+  assert.match(M.dogrula(t('wdl_slotting'), {}, 'arguments'), /"mode" gerekli/);
+  assert.equal(M.dogrula(t('wdl_simulate_picking'), { strategy: 'nearest2opt', batchSize: 4, batching: 'similar' }, 'arguments'), null);
+  const out = []; const w = process.stdout.write; process.stdout.write = (s) => { out.push(s); return true; };
+  try { M.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' }); } finally { process.stdout.write = w; }
+  const tools = JSON.parse(out[0]).result.tools;
+  assert.ok(tools.every((x) => x.annotations && x.annotations.readOnlyHint === true && x.title));
+  // Bozuk yedekte çekirdeğin iç iletisi değil açıklama döner
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wdl-')), bozuk = path.join(dir, 'b.json');
+  fs.writeFileSync(bozuk, JSON.stringify({ format: 'wdl-workspace-bundle', plans: 'x' }));
+  assert.throws(() => M.loadWorkspace(bozuk), /Yedek bozuk/);
+  assert.throws(() => M.loadWorkspace(path.join(dir, 'yok.json')), /Dosya bulunamadı/);
+});
