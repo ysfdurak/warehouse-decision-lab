@@ -199,7 +199,7 @@
 
   /** İçe aktarım önizlemesi. Aynı palet_id birden çok satırda → çok satırlı taşıyıcı. */
   function planImport(set, plan, rows) {
-    var res = { carriers: {}, rejected: [], conflicts: [], unknownAddress: [], multiSku: [], total: 0, existing: 0, noType: {}, noSku: false };
+    var res = { carriers: {}, rejected: [], conflicts: [], unknownAddress: [], multiSku: [], unusual: [], total: 0, existing: 0, noType: {}, noSku: false };
     if (!rows.length) return res;
     var h = rows[0].map(WDL.util.headerKey);
     function col(names) { for (var i = 0; i < h.length; i++) if (names.indexOf(h[i]) >= 0) return i; return -1; }
@@ -214,7 +214,8 @@
       if (!id) { res.rejected.push({ row: i + 1, reason: __('palet_id boş') }); continue; }
       var code = ci.addr >= 0 ? String(r[ci.addr] || '').trim() : '';
       var qty = ci.qty >= 0 ? num(r[ci.qty]) : 0;
-      if (ci.qty >= 0 && String(r[ci.qty] || '').trim() !== '' && !(qty >= 0)) { res.rejected.push({ row: i + 1, reason: __('miktar geçersiz: {0}', [r[ci.qty]]) }); continue; }
+      if (ci.qty >= 0 && String(r[ci.qty] || '').trim() !== '' && !(qty >= 0 && isFinite(qty))) { res.rejected.push({ row: i + 1, reason: __('miktar geçersiz: {0}', [r[ci.qty]]) }); continue; }
+      if (qty > WDL.orders.UNUSUAL_QTY) res.unusual.push({ row: i + 1, qty: qty });   // karar 19 Aralık 2026: kabul edilir, önizlemede uyarılır
       var c = res.carriers[id];
       if (!c) {
         c = res.carriers[id] = { id: id, type: ci.type >= 0 && /kutu|box/i.test(r[ci.type]) ? 'box' : 'pallet', addressCode: code || null, addressId: code && idx[code] ? idx[code].id : null,

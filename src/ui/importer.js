@@ -66,6 +66,15 @@
     return __('Reddedilen: {0}.', [rej.slice(0, 5).map(function (x) { return __('satır {0}: {1}', [x.row, x.reason]); }).join('; ') + (rej.length > 5 ? ' ' + __('… ve {0} satır daha', [rej.length - 5]) : '')]);
   }
 
+  /** Karar 19 Aralık 2026: 1.000.000 üstü miktar reddedilmez, önizlemede ve iletide söylenir. u: [{row, qty}] */
+  /** Çok büyük miktar (1e308) yüzlerce haneyle yazılmasın: 10^12 ve üstü üstel gösterilir. */
+  function qtyText(q) { return q >= 1e12 ? q.toExponential(2).replace('e+', 'e') : q.toLocaleString(globalThis.DIL === 'en' ? 'en-GB' : 'tr-TR'); }
+  function unusualText(u) {
+    if (!u || !u.length) return '';
+    return __('Olağan dışı miktar (1.000.000 üstü): {0} satır ({1}). Satırlar aktarılır; değeri kontrol edin.', [u.length,
+      u.slice(0, 3).map(function (x) { return __('satır {0}: {1}', [x.row, qtyText(x.qty)]); }).join('; ') + (u.length > 3 ? ' …' : '')]);
+  }
+
   function readFileRows(file) {
     if (/\.xlsx$/i.test(file.name)) return file.arrayBuffer().then(function (b) { return WDL.xlsx.open(b); }).then(function (wb) { return { workbook: wb }; });
     if (/\.xls$/i.test(file.name)) return Promise.reject(new Error(__('Eski .xls biçimi desteklenmiyor; Excel\'de .xlsx veya CSV olarak kaydedin.')));
@@ -80,7 +89,8 @@
     return dlg;
   }
 
-  /** opts: { title, fields, onDone(rows, fileName), check(rows) → [{row, reason}] (isteğe bağlı: önizlemede reddedilecek satırlar) } */
+  /** opts: { title, fields, onDone(rows, fileName), check(rows) → [{row, reason}] (isteğe bağlı: önizlemede reddedilecek satırlar),
+   *  warn(rows) → metin (isteğe bağlı: önizlemede uyarı; satırlar yine aktarılır) } */
   function open(opts) {
     var d = ensureDialog(), rows = null, wb = null, fname = '', map = {};
     d.innerHTML = '<div class="dlg"><header><h2>' + esc(opts.title) + '</h2><button class="btn" data-x aria-label="' + __a('Kapat') + '">✕</button></header><div class="body single"><div class="form" style="grid-template-columns:2fr 1fr 1fr"><div class="field"><label>' + __('Dosya (.csv, .txt veya .xlsx)') + '</label><input type="file" id="imFile" accept=".csv,.txt,.tsv,.xlsx,text/csv"></div><div class="field"><label>' + __('Sayfa') + '</label><select id="imSheet" disabled><option>—</option></select></div><div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" id="imHead" checked> ' + __('İlk satır başlık') + '</label></div></div><div id="imMap"></div><div id="imPrev"></div></div><footer><span class="msg" id="imMsg">' + __('Dosya seçin. Veriler bilgisayarınızdan çıkmaz.') + '</span><button class="btn" data-x>' + __('Vazgeç') + '</button><button class="btn primary" id="imOk" disabled>' + __('Devam') + '</button></footer></div>';
@@ -103,6 +113,8 @@
         root.querySelector('#imPrev').insertAdjacentHTML('beforeend', '<div class="info warn" style="margin-top:8px">' + esc(rejectedText(rej)) + '</div>');
         if (!ok) root.querySelector('#imOk').disabled = true;
       }
+      var uy = !missing.length && opts.warn && out.length > 1 ? opts.warn(out) : '';
+      if (uy) root.querySelector('#imPrev').insertAdjacentHTML('beforeend', '<div class="info warn" id="imUnusual" style="margin-top:8px">' + esc(uy) + '</div>');
       root.querySelector('#imMsg').textContent = rej.length ? __('{0} satır aktarılacak, {1} satır reddedilecek.', [ok, rej.length]) : missing.length ? __('Zorunlu alan eşleştirilmedi: {0}', [missing.map(function (f) { return f.label; }).join(', ')]) : __('{0} satır aktarılmaya hazır.', [out.length - 1]);
     }
     function loadSheet(name) { return wb.read(name).then(function (r) { rows = r; map = {}; draw(); }); }
@@ -129,5 +141,5 @@
     return { loadRows: function (r, name) { rows = r; fname = name || 'veri'; map = {}; draw(); } };
   }
 
-  WDL.importer = { FIELDS: FIELDS, open: open, guess: guess, mapRows: mapRows, toObjects: toObjects, rejectedText: rejectedText, norm: norm };
+  WDL.importer = { FIELDS: FIELDS, open: open, guess: guess, mapRows: mapRows, toObjects: toObjects, rejectedText: rejectedText, unusualText: unusualText, qtyText: qtyText, norm: norm };
 })(globalThis.WDL = globalThis.WDL || {});

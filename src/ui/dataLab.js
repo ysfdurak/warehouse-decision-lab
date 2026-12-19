@@ -96,8 +96,8 @@
         S.orderSet.lines.push(line);
         saveOrders(S.orderSet, __('Satır eklendi ({0} satır).', [S.orderSet.lines.length]));
       }
-      if (k === 'ordimp') WDL.importer.open({ title: __('Sipariş satırları — sütun eşleştirme'), fields: WDL.importer.FIELDS.orders, check: WDL.simViews.api.checkOrders, onDone: function (r, name) { WDL.simViews.loadOrderRows(r, name); render(); } });
-      if (k === 'paste-dlPasteOrd') WDL.importer.open({ title: __('Yapıştırılan sipariş satırları'), fields: WDL.importer.FIELDS.orders, check: WDL.simViews.api.checkOrders, onDone: function (r) { appendOrders(r); } }).loadRows(pasteRows('dlPasteOrd'), __('yapıştırılan'));
+      if (k === 'ordimp') WDL.importer.open({ title: __('Sipariş satırları — sütun eşleştirme'), fields: WDL.importer.FIELDS.orders, check: WDL.simViews.api.checkOrders, warn: WDL.simViews.api.warnOrders, onDone: function (r, name) { WDL.simViews.loadOrderRows(r, name); render(); } });
+      if (k === 'paste-dlPasteOrd') WDL.importer.open({ title: __('Yapıştırılan sipariş satırları'), fields: WDL.importer.FIELDS.orders, check: WDL.simViews.api.checkOrders, warn: WDL.simViews.api.warnOrders, onDone: function (r) { appendOrders(r); } }).loadRows(pasteRows('dlPasteOrd'), __('yapıştırılan'));
     } catch (err) { msg = __('Hata: {0}', [err.message]); render(); }
   }
 
@@ -113,7 +113,7 @@
     if (!S.orderSet) S.orderSet = OR.createSet({ name: __('Elle girilen siparişler'), lineageId: store.plan.lineageId });
     r.set.lines.forEach(function (l) { S.orderSet.lines.push(l); });
     WDL.simViews.setOrderSet(S.orderSet, __('{0} satır eklendi{1}.', [r.set.lines.length, r.rejected.length ? __(', {0} reddedildi', [r.rejected.length]) : '']));
-    msg = __('{0} satır eklendi.', [r.set.lines.length]) + (r.rejected.length ? ' ' + WDL.importer.rejectedText(r.rejected) : ''); render();
+    msg = __('{0} satır eklendi.', [r.set.lines.length]) + (r.rejected.length ? ' ' + WDL.importer.rejectedText(r.rejected) : '') + (r.unusual.length ? ' ' + WDL.importer.unusualText(r.unusual) : ''); render();
   }
 
   function onInput(e) { if (e.target.id === 'dlQ') { q = e.target.value; var pos = e.target.selectionStart; render(); var n = document.getElementById('dlQ'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } } }

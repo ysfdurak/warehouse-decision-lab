@@ -25,6 +25,10 @@
   function check(b) {
     if (!b || b.format !== 'wdl-workspace-bundle') throw new Error(__('Bu dosya bir WDL tam yedeği değil (format "wdl-workspace-bundle" olmalı).'));
     (b.plans || []).forEach(function (r) { var e = WDL.serialization.checkPlan(r.plan); if (e.length) throw new Error(__('Plan {0}: {1}', [r.id, e[0]])); });
+    // Karar 19 Aralık 2026: bilinmeyen alt tür ve tuhaf kimlik tek giriş noktasında temizlenir (kimlik bütün yedekte birlikte değişir)
+    var notes = [];
+    (b.plans || []).forEach(function (r) { notes = notes.concat(WDL.serialization.sanitizeImport({ plan: r.plan }, [b])); });
+    b.__notes = notes;
     (b.stock || []).forEach(function (r) { WDL.stock.checkSet(r.set); });
     return b;
   }
@@ -32,7 +36,8 @@
   /** mode: 'merge' | 'overwrite'. Dönüş: { added, skipped, overwritten } */
   function importAll(b, mode) {
     check(b);
-    var res = { added: 0, skipped: 0, overwritten: 0 };
+    var res = { added: 0, skipped: 0, overwritten: 0, notes: b.__notes || [] };
+    delete b.__notes;
     return Promise.all(STORES.map(function (s) { return WDL.db.all(s); })).then(function (cur) {
       var jobs = [];
       STORES.forEach(function (s, i) {

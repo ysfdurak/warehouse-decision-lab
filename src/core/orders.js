@@ -62,8 +62,10 @@
     return U.csvText([['siparis_no', 'sku', 'miktar', 'tarih']].concat(set.lines.map(function (l) { return [l.orderId, l.sku, l.qty, l.date || '']; })));
   }
 
+  /** Satır başına olağan dışı miktar (karar 19 Aralık 2026): toptan depoda gerçek olabilir, sınır kuruma göre değişir; reddedilmez, uyarılır. */
+  var UNUSUAL_QTY = 1000000;
   function fromCsv(rows, opts) {
-    var res = { set: createSet(opts), rejected: [] };
+    var res = { set: createSet(opts), rejected: [], unusual: [] };
     if (!rows.length) return res;
     var h = rows[0].map(WDL.util.headerKey);
     function col(names) { for (var i = 0; i < h.length; i++) if (names.indexOf(h[i]) >= 0) return i; return -1; }
@@ -72,7 +74,8 @@
     for (var i = 1; i < rows.length; i++) {
       var r = rows[i], o = String(r[co] || '').trim(), s = String(r[cs] || '').trim(), hasQ = cq >= 0 && String(r[cq] === undefined || r[cq] === null ? '' : r[cq]).trim() !== '', q = hasQ ? U.parseNum(r[cq]) : 1;
       if (!o || !s) { res.rejected.push({ row: i + 1, reason: __('sipariş no veya SKU boş') }); continue; }
-      if (!(q > 0)) { res.rejected.push({ row: i + 1, reason: __('miktar geçersiz: {0}', [r[cq]]) }); continue; }
+      if (!(q > 0) || !isFinite(q)) { res.rejected.push({ row: i + 1, reason: __('miktar geçersiz: {0}', [r[cq]]) }); continue; }
+      if (q > UNUSUAL_QTY) res.unusual.push({ row: i + 1, qty: q });   // karar 19 Aralık 2026: kabul edilir, önizlemede uyarılır
       var line = { orderId: o, sku: s, qty: q };
       if (cd >= 0 && String(r[cd] || '').trim()) {
         var dv = normDate(r[cd]);
@@ -110,5 +113,5 @@
     return s;
   }
 
-  WDL.orders = { normDate: normDate, filterLines: filterLines, dateRange: dateRange, createSet: createSet, byOrder: byOrder, summary: summary, synthetic: synthetic, exportCsv: exportCsv, fromCsv: fromCsv, checkSet: checkSet };
+  WDL.orders = { normDate: normDate, filterLines: filterLines, dateRange: dateRange, createSet: createSet, byOrder: byOrder, summary: summary, synthetic: synthetic, exportCsv: exportCsv, fromCsv: fromCsv, checkSet: checkSet, UNUSUAL_QTY: UNUSUAL_QTY };
 })(globalThis.WDL = globalThis.WDL || {});
