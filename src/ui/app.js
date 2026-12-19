@@ -433,6 +433,7 @@
     return WDL.db.loadPlan(res.plan.id).then(function (existing) {
       var note = '';
       if (existing) { res.plan.id = U.newId('plan'); note = (' ' + __('Aynı kimlikli plan zaten vardı; mevcut plan korunup bu dosya yeni kopya olarak açıldı.')); }
+      if (res.notes && res.notes.length) note += ' ' + res.notes.join(' ');
       return ui.startPlan(function () { return res; }).then(function () { toast({ text: __('Yedek yüklendi: {0}.{1}', [res.plan.name, note]) }); return true; });
     });
   }
@@ -443,7 +444,7 @@
     try { b = JSON.parse(text); } catch (e) { toast({ text: __('Dosya okunamadı: {0}', [e.message]), error: true }); return Promise.resolve(); }
     // importAll yanlış dosyada söz (Promise) döndürmeden hata atar: zincirin içinde çağrılır ki ileti ekrana çıksın
     return Promise.resolve().then(function () { return WDL.workspace.importAll(b, mode); }).then(function (r) {
-      toast({ text: __('Tam yedek yüklendi: {0} kayıt eklendi, {1} güncellendi, {2} korundu.', [r.added, r.overwritten, r.skipped]) });
+      toast({ text: __('Tam yedek yüklendi: {0} kayıt eklendi, {1} güncellendi, {2} korundu.', [r.added, r.overwritten, r.skipped]) + (r.notes && r.notes.length ? ' ' + r.notes.join(' ') : '') });
       return WDL.db.getSetting('lastPlanId').then(function (id) { if (!store.state && id) return ui.openPlan(id); });
     }).catch(function (e) { toast({ text: __('Geri yüklenemedi: {0}', [e.message]), error: true }); });
   };

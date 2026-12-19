@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-19 · kullanıcı kararları
+
+- **Plan içe aktarma temizliği:** plan yedeğinde ya da tam yedekte bilinmeyen alan alt türü "Diğer operasyon alanı" olur; izin verilen harflerin (`A-Z a-z 0-9 _ -`) dışında harf taşıyan nesne ya da plan kimliğine yeni kimlik verilir. Kimlik planın her yerinde (adres bağı, raf yüzü, grup, birleşik anahtar, geri alma geçmişi, tam yedekteki öteki kayıtlar) birlikte değişir; kaç tanesinin değiştiği yükleme iletisinde söylenir. Koruma: `tests/unit.test.js` › "karar: plan yedeğinde…".
+- **Olağan dışı miktar:** sipariş ya da stok satırında 1.000.000 üstü miktar reddedilmez; içe aktarma önizlemesinde (sihirbaz ve stok penceresi) ve yükleme iletisinde "Olağan dışı miktar: N satır" uyarısı çıkar. Sonsuz (`1e400`) miktar geçersiz sayılır. Koruma: `tests/unit.test.js` › "karar: olağan dışı miktar…".
+
 ## Yayınlanmamış — 2026-12-19 · tur 2 (kötü niyetli dosya)
 
 - Plan yedeğindeki alan alt türü, nesne kimliği ve adres konumu yerleşim çiziminde artık kaçışlanır; dosyaya yazılmış HTML çizimde öğe ya da olay işleyicisi oluşturmaz (CSP betiği zaten engelliyordu). Koruma: `tests/ui_smoke.py` › "Kötü niyetli plan yedeği…".

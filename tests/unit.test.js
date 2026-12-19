@@ -1776,3 +1776,39 @@ test('CSV dışa aktarımı: ";" ve tırnak içeren metin geri okununca aynı; f
   const st2 = ST.createSet({ name: 'k' }); st2.carriers['=1+1'] = { id: '=1+1', type: 'pallet', addressCode: '', lines: [{ sku: '@x', qty: 1 }], weightKg: null, heightM: null };
   assert.ok(!/(^|;|\n)[=@]/.test(ST.exportCsv(st2)), ST.exportCsv(st2));
 });
+
+// ---- Kullanıcı kararları (19 Aralık 2026) ----
+test('karar: plan yedeğinde bilinmeyen alt tür "diğer" olur, tuhaf kimliğe yeni kimlik verilir ve söylenir; bağlar korunur', () => {
+  const st = stockState();
+  if (!Object.values(st.plan.objects).some((o) => o.type === 'area')) H.execute(st, O.addObjects(st.plan, [box('area', 1, 1, 5, 4)]));
+  const b = JSON.parse(JSON.stringify(S.exportBundle(st.plan, st.history)));
+  const area = Object.values(b.plan.objects).find((o) => o.type === 'area');
+  area.subtype = 'receiving"><b class="xss">X</b>';
+  const ad = Object.values(b.plan.addresses).find((a) => a.rackId);
+  const eski = ad.rackId, tuhaf = 'rk"><img src=x onerror=alert(1)>';
+  // kimliği bütün plan ve geçmişte değiştir: nesne anahtarı, o.id ve ona bağlanan her alan
+  const txt = JSON.stringify(b).split(JSON.stringify(eski).slice(1, -1)).join(JSON.stringify(tuhaf).slice(1, -1));
+  const back = S.importBundle(txt);
+  assert.equal(back.plan.objects[area.id].subtype, 'other', 'bilinmeyen alt tür diğer');
+  const idler = Object.keys(back.plan.objects);
+  assert.ok(idler.every((k) => /^[A-Za-z0-9_-]+$/.test(k) && back.plan.objects[k].id === k), 'bütün kimlikler temiz ve tutarlı');
+  assert.ok(!JSON.stringify(back).includes('onerror'), 'tuhaf kimlik hiçbir yerde kalmadı (geçmiş dahil)');
+  const yeni = back.plan.addresses[ad.id].rackId;
+  assert.ok(yeni && back.plan.objects[yeni] && back.plan.objects[yeni].type === 'rack', 'adres yeni kimlikli rafa bağlı');
+  assert.ok(Array.isArray(back.notes) && back.notes.join(' ').match(/1 .*alan türü/) && back.notes.join(' ').match(/1 .*kimli/), 'iletide söylendi: ' + back.notes);
+  const temiz = S.importBundle(JSON.stringify(S.exportBundle(st.plan, st.history)));
+  assert.deepEqual(temiz.notes, [], 'temiz yedekte ileti yok');
+});
+
+test('karar: olağan dışı miktar (1.000.000 üstü) kabul edilir, önizlemede uyarı için ayrıca sayılır; sonsuz miktar reddedilir', () => {
+  const o = OR.fromCsv(A.parseCsv('siparis_no;sku;miktar\nS1;A;5\nS2;B;1e308\nS3;C;2000000\nS4;D;1000000\nS5;E;1e400'), {});
+  assert.deepEqual(o.set.lines.map((l) => l.orderId), ['S1', 'S2', 'S3', 'S4'], 'olağan dışı satırlar kabul');
+  assert.deepEqual(o.unusual.map((x) => x.row), [3, 4], 'olağan dışı satır numaraları');
+  assert.equal(o.rejected.length, 1, 'sonsuz miktar reddedildi');
+  const st = stockState(), p = st.plan, a = Object.values(p.addresses)[0], b2 = Object.values(p.addresses)[1];
+  const i = ST.planImport(ST.createSet({}), p, A.parseCsv('palet_id;adres;sku;miktar\nX1;' + a.code + ';S1;2\nX2;' + b2.code + ';S2;5000000\nX3;;S3;1e400'));
+  assert.deepEqual(Object.keys(i.carriers).sort(), ['X1', 'X2']);
+  assert.deepEqual(i.unusual.map((x) => x.row), [3]);
+  assert.equal(i.rejected.length, 1);
+  assert.equal(OR.UNUSUAL_QTY, 1000000);
+});

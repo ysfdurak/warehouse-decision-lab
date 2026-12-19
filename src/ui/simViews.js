@@ -539,7 +539,7 @@
         var set = OR.synthetic(Object.keys(skus), { orders: soN, avgLines: +document.getElementById('soL').value || 3, skew: +document.getElementById('soK').value, days: Math.max(0, +document.getElementById('soD').value || 0), seed: Date.now() % 100000, lineageId: p.lineageId });
         setOrderSet(set, __('Sentetik sipariş seti üretildi (gerçek veri içermez).'));
       }
-      if (k === 'ordimp') WDL.importer.open({ title: __('Sipariş satırlarını içe aktar'), fields: WDL.importer.FIELDS.orders, check: checkOrders, onDone: function (rows, name) { loadOrderRows(rows, name); } });
+      if (k === 'ordimp') WDL.importer.open({ title: __('Sipariş satırlarını içe aktar'), fields: WDL.importer.FIELDS.orders, check: checkOrders, warn: warnOrders, onDone: function (rows, name) { loadOrderRows(rows, name); } });
       if (k === 'ordexp') WDL.ui.downloadText(OR.exportCsv(S.orderSet), 'wdl-siparisler.csv', 'text/csv');
       if (k === 'rulesdef') { S.rules = Object.assign({}, SL.DEFAULTS); saveCfg(); rerender(); }
       if (k === 'timedef') { S.time = TM.normalize({}); saveCfg(); rerender(); }
@@ -646,10 +646,11 @@
   function loadOrderRows(rows, name) {
     var r = OR.fromCsv(rows, { name: name || __('İçe aktarılan siparişler'), lineageId: store.plan.lineageId });
     if (!r.set.lines.length) { S.msg = __('Sipariş satırı okunamadı. {0}', [r.rejected[0] ? r.rejected[0].reason : '']); rerender(); return; }
-    setOrderSet(r.set, __('{0} sipariş satırı yüklendi{1}.', [r.set.lines.length, r.rejected.length ? __(', {0} satır reddedildi', [r.rejected.length]) : '']) + (r.rejected.length ? ' ' + WDL.importer.rejectedText(r.rejected) : ''));
+    setOrderSet(r.set, __('{0} sipariş satırı yüklendi{1}.', [r.set.lines.length, r.rejected.length ? __(', {0} satır reddedildi', [r.rejected.length]) : '']) + (r.rejected.length ? ' ' + WDL.importer.rejectedText(r.rejected) : '') + (r.unusual.length ? ' ' + WDL.importer.unusualText(r.unusual) : ''));
   }
   /** İçe aktarma sihirbazı önizlemede aynı denetimi yapar: "hazır" sayısı gerçekten aktarılacak satırdır */
   function checkOrders(rows) { return OR.fromCsv(rows, {}).rejected; }
+  function warnOrders(rows) { return WDL.importer.unusualText(OR.fromCsv(rows, {}).unusual); }
   function readBatch(id) { var v = Number(document.getElementById(id).value); if (!(v >= 1 && v <= 50 && v === Math.round(v))) throw new Error(__('Parti 1–50 arası tam sayı olmalı.')); return v; }
   function clearPick() { S.lastPick = S.savedPick = S.pickNote = null; WDL.db.setSetting('pick:' + S.lineage, null); }
   function loadOrderCsv(text, name) { loadOrderRows(A.parseCsv(text), name); }
@@ -657,5 +658,5 @@
   /** Dışarıdan sipariş seti kullan (Örnek veriyle dene) */
   function useOrderSet(set, msg) { S.orderSet = set; S.period = { from: '', to: '' }; clearResults(); S.msg = msg; return WDL.db.put('orders', set).then(saveCfg); }
 
-  WDL.simViews = { api: { checkOrders: checkOrders, clearResults: clearResults, stamp: stamp, staleNow: staleNow, staleNote: staleNote, needFound: needFound, useOrderSet: useOrderSet, assignmentFor: assignmentFor, baseCtx: baseCtx, simOpts: function (x) { return simOpts(x); }, orders: orders, daysInData: daysInData, rerender: rerender, busy: busy, sourceOptions: sourceOptions, ready: ready, pickPathInfo: pickPathInfo, readTime: readTime, saveCfg: saveCfg }, render: render, onClick: onClick, onChange: onChange, onInput: onInput, ensure: ensure, state: S, loadOrderCsv: loadOrderCsv, loadOrderRows: loadOrderRows, setOrderSet: setOrderSet, compareTable: compareTable, IDS: ['slotting', 'picking', 'results'] };
+  WDL.simViews = { api: { checkOrders: checkOrders, warnOrders: warnOrders, clearResults: clearResults, stamp: stamp, staleNow: staleNow, staleNote: staleNote, needFound: needFound, useOrderSet: useOrderSet, assignmentFor: assignmentFor, baseCtx: baseCtx, simOpts: function (x) { return simOpts(x); }, orders: orders, daysInData: daysInData, rerender: rerender, busy: busy, sourceOptions: sourceOptions, ready: ready, pickPathInfo: pickPathInfo, readTime: readTime, saveCfg: saveCfg }, render: render, onClick: onClick, onChange: onChange, onInput: onInput, ensure: ensure, state: S, loadOrderCsv: loadOrderCsv, loadOrderRows: loadOrderRows, setOrderSet: setOrderSet, compareTable: compareTable, IDS: ['slotting', 'picking', 'results'] };
 })(globalThis.WDL = globalThis.WDL || {});

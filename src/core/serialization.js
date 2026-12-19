@@ -57,7 +57,46 @@
     return errs.slice(0, 10);
   }
 
-  /** JSON metni veya nesnesi → { plan, history }. Hatalıysa açıklayıcı hata fırlatır. */
+  /*
+   * Kullanıcı kararı (19 Aralık 2026): içe aktarılan planda bilinmeyen alan alt türü "other" (Diğer operasyon alanı) olur;
+   * izin verilen harflerin ([A-Za-z0-9_-]) dışında harf taşıyan nesne ya da plan kimliğine yeni kimlik verilir ve bu, plana
+   * bağlı her yerde (adres rackId/aisleId, raf yüzü, grup, "|" ile birleşik anahtarlar, geri alma geçmişi) aynı anda değişir.
+   * Tek giriş noktasında temizlenen veri bütün çizimleri (SVG, 3B, rapor, MCP) birden korur. Dönüş: kullanıcıya iletiler.
+   */
+  var ID_OK = /^[A-Za-z0-9_-]{1,80}$/;
+  function remapIds(root, map) {
+    function str(v) {
+      if (Object.prototype.hasOwnProperty.call(map, v)) return map[v];
+      if (v.indexOf('|') >= 0) return v.split('|').map(function (x) { return Object.prototype.hasOwnProperty.call(map, x) ? map[x] : x; }).join('|');
+      return v;
+    }
+    (function walk(x) {
+      if (!x || typeof x !== 'object') return;
+      if (Array.isArray(x)) { for (var i = 0; i < x.length; i++) { if (typeof x[i] === 'string') x[i] = str(x[i]); else walk(x[i]); } return; }
+      Object.keys(x).forEach(function (k) {
+        var v = x[k], nk = str(k);
+        if (typeof v === 'string') v = str(v); else walk(v);
+        if (nk !== k) delete x[k];
+        x[nk] = v;
+      });
+    })(root);
+  }
+  function sanitizeImport(bundle, extraRoots) {
+    var p = bundle.plan, map = {}, sub = 0, ids = 0;
+    Object.keys(p.objects).forEach(function (k) {
+      var o = p.objects[k];
+      if (o.type === 'area' && !Object.prototype.hasOwnProperty.call(M.AREA_SUBTYPES, o.subtype)) { o.subtype = 'other'; sub++; }
+      if (!ID_OK.test(k)) { map[k] = WDL.util.newId(o.type); ids++; }
+    });
+    if (typeof p.id !== 'string' || !ID_OK.test(p.id)) { if (typeof p.id === 'string') map[p.id] = WDL.util.newId('plan'); else p.id = WDL.util.newId('plan'); ids++; }
+    if (ids) [bundle].concat(extraRoots || []).forEach(function (r) { remapIds(r, map); });
+    var notes = [];
+    if (sub) notes.push(__('{0} bilinmeyen alan türü "Diğer operasyon alanı" yapıldı.', [sub]));
+    if (ids) notes.push(__('İzin verilmeyen harf taşıyan {0} kimliğe yeni kimlik verildi.', [ids]));
+    return notes;
+  }
+
+  /** JSON metni veya nesnesi → { plan, history, notes }. Hatalıysa açıklayıcı hata fırlatır. */
   function importBundle(input) {
     var b;
     try { b = typeof input === 'string' ? JSON.parse(input) : input; }
@@ -66,10 +105,11 @@
     b = migrate(b);
     var errs = checkPlan(b.plan);
     if (errs.length) throw new Error(__('Yedek dosyası doğrulanamadı:\n- {0}', [errs.join('\n- ')]));
+    var notes = sanitizeImport(b);
     var history = b.history;
     if (!history || !history.nodes || !history.nodes.root || !history.nodes[history.current]) history = H.createHistory();
-    return { plan: b.plan, history: history };
+    return { plan: b.plan, history: history, notes: notes };
   }
 
-  WDL.serialization = { APP_VERSION: APP_VERSION, exportBundle: exportBundle, importBundle: importBundle, checkPlan: checkPlan };
+  WDL.serialization = { APP_VERSION: APP_VERSION, exportBundle: exportBundle, importBundle: importBundle, checkPlan: checkPlan, sanitizeImport: sanitizeImport };
 })(globalThis.WDL = globalThis.WDL || {});
