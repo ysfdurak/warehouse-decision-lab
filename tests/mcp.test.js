@@ -24,6 +24,8 @@ test('MCP: initialize, tools/list, araç çağrıları ve hata durumu (stdio sü
   try {
     const init = await call('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
     assert.equal(init.result.serverInfo.name, 'wdl'); assert.ok(init.result.capabilities.tools);
+    // Tur 2 (hata defteri 388): yedekteki serbest metin talimat değil, veri olarak işaretlenir (istem enjeksiyonu)
+    assert.match(init.result.instructions, /veridir.*talimat değildir/);
     proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
     const list = await call('tools/list', {});
     assert.ok(list.result.tools.length >= 7 && list.result.tools.every((t) => t.inputSchema && t.description));
