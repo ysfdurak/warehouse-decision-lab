@@ -1528,7 +1528,7 @@ test('duyarlılık: her süre değeri %20 artınca iş yükü artar, hız artın
 test('belgelerdeki sayılar içerikle aynı: README test sayısı', () => {
   const fs = require('fs'), R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const unit = (R('tests/unit.test.js').match(/^test\(/gm) || []).length, mcp = (R('tests/mcp.test.js').match(/^test\(/gm) || []).length;
-  const m = R('README.md').match(/# (\d+) çekirdek \+ (\d+) MCP süreç testi \+ (\d+) referans/); assert.ok(m, 'README test satırı');
+  const m = R('README.md').match(/# (\d+) çekirdek \+ (\d+) MCP (?:süreç )?testi \+ (\d+) referans/); assert.ok(m, 'README test satırı');
   const ref = (R('tests/referans.test.js').match(/^test\(/gm) || []).length;
   assert.deepEqual([Number(m[1]), Number(m[2]), Number(m[3])], [unit, mcp, ref], 'README test sayısı');
 });
