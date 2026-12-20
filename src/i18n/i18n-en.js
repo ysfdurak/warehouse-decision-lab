@@ -1727,6 +1727,7 @@ window.I18N_EN = {
  "Yeniden çalıştırın.": "Run it again.",
  "Yerel kaydet (Ctrl+S) — otomatik kayıt da açık": "Save locally (Ctrl+S) — autosave is also on",
  "Yerel kayıt başarısız: {0}. JSON yedek almanız önerilir.": "Local save failed: {0}. Taking a JSON backup is recommended.",
+ "Bu plan başka bir sekmede değiştirildi; bu sekmedeki değişiklik kaydedilmedi. Son hâli görmek için sayfayı yenileyin.": "This plan was changed in another tab; the change in this tab was not saved. Reload the page to see the latest version.",
  "Yerel kayıt {0}şifreli değildir{1}; paylaşılan bilgisayarlarda dikkat edin.": "Local storage {0}is not encrypted{1}; take care on shared computers.",
  "Yerel olarak kaydedildi.": "Saved locally.",
  "Yerel planlar": "Local plans",

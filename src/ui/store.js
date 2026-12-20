@@ -44,8 +44,9 @@
     get plan() { return this.state && this.state.plan; },
     isLocked: function () { return !!(this.plan && this.plan.status === 'approved'); },
 
-    load: function (plan, history) {
+    load: function (plan, history, kayitDamgasi) {
       this.state = { plan: plan, history: history || H.createHistory() };
+      this.kayitDamgasi = kayitDamgasi || null;   // kayıttan açıldıysa updatedAt; başka sekmenin kaydını ezmemek için
       this.selection = [];
       this.stock = null; this.showOccupancy = false; // stok seti plan soyuna göre ayrıca yüklenir (app.loadStockFor)
       this.revalidate(true);
@@ -183,10 +184,16 @@
       clearTimeout(saveTimer);
       if (!this.state) return Promise.resolve();
       this.saveState = 'saving'; this.emit('save');
-      return WDL.db.savePlan(this.plan, this.state.history).then(function () {
-        self.saveState = 'saved'; self.lastSaved = new Date();
-        return WDL.db.setSetting('lastPlanId', self.plan.id);
-      }).then(function () { self.emit('save'); }).catch(function (e) {
+      return WDL.db.savePlan(this.plan, this.state.history, this.kayitDamgasi).then(function (sonuc) {
+        if (sonuc && sonuc.cakisma) {
+          // Plan başka sekmede kaydedilmiş: üzerine yazılmaz, kullanıcıya söylenir (son hâl yenileyince açılır)
+          self.saveState = 'error'; self.emit('save');
+          self.emit('toast', { text: __('Bu plan başka bir sekmede değiştirildi; bu sekmedeki değişiklik kaydedilmedi. Son hâli görmek için sayfayı yenileyin.'), error: true });
+          return;
+        }
+        self.kayitDamgasi = sonuc; self.saveState = 'saved'; self.lastSaved = new Date();
+        return WDL.db.setSetting('lastPlanId', self.plan.id).then(function () { self.emit('save'); });
+      }).catch(function (e) {
         self.saveState = 'error'; self.emit('save');
         self.emit('toast', { text: __('Yerel kayıt başarısız: {0}. JSON yedek almanız önerilir.', [e && e.message || e]) });
       });

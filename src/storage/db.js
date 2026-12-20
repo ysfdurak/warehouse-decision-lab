@@ -59,14 +59,24 @@
 
   function reqP(r) { return new Promise(function (res, rej) { r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; }); }
 
-  function savePlan(plan, history) {
+  // beklenen: bu sekmenin son okuduğu/yazdığı kaydın updatedAt'i. Kayıttaki farklıysa plan başka sekmede kaydedilmiştir:
+  // üzerine yazılmaz, { cakisma: <kayıttaki updatedAt> } döner (iki sekme, ekran testi iki_sekme, 20 Aralık 2026).
+  function savePlan(plan, history, beklenen) {
     var rec = {
       id: plan.id, name: plan.name, kind: plan.kind, status: plan.status, version: plan.version,
       updatedAt: new Date().toISOString(), plan: plan, history: history
     };
+    var cakisiyor = function (eski) { return !!(beklenen && eski && eski.updatedAt !== beklenen); };
     return tx('plans', true, function (s) {
-      if (!s) { memory.plans[rec.id] = JSON.parse(JSON.stringify(rec)); return rec.updatedAt; }
-      s.put(rec); return rec.updatedAt;
+      if (!s) {
+        if (cakisiyor(memory.plans[rec.id])) return { cakisma: memory.plans[rec.id].updatedAt };
+        memory.plans[rec.id] = JSON.parse(JSON.stringify(rec)); return rec.updatedAt;
+      }
+      if (!beklenen) { s.put(rec); return rec.updatedAt; }
+      return reqP(s.get(rec.id)).then(function (eski) {
+        if (cakisiyor(eski)) return { cakisma: eski.updatedAt };
+        s.put(rec); return rec.updatedAt;
+      });
     });
   }
 

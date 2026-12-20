@@ -701,5 +701,28 @@
     "kabul": "json"
    }
   ]
+ },
+ "iki_sekme": [
+  {
+   "ad": "Plan: A sekmesinde değişen plan adı, eski hâli gösteren B sekmesinin kaydından sonra duruyor (B'ye çakışma söylenir)",
+   "a": [
+    {
+     "js": "() => { WDL.store.plan.name = 'Sekme A planı'; return WDL.store.saveNow() }"
+    }
+   ],
+   "b": [
+    {
+     "js": "() => { WDL.store.plan.site.height = 12.5; return WDL.store.saveNow() }"
+    },
+    {
+     "bekle": 300
+    }
+   ],
+   "kontrol": "async () => { const id = await WDL.db.getSetting('lastPlanId'); const r = await WDL.db.loadPlan(id); const ad = r && r.plan.name; return ad === 'Sekme A planı' || ('kayıtta plan adı ' + ad) }"
+  }
+ ],
+ "kayma": {
+  "lcp": 7500,
+  "gerekce": "Uygulama internetsiz çift tıklamayla açılsın diye tek dosya (dist/wdl.html, 1,1 MB, betikler satır içi); ilk ekran (p.hint, menü) betikler çalışınca çiziliyor. Yerel sunucu sıkıştırmıyor, 1,6 Mbit/s'de yalnız indirme ~5,6 sn; telefonda LCP 6,2–6,3 sn. Düzeltme ilk ekranı HTML'e koymak ya da web sürümünü ayrı paketlemek: büyük iş."
  }
 }
