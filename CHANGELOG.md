@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-20 · geri bildirim yer tutucusu
+
+- **Açılışta üst çubuk kaymıyor:** geri bildirim düğmesinin yeri üst çubukta baştan ayrılıyor (`data-geri-bildirim-yer`, dil düğmesinin yanı); ortak `geri-bildirim.js` sürüm 4. Koruma: `tests/ekran/ekran_testleri.py` › kayma.
+
 ## Yayınlanmamış — 2026-12-19 · MCP turu (ön test 4c)
 
 - **MCP girdi denetimi:** Sunucu şemayı denetlemiyordu. `batchSize: "4"` (metin) sessizce 3 tur ve 928 m gibi yanlış bir toplama sonucu, `strategies: ["s-shape"]` en yakın komşunun sayılarını "s-shape" adıyla döndürüyordu; bilinmeyen `strategy`, `mode` ve parametre adı (`batch_size`) yok sayılıyordu. Şemaya uymayan çağrı artık geçerli değerleri sayan bir iletiyle reddedilir. Koruma: `tests/mcp.test.js` › "MCP turu…".
