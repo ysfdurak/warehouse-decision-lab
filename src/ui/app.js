@@ -265,7 +265,7 @@
       if (!rec) return toast({ text: __('Plan bulunamadı.') });
       M.migratePlan(rec.plan);
       if (store.stock) store.saveStockNow();
-      store.load(rec.plan, rec.history && rec.history.nodes ? rec.history : H.createHistory());
+      store.load(rec.plan, rec.history && rec.history.nodes ? rec.history : H.createHistory(), rec.updatedAt);
       WDL.db.setSetting('lastPlanId', rec.plan.id);
       $('welcome').classList.add('hidden');
       showView('layout'); R.fitSite();
@@ -518,7 +518,7 @@
       return WDL.db.loadPlan(id).then(function (rec) {
         if (!rec) return showWelcome();
         M.migratePlan(rec.plan);
-        store.load(rec.plan, rec.history && rec.history.nodes ? rec.history : H.createHistory());
+        store.load(rec.plan, rec.history && rec.history.nodes ? rec.history : H.createHistory(), rec.updatedAt);
         store.saveState = 'saved'; store.lastSaved = new Date(rec.updatedAt); updateSaveState();
         R.fitSite();
         ui.loadAssetsFor(rec.plan);

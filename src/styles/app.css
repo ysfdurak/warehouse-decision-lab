@@ -319,4 +319,6 @@ body.nav-dar .mainnav { -webkit-mask-image: linear-gradient(to right, #000 88%, 
 [data-result] { scroll-margin-top: 12px; }
 .dash .tile small { white-space: normal; }
 @media (max-width: 700px) { .dash .tile { min-width: 0; } .dash .tile b { font-size: 17px; overflow-wrap: anywhere; } #dashBox table { display: block; overflow-x: auto; } }
+/* Veri atölyesi tabloları telefonda kendi kutusunda yana kayar; uzun kod ya da boş arama sonucu sayfayı taşırmasın (ekran testi uzun sözcük, 20 Aralık 2026) */
+@media (max-width: 700px) { #dataLab table.simple { display: block; overflow-x: auto; } }
 @media (max-width: 700px) { #view-3d { padding-bottom: 64px; } }  /* geri bildirim düğmesi 3B çubuğunun düğmelerini örtmesin */
