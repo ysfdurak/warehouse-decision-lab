@@ -30,7 +30,7 @@ Kaynağı değiştirdikten sonra tek dosyayı yeniden üretmek için: `node tool
 ## Testler
 
 ```bash
-node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js    # 130 çekirdek + 2 MCP testi + 8 referans senaryosu (cevabı elle bilinen; bağımlılıksız)
+node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js    # 135 çekirdek + 2 MCP testi + 8 referans senaryosu (cevabı elle bilinen; bağımlılıksız)
 python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json   # 39 ekran denetimi (önce: python3 -m http.server -d dist 8097)
 python3 tests/ui_smoke.py                            # 244 tarayıcı etkileşim kontrolü (Türkçe ve İngilizce) (Playwright + Chrome gerekir)
 python3 -m unittest tests/test_python_sqlite.py      # Python: dönüştürücü, JS ile ortak sözleşme, JSON şemaları
@@ -64,6 +64,7 @@ wdl/
 │  │  ├─ xlsx.js              bağımlılıksız Excel (.xlsx) okuyucu
 │  │  ├─ templates.js         şablonla toplu raf–koridor üretimi
 │  │  ├─ validation.js        fiziksel doğrulama kuralları
+│  │  ├─ concepts.js          konsept karşılaştırması (R23): klasik / sorter / AS/RS / karma; talepten kadro, yatırım, NPV
 │  │  ├─ params.js            parametre seti: kural değerlerinin tek kaydı, dışa/içe aktarım
 │  │  ├─ scene3d.js           3B sahne listesi: plan + stok → çizim kayıtları, koli ölçüsü, tur karesi
 │  │  ├─ serialization.js     JSON yedek sözleşmesi + şema sürümü
@@ -119,8 +120,9 @@ wdl/
 13. [3B Görünüm](docs/12-3b-gorunum.md)
 14. [Parametreler: kural değerleri kullanıcıdan gelir](docs/13-parametreler.md)
 15. [Üçüncü taraf parçalar ve lisansları](UCUNCU-TARAF.md)
-16. [İngilizce sürüm: nasıl çalışır, nasıl test edilir](docs/15-ingilizce-surum.md)
-17. [Denetim kaydı (Aralık 2026)](docs/14-denetim-kaydi.md) · [Durum](DURUM.md) · [Sürüm notları](CHANGELOG.md) · [Güvenlik bildirimi](SECURITY.md) · [Kurumda kurulum](kurulum/KURULUM.md)
+16. [Konsept karşılaştırması: klasik, sorter, AS/RS, karma (çekirdek)](docs/16-konsept-karsilastirma.md)
+17. [İngilizce sürüm: nasıl çalışır, nasıl test edilir](docs/15-ingilizce-surum.md)
+18. [Denetim kaydı (Aralık 2026)](docs/14-denetim-kaydi.md) · [Durum](DURUM.md) · [Sürüm notları](CHANGELOG.md) · [Güvenlik bildirimi](SECURITY.md) · [Kurumda kurulum](kurulum/KURULUM.md)
 
 ## Python + SQLite
 

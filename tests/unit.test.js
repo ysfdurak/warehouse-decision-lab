@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 require(path.join(__dirname, '..', 'src', 'i18n', 'i18n.js'));   // __() çekirdekte de kullanılır; Node'da dil Türkçe
-['util', 'geometry', 'addressFormat', 'capacity', 'model', 'history', 'templates', 'validation', 'ops', 'addressing', 'stock', 'network', 'orders', 'slotting', 'picking', 'routing', 'heat', 'pickPath', 'timeModel', 'analysis', 'opsAnalysis', 'toolsKit', 'finance', 'flows', 'scene3d', 'serialization', 'params', 'sample']
+['util', 'geometry', 'addressFormat', 'capacity', 'model', 'history', 'templates', 'validation', 'ops', 'addressing', 'stock', 'network', 'orders', 'slotting', 'picking', 'routing', 'heat', 'pickPath', 'timeModel', 'analysis', 'opsAnalysis', 'toolsKit', 'finance', 'concepts', 'flows', 'scene3d', 'serialization', 'params', 'sample']
   .forEach((f) => require(path.join(__dirname, '..', 'src', 'core', f + '.js')));
 const { util: U, geometry: G, addressFormat: AF, addressing: A, capacity: C, stock: ST, network: NW, orders: OR, slotting: SL, picking: PK, heat: HT, timeModel: TM, model: M, history: H, templates: T, validation: V, ops: O, serialization: S, sample } = globalThis.WDL;
 
@@ -1873,4 +1873,53 @@ test('karar: olağan dışı miktar (1.000.000 üstü) kabul edilir, önizlemede
   assert.deepEqual(i.unusual.map((x) => x.row), [3]);
   assert.equal(i.rejected.length, 1);
   assert.equal(OR.UNUSUAL_QTY, 1000000);
+});
+
+// --- 22 Aralık 2026: sipariş sınırı ve konsept karşılaştırması (R23)
+test('sipariş sınırı (pick.maxOrders) aşılınca günlük iş yükü eksik hesaplanmaz ve bildirilir', () => {
+  const st = sample.buildSamplePlan(), p = st.plan;
+  H.execute(st, A.prepare(p, A.generate(p, {}), 'keep').cmd);
+  const stock = ST.synthetic(p, { skuCount: 200 }), orderSet = OR.synthetic(Object.keys(stock.skus), { orders: 400, days: 1 });
+  const start = { key: 's', x: 60, y: 41 }, ctx = { plan: p, stockSet: stock, orderSet, start, end: start, assignment: SL.currentAssignment(p, stock) };
+  const full = PK.simulate(ctx, { maxOrders: 5000 }).totals, cut = PK.simulate(ctx, { maxOrders: 100 }).totals;
+  assert.equal(cut.orders, 100); assert.equal(cut.ordersInSet, 400);
+  const a = TM.compute(full, {}, 1), b = TM.compute(cut, {}, 1);
+  assert.equal(b.dailyOrders, 400);
+  assert.ok(Math.abs(b.hoursPerDay / a.hoursPerDay - 1) < 0.25, 'örneklemden ölçeklenen iş yükü tam koşuya yakın olmalı: ' + b.hoursPerDay + ' / ' + a.hoursPerDay);
+});
+
+const CN = globalThis.WDL.concepts;
+test('R23.3 farklı SKU beklentisi elle hesapla aynı; R23.10 tam koli', () => {
+  assert.ok(Math.abs(CN.distinct([0.5, 0.5], 2) - 1.5) < 1e-12);   // 2 SKU, 2 satır: 2 × (1 − 0,25)
+  assert.deepEqual(CN.casesOf([0.75, 0.25], 100, 1, 40), { share: 0.4, perLine: 0.01 });   // 75 adet → 1 koli (40), 25 adet → 0 koli
+});
+test('R23.4 yürüme formülü WDL rota motoruyla aynı büyüklükte (±%25)', () => {
+  const st = emptyState(200, 80), p = st.plan, b = T.rackBlock({ layout: 'backToBack', originX: 4, originY: 4, rackType: 'minirack', levels: 3, levelHeight: 0.9, levelStart: 11, slotsPerPosition: 3, codeStart: 'A01', codeEnd: 'A24', rackHeight: 3 }, []);
+  H.execute(st, O.addObjects(p, b.objects.concat([box('aisle', 4, 39, 135, 4, { code: 'ANA', addressable: false })])));
+  H.execute(st, A.prepare(p, A.generate(p, {}), 'keep').cmd);
+  const stock = ST.synthetic(p, { skuCount: 4000, fill: 0.95 }), skus = [...new Set(Object.values(stock.carriers).filter((c) => c.lines[0].qty > 0).map((c) => c.lines[0].sku))];
+  const start = { key: 's', x: 70, y: 41 }, orderSet = OR.synthetic(skus, { orders: 800, avgLines: 2, skew: 0.3, days: 1 });
+  const t = PK.simulate({ plan: p, stockSet: stock, orderSet, start, end: start, assignment: SL.currentAssignment(p, stock) }, { batchSize: 18, strategy: 'sshape' }).totals;
+  const model = CN.tourM({ aisles: 24, widthM: 24 * 5.4 }, t.stops / t.tours, 31), real = t.distance / t.tours;
+  assert.ok(Math.abs(model / real - 1) < 0.25, 'formül ' + model.toFixed(0) + ' m, motor ' + real.toFixed(0) + ' m');
+});
+test('R23.6 gün simülasyonu: iş kaybolmaz, tekrarlanabilir, kadro azsa yetişmez', () => {
+  const q = CN.merge({}), b = CN.build(CN.CONCEPTS[1], q, CN.skuMix(q.demand)), c = CN.compile(b, q);
+  const many = CN.simulateDay(c, { pick: 300, finish: 300, pack: 300 }, {}, 1, 5, 'level'), few = CN.simulateDay(c, { pick: 5, finish: 5, pack: 5 }, {}, 1, 5, 'level');
+  assert.ok(many.ok && Math.abs(many.onTime.store - 1) < 1e-6 && many.onTime.ecom <= 1 + 1e-6);
+  assert.ok(!few.ok);
+  assert.deepEqual(CN.simulateDay(c, { pick: 40, finish: 60, pack: 20 }, {}, 1, 5, 'level').onTime, CN.simulateDay(c, { pick: 40, finish: 60, pack: 20 }, {}, 1, 5, 'level').onTime);
+  // çalışılan kişi-saat = iş içeriği (hacim 1, hepsi bitti)
+  const H0 = b.flows.reduce((s, f) => s + f.lines * f.route.filter((t) => t.pool === 'finish').reduce((x, t) => x + t.h, 0), 0);
+  assert.ok(Math.abs(many.busy[c.pools.indexOf('finish')] / H0 - 1) < 1e-6);
+});
+test('R23 karşılaştırma: taban NPV 0, servis hedefi tutar, hacim artınca kadro azalmaz, ücret artınca otomasyon değer kazanır', () => {
+  const ids = ['gtpAll', 'sorterAll'], small = { day: { days: 20 } }, r = CN.compare(small, ids), by = (x, id) => x.rows.find((y) => y.id === id);
+  assert.equal(r.rows[0].id, 'classic'); assert.equal(r.rows[0].npv, 0);
+  r.rows.forEach((x) => { assert.ok(x.feasible && x.service >= 0.95 && x.servicePeak >= 0.95, x.id); assert.ok(x.positionsPeak >= x.positions, x.id); });
+  const big = CN.compare({ day: { days: 20 }, demand: { storeLines: 72000, ecomOrders: 24000 } }, ids);
+  ids.forEach((id) => assert.ok(by(big, id).positions > by(r, id).positions, id));
+  const rich = CN.compare({ day: { days: 20 }, money: { laborYear: 40000 } }, ids);
+  assert.ok(by(rich, 'gtpAll').npv > by(r, 'gtpAll').npv);
+  assert.throws(() => CN.compare({ demand: { skus: 0 } }), /SKU/);
 });

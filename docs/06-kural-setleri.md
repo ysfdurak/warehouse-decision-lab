@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **201** kural: ✅ 42 · 🟡 142 · ⬜ 17.
+Toplam **212** kural: ✅ 42 · 🟡 153 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -22,7 +22,7 @@ Toplam **201** kural: ✅ 42 · 🟡 142 · ⬜ 17.
 
 | Etki | ✅ | 🟡 | ⬜ |
 |---|---|---|---|
-| Sonuç | 13 | 86 | 11 |
+| Sonuç | 13 | 97 | 11 |
 | Doğrulama | 2 | 17 | 0 |
 | Kod/görünüm | 27 | 31 | 6 |
 
@@ -31,11 +31,11 @@ Toplam **201** kural: ✅ 42 · 🟡 142 · ⬜ 17.
 - **⌨ Ekranda girilir**: değer ilgili ekranda plan ya da çalışma bazında girilir (toplama tipleri, bölgeler, kapasite, mal kabul kuralı vb.).
 - İşaretsiz 🟡 kural bir **davranıştır** (hesabın nasıl yapıldığı). Bunlar seçenek olarak sunulmadıkça kodda tek biçimde çalışır; karar gerektirenler yalnız bunlardır.
 
-Sonucu değiştiren 86 geçici kuralın dağılımı: ⚙ parametre **40** · ⌨ ekranda girilir **19** · davranış **27**.
+Sonucu değiştiren 97 geçici kuralın 11'i R23'tedir (yeni, ekranı yok). Kalan 86'sının dağılımı: ⚙ parametre **40** · ⌨ ekranda girilir **19** · davranış **27**.
 
 Davranış kuralları (seçenek ya da karar bekleyenler): R5.3, R6.6, R6.9, R6.11, R6.13, R6.17, R7.7, R7.8, R7.10, R7.12, R7.13, R7.17, R7.18, R7.20, R7.21, R7.28, R7.29, R8.2, R13.2, R14.1, R14.2, R16.2, R17.1, R21.7, R21.8, R12.6, R11.5
 
-**Onay sırası (sonucu değiştiren 🟡 kurallar, 86 adet):**
+**Onay sırası (sonucu değiştiren 🟡 kurallar, R23 hariç 86 adet):**
 
 | Blok | Kural sayısı | Kurallar |
 |---|---|---|
@@ -357,6 +357,24 @@ github.com/puenka/multiphase-batching-heuristics). Değer bir depoya özgü değ
 | R22.12 | Durak hareketi | Toplayıcı adresin raf yüzüne döner; uzanma adresin raf katına göre (zeminde eğilir, üstte kol kalkar) | 🟡 (2. kattan yukarısı elle toplanmaz; ekipmanla toplama canlandırılmıyor) | Kod/görünüm |
 | R22.13 | Vardiya oynatma | Turlar sırayla en erken boşalan toplayıcıya; toplayıcılar birbirini beklemez; yalnız saklanan turlar (ilk 40) | 🟡 (atama kuralı birlikte değerlendirilecek) ⚙ | Kod/görünüm |
 
+## R23 — Operasyon konsepti karşılaştırması (çekirdek; ekranı henüz yok)
+
+Talep profilinden çalışır, plan gerektirmez. Kod: `src/core/concepts.js`, anlatım: [16-konsept-karsilastirma.md](16-konsept-karsilastirma.md). Bütün değerler örnektir.
+
+| Kod | Kural | Davranış | Durum | Etki |
+|---|---|---|---|---|
+| R23.1 | Talep profili | SKU sıklığı sıra^-eğim (varsayılan 0,95 ≈ 80/20); A = en sık SKU'ların %20'si; mağaza ve e-ticaret kanalı | 🟡 | Sonuç |
+| R23.2 | Yöntem ataması | Her kanal × sınıf: arabayla sipariş, dalga + elle ayrıştırma, dalga + sorter, kutu AS/RS + ürün insana | 🟡 | Sonuç |
+| R23.3 | Dalga durağı | Dalgada geçen farklı SKU sayısı Σ 1 − (1 − p)^W | 🟡 | Sonuç |
+| R23.4 | Yürüme | S-şekli beklenen mesafesi; toplama motoruyla karşılaştırıldı (birim testi, ±%25) | 🟡 | Sonuç |
+| R23.5 | İstasyon | Bir kutu gelişi, istasyon penceresindeki aynı SKU'lu satırların hepsini karşılar | 🟡 | Sonuç |
+| R23.6 | Gün simülasyonu | 15 dk adımlı akış simülasyonu; 40 rastgele gün, makine arızası; günlerin en az %95'inde satırların %98'i kesime yetişmeli | 🟡 | Sonuç |
+| R23.7 | Boyutlandırma | Makine tepe gününe, işçilik ortalama güne göre; tepe günlerinde geçici kadro | 🟡 | Sonuç |
+| R23.8 | Birleştirme | A ve B/C ayrı sistemdeyse karışık e-ticaret siparişine ek ayrıştırma işi | 🟡 | Sonuç |
+| R23.9 | Değerleme | Taban klasik toplama; NPV %12 iskonto (döviz), 10 yıl, tasarruf yılda %5 büyür; vergi yok | 🟡 | Sonuç |
+| R23.10 | Tam koli | Dalgada koli dolusu istenen adet koli olarak alınır | 🟡 | Sonuç |
+| R23.11 | İş sırası | Dengeli paylaşım (bekleyen iş ÷ kesime kalan süre) ya da önce e-ticaret; 'best' ikisini dener | 🟡 | Sonuç |
+
 ## R12 — Toplama tipleri
 
 Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** tablosunda tanımlanır. Boş hücre genel değeri kullanır.
@@ -412,6 +430,7 @@ Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** 
 | 2026-12-17 | R6.19 eklendi: takas iş emri basıldığı sırayla uygulanamıyordu (hedef adres doluydu). "Toplama başı kazanç" sütunu takas yönteminde sıklıkla çarpılmış değeri yazıyordu; artık yalnız metredir, sıralama yine sıklık × kazançtır. |
 | 2026-12-17 | R20.1 değişmedi; sevkiyat ekranı birden çok günün siparişi seçiliyse bunların tek güne dağıtıldığını, hangi günleri ve kaç siparişi kapsadığını yazar. |
 | 2026-12-21 | R20.1 değişti (eşit dağıtım → eşit geliş), R20.6 (dalga kapasitesi ve devretme) ve R20.7 (katı yaş sınırı k) eklendi. Sevkiyat sonucu artık kapasiteye bağlı: örnek depoda 20 günün 500 siparişi tek güne yığılınca 14, 16 ve 18 dalgaları 80 palette dolar, 135 sipariş gün sonunda devreder (önceden her dalga 125 palet götürüyor ve yükleme kapılarının iki dalgayı aynı anda yüklediği görünmüyordu). Tek günlük veride kapasite yetiyorsa sonuç eskisiyle aynıdır. |
+| 2026-12-22 | R23 eklendi (konsept karşılaştırması). Hata düzeltildi (R7.9): sipariş seti sınırı (5.000) aşınca kalan siparişler sessizce atlanıyor, günlük iş yükü ve maliyet düşük çıkıyordu. |
 
 ### Bir kuralı değiştirmek için
 1. Bu tabloda kuralı ve yeni davranışı belirleyin.
