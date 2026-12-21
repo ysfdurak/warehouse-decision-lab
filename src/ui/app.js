@@ -455,17 +455,21 @@
   // ---------------- Karşılama ----------------
   function showWelcome() {
     var w = $('welcome');
-    w.innerHTML = '<div class="card"><h3>' + __('Warehouse Decision Lab\'e hoş geldiniz') + '</h3><p>' + __('Bu tarayıcıda kayıtlı bir plan yok. Başlamak için bir seçenek seçin. Tüm veriler bu cihazda kalır.') + '</p><div class="actions"><button class="btn primary" data-w="example">' + __('Örnek veriyle dene') + '</button><button class="btn" data-w="sample">' + __('Yalnız örnek plan (adressiz)') + '</button><button class="btn" data-w="new">' + __('Boş plan oluştur') + '</button><button class="btn" data-w="import">' + __('JSON yedeği yükle') + '</button></div><p class="hint" style="margin-top:10px">' + __('{0}Örnek veriyle dene{1} örnek depo planını adresleri, sentetik stoğu ve sipariş setiyle birlikte kurar; doğrudan simülasyona geçersiniz. Hiçbiri gerçek veri değildir.', ['<b>', '</b>']) + '</p></div>';
+    w.innerHTML = WDL.acilis.html();   // erken çizilen kartla aynı HTML (src/ui/acilis.js): yeniden çizimde kayma olmaz
     w.classList.remove('hidden'); updateToolbar();
     w.onclick = function (e) {
       var b = e.target.closest('[data-w]'); if (!b) return;
       var k = b.getAttribute('data-w');
       if (k === 'example') ui.loadExample(); else if (k === 'sample') ui.loadSample(); else if (k === 'new') WDL.dialogs.newPlan(); else importJson();
     };
+    // Erken çizilen kartta uygulama hazır olmadan basılan düğme: şimdi yapılır (dosya seçimi kullanıcı dokunuşu ister, atlanır)
+    var bk = WDL.acilis.bekleyen; WDL.acilis.bekleyen = null;
+    if (bk && bk !== 'import') { var eb = w.querySelector('[data-w="' + bk + '"]'); if (eb) eb.click(); }
   }
 
   // ---------------- Başlatma ----------------
   function init() {
+    WDL.acilis.basladi = true;   // erken karşılama kartı artık çizilmez; karar uygulamanın
     buildNav(); buildToolbar();
     R.init($('canvas'));
     WDL.anim.init(); WDL.view3d.init();
