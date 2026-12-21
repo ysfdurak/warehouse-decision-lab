@@ -137,13 +137,17 @@
     return ds.map(function (d) { return !d || hi === lo ? 0 : (hi - Date.parse(d + 'T00:00:00Z')) / (hi - lo); });
   }
 
+  /** R7.30 Geliş sırası anahtarı (FIFO): siparişin en erken satır tarihi, sonra sipariş no. Tarihsiz sipariş en sona.
+   *  Sevkiyattaki katı yaş sınırı (R20.7) aynı anahtarı kullanır; iki kuralın "yaş"ı aynı sıradan ölçülür. */
+  function fifoKey(o) { var d = '9999-99-99'; o.lines.forEach(function (l) { if (l.date && l.date < d) d = l.date; }); return d + '|' + o.oid; }
+
   /**
    * R7.30 Bekleme: partileme sırası, siparişlerin geliş sırasına (tarih, sonra sipariş no) göre kaç parti geride
    * kaldığını ölçer. wait = sipariş partisinin sırası − ilk gelen ilk çıkar (FIFO) sırasındaki partisi (> 0 ise geç).
    * En çok geride kalan sipariş, benzerlik partilemesinin "unutulan sipariş" riskidir.
    */
   function waitStats(list, ordered, bs) {
-    var key = function (o) { var d = '9999-99-99'; o.lines.forEach(function (l) { if (l.date && l.date < d) d = l.date; }); return d + '|' + o.oid; };
+    var key = fifoKey;
     var fifo = list.slice().sort(function (a, b) { var x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; }), rank = {};
     fifo.forEach(function (o, i) { rank[o.oid] = Math.floor(i / bs); });
     var max = 0, sum = 0, late = 0, worst = null;
@@ -413,5 +417,5 @@
     return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, distance: d, kind: ev.kind, stop: ev.kind === 'stop' ? ev.stop : null, done: done };
   }
 
-  WDL.picking = { ageShares: ageShares, waitStats: waitStats, zoneClassifier: zoneClassifier, skuMetrics: skuMetrics, capChunks: capChunks, similarBatches: similarBatches, DEFAULTS: DEFAULTS, STRATEGIES: STRATEGIES, locations: locations, simulate: simulate, tourPolyline: tourPolyline, tourTimeline: tourTimeline, timelineAt: timelineAt, classifier: classifier };
+  WDL.picking = { ageShares: ageShares, waitStats: waitStats, fifoKey: fifoKey, zoneClassifier: zoneClassifier, skuMetrics: skuMetrics, capChunks: capChunks, similarBatches: similarBatches, DEFAULTS: DEFAULTS, STRATEGIES: STRATEGIES, locations: locations, simulate: simulate, tourPolyline: tourPolyline, tourTimeline: tourTimeline, timelineAt: timelineAt, classifier: classifier };
 })(globalThis.WDL = globalThis.WDL || {});

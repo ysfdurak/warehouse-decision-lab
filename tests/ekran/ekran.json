@@ -397,6 +397,43 @@
     "0"
    ],
    "uyari": "Hata: .*olmalı"
+  },
+  {
+   "ad": "Sevkiyat: en çok bekleme k (R20.7)",
+   "adimlar": [
+    {
+     "js": "() => { WDL.ui.showView('outbound'); }"
+    },
+    {
+     "bekle": 300
+    }
+   ],
+   "alan": "[data-fl='out.maxWait']",
+   "gonder": "[data-flb=outrun]",
+   "degerler": [
+    "21",
+    "-1",
+    "1.5"
+   ],
+   "uyari": "Hata: .*(olmalı)"
+  },
+  {
+   "ad": "Sevkiyat: dalga kapasitesi (R20.6)",
+   "adimlar": [
+    {
+     "js": "() => { WDL.ui.showView('outbound'); }"
+    },
+    {
+     "bekle": 300
+    }
+   ],
+   "alan": "[data-fl='out.waveCap']",
+   "gonder": "[data-flb=outrun]",
+   "degerler": [
+    "0",
+    "-3"
+   ],
+   "uyari": "Hata: .*olmalı"
   }
  ],
  "taslak": [
