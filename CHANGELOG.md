@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-21 · açılış hızı
+
+- **İlk ekran beklemeden geliyor:** `wdl.html` web sunucusundan açılınca karşılama kartı 1,1 MB'lık betiklerin hepsi inince çiziliyordu (telefonda yavaş bağlantıda LCP 6,3 sn). Küçük `src/ui/acilis.js` çevirmenden hemen sonra gelir; tarayıcıda yerel veritabanı yoksa aynı kartı hemen çizer (İngilizce iletileri derlemede gömülür, araç çubuğu yeri baştan ayrılır), erken basılan düğme uygulama hazır olunca yapılır. LCP 0,5–1,1 sn; ekran testindeki gevşek 7500 ms sınırı kaldırıldı. Tek dosya teslimi aynı. Koruma: `tests/ekran/ekran_testleri.py` › kayma (varsayılan 2500 ms).
+
 ## Yayınlanmamış — 2026-12-20 · geri bildirim yer tutucusu
 
 - **Açılışta üst çubuk kaymıyor:** geri bildirim düğmesinin yeri üst çubukta baştan ayrılıyor (`data-geri-bildirim-yer`, dil düğmesinin yanı); ortak `geri-bildirim.js` sürüm 4. Koruma: `tests/ekran/ekran_testleri.py` › kayma.

@@ -42,7 +42,8 @@ table.simple { width: 100%; border-collapse: collapse; background: var(--panel);
 table.simple td, table.simple th { border-bottom: 1px solid var(--line2); padding: 6px 8px; text-align: left; font-size: 13px; }
 
 /* Araç çubuğu */
-.toolbar { display: flex; align-items: center; gap: 4px; padding: 6px 8px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: thin; flex-shrink: 0; }
+/* min-height: düğmeler gelmeden erken çizilen karşılama kartı (src/ui/acilis.js) araç çubuğu dolunca kaymasın (32 px düğme + 12 + 1) */
+.toolbar { min-height: 45px; display: flex; align-items: center; gap: 4px; padding: 6px 8px; background: var(--panel); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: thin; flex-shrink: 0; }
 .toolbar .sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; flex-shrink: 0; }
 .tb { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border: 1px solid transparent; background: none; border-radius: 6px; white-space: nowrap; flex-shrink: 0; }
 .tb:hover { background: var(--bg); }
@@ -211,6 +212,7 @@ dialog::backdrop { background: rgba(16,24,40,.45); }
   .side.collapsed .tabbody { display: none; }
   .sheet-handle { display: block; height: 6px; width: 40px; background: #c4ccd6; border-radius: 3px; margin: 6px auto 0; }
   .tb { height: 40px; padding: 0 12px; }
+  .toolbar { min-height: 53px; }   /* 40 px düğme + 12 + 1: erken karşılama kartı kaymasın */
   .tb .lbl { display: none; }
   .form[style*=repeat], .form[style*="1fr 1fr"] { grid-template-columns: 1fr 1fr !important; }
   .form[style*="3fr 1fr"] { grid-template-columns: 1fr !important; }   /* toplama yolu: koridor süzgeci 70 px'e sıkışıyordu (ekran testi, 18 Aralık 2026) */   /* 4–5 sütunlu formlar telefonda okunmuyordu */

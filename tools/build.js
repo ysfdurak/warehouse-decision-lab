@@ -10,6 +10,20 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
+/** acilis.js içindeki __('…') iletilerinin İngilizce karşılıkları (katalog src/i18n/i18n-en.js); eksik ileti derlemeyi durdurur */
+function acilisSozlugu(code) {
+  const vm = require('vm'), ctx = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'src/i18n/i18n-en.js'), 'utf8'), ctx);
+  const EN = ctx.window.I18N_EN, out = {};
+  for (const m of code.matchAll(/__\('((?:\\.|[^'\\])*)'/g)) {
+    const k = vm.runInNewContext("'" + m[1] + "'");
+    if (!Object.prototype.hasOwnProperty.call(EN, k)) throw new Error('acilis.js: katalogda yok: ' + k);
+    out[k] = EN[k];
+  }
+  if (!Object.keys(out).length) throw new Error('acilis.js: __() iletisi bulunamadı');
+  return out;
+}
+
 html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, href) =>
   '<style>\n' + fs.readFileSync(path.join(root, href), 'utf8') + '\n</style>');
 
@@ -17,6 +31,8 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, src) => {
   let code = fs.readFileSync(path.join(root, src), 'utf8').replace(/<\/script/gi, '<\\/script');
   // 3B sayfası tek dosyaya gömülmez (≈16 MB); dist/3b klasöründen yüklenir
   if (src === 'src/ui/view3d.js') code = code.replace("var SRC = 'src/3b/index.html';", "var SRC = '3b/index.html';");
+  // Erken karşılama kartı (src/ui/acilis.js) büyük sözlükten önce çalışır: kartın İngilizce iletileri ona gömülür
+  if (src === 'src/ui/acilis.js') code = code.replace('var EN_ACILIS = null;', 'var EN_ACILIS = ' + JSON.stringify(acilisSozlugu(code)) + ';');
   return '<script>/* ' + src + ' */\n' + code + '\n</script>';
 });
 
