@@ -38,6 +38,14 @@ davranışın birebir aynısıdır (birim testi). Sonuçta iki gösterge: **en �
 kaç parti geç toplandı) ve bölge varsa **bölge boşalma dengesi** (en az / en çok yürüme, R7.31). Bedeli: biraz daha
 uzun yürüme. Hangisinin ağır bastığını Kural kıyası (aşağıda) söyler.
 
+**Sevkiyatta katı yaş sınırı (R20.6–R20.7, 21 Aralık 2026):** R7.30 makalenin *yumuşak* yaş yaklaşımıdır (eski siparişe
+öncelik, üst sınır yok). Aynı makalenin *katı* yaklaşımı (FDGA-Cutoff: belli yaştan eski sipariş o fazda zorunlu seçilir)
+Sevkiyat ekranına alındı. Siparişler dalgalara eşit gelir; dalga en çok kapasitesi kadar palet götürür (boşsa kapı ×
+dalga aralığı / palet başı yükleme). Bekleyen önce, sonra geliş sırasıyla sığan seçilir; sığmayan devreder. k dalgadır
+(varsayılan 2) bekleyen sipariş kapasiteye bakılmadan seçilir; kapasite aşılırsa ekran "Kapasite yetmedi" der ve aşılan
+palet ile sipariş sayısını yazar. Sonuç: en uzun bekleme (dalga) ve geciken sipariş. Yaş iki kuralda da aynı anahtarla
+(tarih, sonra sipariş no; `picking.fifoKey`) ölçülür. Varsayılanın gerekçesi: docs/06, R20 bölümü.
+
 ## C. Slotting takas + birliktelik (R6.13–R6.16)
 
 **Nerede:** Adresleme Simülasyonu → Yöntem → "Takas + birliktelik (mevcuttan)".

@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **199** kural: ✅ 42 · 🟡 140 · ⬜ 17.
+Toplam **201** kural: ✅ 42 · 🟡 142 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -50,7 +50,7 @@ Davranış kuralları (seçenek ya da karar bekleyenler): R5.3, R6.6, R6.9, R6.1
 | R15 | 3 | R15.1, R15.2, R15.3 |
 | R16 | 5 | R16.1, R16.2, R16.3, R16.4, R16.6 |
 | R19 | 4 | R19.1, R19.2, R19.3, R19.4 |
-| R20 | 5 | R20.1, R20.2, R20.3, R20.4, R20.5 |
+| R20 | 7 | R20.1, R20.2, R20.3, R20.4, R20.5, R20.6, R20.7 |
 | R17 | 2 | R17.1, R17.2 |
 | R18 | 1 | R18.1 |
 | R21 | 3 | R21.4, R21.7, R21.8 |
@@ -303,11 +303,27 @@ Kod: `timeModel.js` — tüm değerler **birlikte değerlendirilecek**
 
 | # | Kural | Varsayılan | Durum | Etki |
 |---|---|---|---|---|
-| R20.1 | Dalgalar | 12, 14, 16, 18; siparişler sırayla eşit dağıtılır | 🟡 ⚙ | Sonuç |
+| R20.1 | Dalgalar ve geliş | 12, 14, 16, 18; siparişler geliş sırasıyla (tarih, sonra sipariş no: R7.30'un FIFO anahtarı) dalgalara eşit sayıda gelir ve geldiği dalgada çıkmaya adaydır. 21 Aralık 2026'ya kadar doğrudan eşit dağıtılırdı; seçim artık R20.6–R20.7 ile | 🟡 ⚙ | Sonuç |
 | R20.2 | Palet sayısı | Hacim / (1,44 m³ × 0,8); hacim yoksa 40 satır/palet | 🟡 ⚙ | Sonuç |
 | R20.3 | Toplama | Dalga sırasıyla, toplamacı × 3600 / sipariş başı sn hızla | 🟡 ⚙ | Sonuç |
 | R20.4 | Yükleme ve gecikme | 3 dk/palet ÷ kapı; hazır + yükleme > çıkış = gecikme | 🟡 ⚙ | Sonuç |
 | R20.5 | Sevkiyat alanı | m² × 0,6 / 0,96 m² palet tabanı (elle değişir) | 🟡 ⚙ | Sonuç |
+| R20.6 | Dalga kapasitesi ve devretme | Dalga en çok kapasite kadar palet götürür; boş = kapı × (önceki çıkıştan, ilk dalgada toplama başlangıcından bu çıkışa saat) × 60 / palet başı yükleme dk. Aday siparişler en eskiden başlayarak (bekleyen önce, sonra FIFO) kalan kapasiteye sığıyorsa seçilir; sığmayan sonraki dalgaya devreder, arkadaki küçük sipariş boşluğu doldurabilir. Son dalgaya da sığmayan "gün sonunda devreden" sayılır ve uyarılır | 🟡 ⚙ | Sonuç |
+| R20.7 | Katı yaş sınırı (k) | k = 2 dalga. Bir sipariş en çok k dalga bekler; k dalgadır bekleyen sipariş kapasiteye bakılmadan zorunlu seçilir. Kapasite bu yüzden aşılırsa sessiz geçilmez: "Kapasite yetmedi" uyarısı dalga, sipariş ve aşılan palet sayısını yazar. k = 0 devretmeyi kapatır (eski eşit dağıtım). Sonuç ekranı en uzun beklemeyi (dalga) ve geciken siparişi (geldiği dalgada çıkmayan + gün sonunda devreden) yazar. Grosz ve Schnaars 2026, FDGA-Cutoff | 🟡 ⚙ | Sonuç |
+
+**R20.7 varsayılanı neden k = 2 (21 Aralık 2026).** Kaynak: Grosz ve Schnaars, *New Heuristics for Large-Scale Joint Order
+Selection, Allocation, Batching, and Picking*, arXiv:2611.24529 (18 Kasım 2026, CC BY 4.0), bölüm 5.3 ve ek A.2. Makale iki
+yaş yaklaşımını ayırır: **yumuşak** (FDGA-Soft(γ): sipariş maliyeti yaşı *t* faz iken γ^t ile indirilir, eski sipariş öne
+geçer ama üst sınır yoktur) ve **katı** (FDGA-Cutoff(m): yaş başına devredebilecek sipariş kotası, b_m = 0; m fazdan eski
+sipariş o fazda *zorunlu* seçilir, gerekirse fazın ürün hedefi aşılır). Yaş, siparişin geldiğinden beri geçen faz sayısıdır.
+WDL'de yumuşak karşılık R7.30 (toplama partisinde yaş ağırlığı), katı karşılık R20.7'dir; ikisi yaşı aynı sıradan (tarih,
+sonra sipariş no) ve aynı birimden (kaç parti / dalga geride) ölçer. Makalenin denediği sınırlar 5–30 fazdır; en sıkısı
+Cutoff(5) maliyeti %25,2, Cutoff(10) %18,6, Cutoff(30) %6,8 artırır (orta boy örnek, tablo 6). Makalede bir faz "birkaç
+dakikadan bir saate" kadardır; WDL'nin örnek dalgaları iki saat arayla (12, 14, 16, 18). k = 2 dalga ≈ 4 saat, makalenin en sıkı
+sınırının (5 faz ≤ 5 saat) saat karşılığına yakındır ve günde dört dalgada öğlene kadar gelen siparişin, kapasite yetiyorsa,
+aynı gün çıkmasını garanti eder. Daha gevşek sınır (k = 3–4) günde dört dalgada "aynı gün" sözünü bozar; k = 1 kapasiteyi her
+dalgada zorlar. Makaleden kod alınmadı (yöntem WDL'ye özgü ilk sığan seçimidir; makalenin kodu MIT lisanslı:
+github.com/puenka/multiphase-batching-heuristics). Değer bir depoya özgü değildir: Parametreler → R20.7 ya da Sevkiyat ekranı.
 
 ## R21 — Çok katlı depo (tamamı isteğe bağlı)
 
@@ -395,6 +411,7 @@ Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** 
 | 2026-12-17 | Hata düzeltildi (R7.1): ara koridorla ana koridor gibi yan yana iki koridor ağda tek noktadan bağlanıyordu; rota koridorun ucuna kadar dolanıyordu. Örnek depoda toplam yürüme 106.909 m → 60.349 m, sipariş başı süre 6,5 → 4,8 dk, yıllık maliyet 201.637 → 148.652 TL oldu; uç uca koridorlar arasındaki 0,5 m'ye kadar boşluk yürünür, başlangıç bağlantısı raf içinden geçmez, yolu olmayan satır bulunamayan sayılır; adresleme önerisi artık sevkiyata yakın koridorları seçer. |
 | 2026-12-17 | R6.19 eklendi: takas iş emri basıldığı sırayla uygulanamıyordu (hedef adres doluydu). "Toplama başı kazanç" sütunu takas yönteminde sıklıkla çarpılmış değeri yazıyordu; artık yalnız metredir, sıralama yine sıklık × kazançtır. |
 | 2026-12-17 | R20.1 değişmedi; sevkiyat ekranı birden çok günün siparişi seçiliyse bunların tek güne dağıtıldığını, hangi günleri ve kaç siparişi kapsadığını yazar. |
+| 2026-12-21 | R20.1 değişti (eşit dağıtım → eşit geliş), R20.6 (dalga kapasitesi ve devretme) ve R20.7 (katı yaş sınırı k) eklendi. Sevkiyat sonucu artık kapasiteye bağlı: örnek depoda 20 günün 500 siparişi tek güne yığılınca 14, 16 ve 18 dalgaları 80 palette dolar, 135 sipariş gün sonunda devreder (önceden her dalga 125 palet götürüyor ve yükleme kapılarının iki dalgayı aynı anda yüklediği görünmüyordu). Tek günlük veride kapasite yetiyorsa sonuç eskisiyle aynıdır. |
 
 ### Bir kuralı değiştirmek için
 1. Bu tabloda kuralı ve yeni davranışı belirleyin.

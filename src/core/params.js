@@ -116,6 +116,8 @@
     ['inb.liftSecPerLevel', 'R19.4', __('Kat başı kaldırma süresi'), __('sn'), 6, 0, 600, [FL + 'inbound.liftSecPerLevel', FI + 'liftSecPerLevel']],
     // --- Sevkiyat (R20)
     ['out.waves', 'R20.1', __('Dalga çıkış saatleri (virgülle)'), __('saat'), '12, 14, 16, 18', null, null, [[FL + 'outbound.waves', 'list'], FO + 'waves']],
+    ['out.waveCapPallets', 'R20.6', __('Dalga kapasitesi (boş = kapı × dalga aralığı / palet başı yükleme)'), __('palet'), null, 1, 100000, [FL + 'outbound.waveCapPallets', FO + 'waveCap']],
+    ['out.maxWaitWaves', 'R20.7', __('Bir siparişin en çok bekleyeceği dalga (k; 0 = devretme yok)'), __('dalga'), 2, 0, 20, [FL + 'outbound.maxWaitWaves', FO + 'maxWait']],
     ['out.palletM3', 'R20.2', __('Sevk paleti hacmi'), 'm³', 1.44, 0.1, 10, [FL + 'outbound.palletM3']],
     ['out.palletFill', 'R20.2', __('Sevk paleti doluluk payı'), '%', 80, 1, 100, [[FL + 'outbound.palletFill', 0.01], [FO + 'palletFill', 0.01]]],
     ['out.linesPerPallet', 'R20.2', __('Hacim bilinmiyorsa palet başına satır'), __('satır'), 40, 1, 10000, [FL + 'outbound.linesPerPallet', FO + 'linesPerPallet']],

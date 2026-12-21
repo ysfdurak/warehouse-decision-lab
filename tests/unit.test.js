@@ -1215,6 +1215,68 @@ test('sevkiyat: dalga, palet, alan zirvesi ve gecikme', () => {
   assert.ok(ok.pallets >= Object.keys(OR.byOrder(orders)).length);
 });
 
+// R20.6–R20.7: dalga kapasitesi, devretme ve katı yaş sınırı. Hacimsiz SKU ile palet = satır (linesPerPallet 1).
+function waveOrders(spec) {
+  const set = OR.createSet({});
+  spec.forEach(([id, lines]) => { for (let i = 0; i < lines; i++) set.lines.push({ orderId: id, sku: 'YOK-' + id + '-' + i, qty: 1 }); });
+  return set;
+}
+const ids = (w) => w.orders.map((o) => o.id);
+test('sevkiyat R20.6: kapasiteyi aşan sipariş sonraki dalgaya devreder, arkadaki küçük sipariş boşluğu doldurur', () => {
+  const { p, stock } = simState();
+  const o = waveOrders([['S1', 2], ['S2', 2], ['S3', 1], ['S4', 1], ['S5', 1], ['S6', 1]]);
+  const r = FL.outbound({ plan: p, stockSet: stock, orderSet: o }, { waves: [10, 12], waveCapPallets: 3, maxWaitWaves: 2, linesPerPallet: 1 });
+  assert.deepEqual(r.waves.map((w) => w.arrived), [3, 3], 'geliş: dalgalara eşit');
+  assert.deepEqual(ids(r.waves[0]), ['S1', 'S3'], 'S2 sığmadı, arkadaki S3 boşluğu doldurdu');
+  assert.equal(r.waves[0].carriedOut, 1); assert.equal(r.waves[1].carriedIn, 1);
+  assert.deepEqual(ids(r.waves[1]), ['S2', 'S4'], 'devreden S2 sonraki dalgada önce');
+  assert.ok(r.waves.every((w) => w.pallets <= w.capacity), 'kapasite aşılmadı');
+  assert.deepEqual(r.leftover.map((x) => x.id), ['S5', 'S6'], 'son dalgaya sığmayan gün sonunda devreder');
+  assert.equal(r.maxWait, 1); assert.equal(r.maxWaitOrder, 'S2'); assert.equal(r.lateOrders, 3, 'S2 + gün sonunda devreden 2');
+  assert.equal(r.forcedOverOrders, 0);
+  // k = 0: devretme yok, her sipariş geldiği dalgada (eski eşit dağıtım); kapasite aşımı sayılır
+  const z = FL.outbound({ plan: p, stockSet: stock, orderSet: o }, { waves: [10, 12], waveCapPallets: 3, maxWaitWaves: 0, linesPerPallet: 1 });
+  assert.deepEqual(z.waves.map(ids), [['S1', 'S2', 'S3'], ['S4', 'S5', 'S6']]);
+  assert.equal(z.maxWait, 0); assert.equal(z.lateOrders, 0); assert.equal(z.leftover.length, 0);
+  assert.equal(z.waves[0].overPallets, 2); assert.equal(z.overCapWaves, 1);
+});
+test('sevkiyat R20.7: bir sipariş en çok k dalga bekler; k dalgadır bekleyen kapasiteye bakılmadan zorunlu seçilir ve aşım uyarılır', () => {
+  const { p, stock } = simState();
+  const o = waveOrders([['S1', 3], ['S2', 1], ['S3', 1]]);   // S1 tek başına kapasiteden büyük
+  const run = (k) => FL.outbound({ plan: p, stockSet: stock, orderSet: o }, { waves: [10, 12, 14], waveCapPallets: 2, maxWaitWaves: k, linesPerPallet: 1 });
+  const k1 = run(1);
+  assert.deepEqual(k1.waves.map(ids), [[], ['S1'], ['S2', 'S3']], 'k = 1: S1 bir dalga bekler, sonra zorunlu');
+  assert.equal(k1.waves[1].forced, 1); assert.equal(k1.waves[1].forcedOver, 1); assert.equal(k1.waves[1].overPallets, 1);
+  assert.equal(k1.forcedOverOrders, 1); assert.equal(k1.overCapWaves, 1); assert.equal(k1.overPallets, 1);
+  assert.equal(k1.maxWait, 1);
+  const k2 = run(2);
+  assert.deepEqual(k2.waves.map(ids), [[], ['S2'], ['S1']], 'k = 2: S1 iki dalga bekler; zorunlu seçilince S3 sığmaz');
+  assert.equal(k2.maxWait, 2); assert.equal(k2.maxWaitOrder, 'S1'); assert.deepEqual(k2.leftover.map((x) => x.id), ['S3']);
+  // Sınır her durumda tutar: çıkan hiçbir sipariş k dalgadan çok beklemez
+  const { orders } = simState();
+  [0, 1, 2, 3].forEach((k) => {
+    const r = FL.outbound({ plan: p, stockSet: stock, orderSet: orders }, { waves: [10, 11, 12, 13, 14, 15], waveCapPallets: 30, maxWaitWaves: k });
+    const shipped = r.waves.flatMap((w) => w.orders);
+    assert.ok(shipped.every((x) => x.wait <= k), 'k = ' + k + ': en uzun bekleme ' + r.maxWait);
+    assert.equal(shipped.length + r.leftover.length, Object.keys(OR.byOrder(orders)).length, 'sipariş kaybolmaz');
+    if (k > 0) assert.ok(r.maxWait >= 1, 'kapasite dar: bekleyen var');
+  });
+});
+test('sevkiyat R20.6: boş kapasite = kapı × dalga aralığı × 60 / yükleme dk; R20.7 parametresi hesaba yansır', () => {
+  const { p, stock, orders } = simState();
+  const r = FL.outbound({ plan: p, stockSet: stock, orderSet: orders }, { waves: [12, 14], docks: 2, loadMin: 3, shiftStart: 8 });
+  assert.deepEqual(r.waves.map((w) => w.capacity), [160, 80]);
+  assert.equal(FL.outbound({ plan: p, stockSet: stock, orderSet: orders }, { waves: [12], loadMin: 0 }).waves[0].capacity, Infinity, 'yükleme süresi 0 = sınırsız');
+  const P = globalThis.WDL.params;
+  try {
+    P.set('out.maxWaitWaves', 1); assert.equal(FL.DEFAULTS.outbound.maxWaitWaves, 1);
+    assert.equal(FL.outbound({ plan: p, stockSet: stock, orderSet: orders }, {}).maxWaitWaves, 1);
+    assert.throws(() => P.set('out.maxWaitWaves', 21), /en çok/);
+    P.set('out.waveCapPallets', 40); assert.equal(FL.outbound({ plan: p, stockSet: stock, orderSet: orders }, {}).waves[0].capacity, 40);
+  } finally { P.reset(); }
+  assert.equal(FL.DEFAULTS.outbound.maxWaitWaves, 2); assert.equal(FL.DEFAULTS.outbound.waveCapPallets, null);
+});
+
 // ---------- Çok katlı depo (R21) ----------
 function twoFloorPlan(withLift) {
   const st = sample.buildSamplePlan(), p = st.plan;
