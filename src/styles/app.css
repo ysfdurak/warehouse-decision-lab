@@ -306,6 +306,7 @@ body.nav-dar .mainnav { mask-image: linear-gradient(90deg, #000 85%, transparent
 /* Dil düğmesi (TR ↔ EN) */
 .langbtn { flex: none; background: transparent; color: #fff; border: 1px solid #4a5b70; border-radius: 6px; padding: 4px 9px; font-size: 12px; cursor: pointer; white-space: nowrap; }
 .langbtn:hover, .langbtn:focus-visible { background: #2c3b4f; }
+[data-geri-bildirim-yer] { display: inline-flex; width: 40px; height: 40px; flex: none; }
 /* Pano kutusundaki açıklama tek satır; uzun metin CSS ile kısalır (kodda kırpılırsa çevrilemez), tamamı title'da */
 .dash .tile small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Üst menü sığmıyorsa sağ kenar solar: yarım kesilmiş kalem ("Re…") yerine devamı olduğu anlaşılır; tümü ☰ Menü'de */

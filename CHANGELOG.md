@@ -1,5 +1,8 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-20 · geri bildirim yer tutucusu
+
+- **Açılışta üst çubuk kaymıyor:** geri bildirim düğmesinin yeri üst çubukta baştan ayrılıyor (`data-geri-bildirim-yer`, dil düğmesinin yanı); ortak `geri-bildirim.js` sürüm 4. Koruma: `tests/ekran/ekran_testleri.py` › kayma.
 ## Yayınlanmamış — 2026-12-21 · sevkiyatta dalga devretme ve katı yaş sınırı (radar)
 
 - **Dalga kapasitesi ve devretme (R20.6):** Sevkiyat siparişleri dalgalara doğrudan eşit dağıtmıyor (eski R20.1). Siparişler dalgalara eşit gelir; dalga en çok kapasitesi kadar palet götürür (elle, boşsa kapı × dalga aralığı × 60 / palet başı yükleme). Sığmayan sipariş sonraki dalgaya devreder; son dalgaya sığmayan "gün sonunda devreden" olarak uyarılır.
