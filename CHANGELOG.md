@@ -3,6 +3,11 @@
 ## Yayınlanmamış — 2026-12-20 · geri bildirim yer tutucusu
 
 - **Açılışta üst çubuk kaymıyor:** geri bildirim düğmesinin yeri üst çubukta baştan ayrılıyor (`data-geri-bildirim-yer`, dil düğmesinin yanı); ortak `geri-bildirim.js` sürüm 4. Koruma: `tests/ekran/ekran_testleri.py` › kayma.
+## Yayınlanmamış — 2026-12-21 · sevkiyatta dalga devretme ve katı yaş sınırı (radar)
+
+- **Dalga kapasitesi ve devretme (R20.6):** Sevkiyat siparişleri dalgalara doğrudan eşit dağıtmıyor (eski R20.1). Siparişler dalgalara eşit gelir; dalga en çok kapasitesi kadar palet götürür (elle, boşsa kapı × dalga aralığı × 60 / palet başı yükleme). Sığmayan sipariş sonraki dalgaya devreder; son dalgaya sığmayan "gün sonunda devreden" olarak uyarılır.
+- **Katı yaş sınırı k (R20.7; Grosz ve Schnaars 2026, arXiv:2611.24529):** Bir sipariş en çok k dalga bekler (varsayılan 2; Parametreler ve Sevkiyat ekranı). k dalgadır bekleyen sipariş zorunlu seçilir; kapasite bu yüzden aşılırsa "Kapasite yetmedi" uyarısı çıkar. Sonuçta en uzun bekleme (dalga) ve geciken sipariş sayısı. R7.30 yaş ağırlığıyla aynı yaş sırası (`picking.fifoKey`).
+- **Sonucu değiştirir:** örnek veride (20 günün 500 siparişi tek güne yığılı) 14, 16 ve 18 dalgaları 80 palette dolar ve 135 sipariş gün sonunda devreder; önceden her dalga 125 palet götürüyor, iki dalganın yüklemesi aynı kapılarda üst üste biniyordu. k = 0 eski eşit dağıtımı verir.
 
 ## Yayınlanmamış — 2026-12-19 · MCP turu (ön test 4c)
 
