@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-22 · konsept karşılaştırma çekirdeği ve sipariş sınırı hatası
+
+- **Hata düzeltildi, sipariş sınırı (R7.9):** 5.000'den çok siparişli sette kalan siparişler sessizce atlanıyordu; günlük iş yükü, gereken toplamacı ve maliyet yalnız ilk 5.000 siparişe göre çıkıyordu (12.000 siparişte yaklaşık %58 düşük). Günlük hacim artık setin tamamından alınır, Toplama ekranı kaç siparişin simüle edildiğini yazar. Koruma: `tests/unit.test.js` › "sipariş sınırı…".
+- **Yeni çekirdek (R23, ekranı henüz yok):** `src/core/concepts.js` talep profilinden sekiz konsepti (klasik, ayrıştırma duvarı, sorter, kutu AS/RS + ürün insana, dört karma yapı) aynı günler ve aynı servis hedefiyle karşılaştırır; kadro, makine, alan, yatırım, NPV, karar haritası ve belirsizlik analizi verir. Anlatım: `docs/16-konsept-karsilastirma.md`.
+
 ## Yayınlanmamış — 2026-12-21 · açılış hızı
 
 - **İlk ekran beklemeden geliyor:** `wdl.html` web sunucusundan açılınca karşılama kartı 1,1 MB'lık betiklerin hepsi inince çiziliyordu (telefonda yavaş bağlantıda LCP 6,3 sn). Küçük `src/ui/acilis.js` çevirmenden hemen sonra gelir; tarayıcıda yerel veritabanı yoksa aynı kartı hemen çizer (İngilizce iletileri derlemede gömülür, araç çubuğu yeri baştan ayrılır), erken basılan düğme uygulama hazır olunca yapılır. LCP 0,5–1,1 sn; ekran testindeki gevşek 7500 ms sınırı kaldırıldı. Tek dosya teslimi aynı. Koruma: `tests/ekran/ekran_testleri.py` › kayma (varsayılan 2500 ms).

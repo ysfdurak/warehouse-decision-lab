@@ -216,7 +216,7 @@
     var g = ctx.graph || N.build(plan, [ctx.start, ctx.end].filter(Boolean));
     var sN = g.keyNode[ctx.start.key], eN = g.keyNode[(ctx.end || ctx.start).key];
     var loc = locations(plan, ctx.stockSet, ctx.assignment);
-    var orders = O.byOrder(ctx.orderLines ? { lines: ctx.orderLines } : ctx.orderSet), ids = Object.keys(orders).sort().slice(0, opts.maxOrders);
+    var orders = O.byOrder(ctx.orderLines ? { lines: ctx.orderLines } : ctx.orderSet), allIds = Object.keys(orders).sort(), ids = allIds.slice(0, opts.maxOrders);
     var types = (opts.pickTypes || []).filter(function (t) { return t && t.id; });
     var typeOf = classifier(plan, types);
     var typeIds = types.length ? types.map(function (t) { return t.id; }).concat(['_none']) : ['_all'];
@@ -270,7 +270,7 @@
       });
       Object.keys(byT).forEach(function (t) { perType[t].push({ oid: oid, lines: byT[t] }); });
     });
-    totals.orders = ids.length;
+    totals.orders = ids.length; totals.ordersInSet = allIds.length;   // sınır (pick.maxOrders) aşıldıysa süre modeli günlük hacmi setin tamamından alır, ekran uyarır
     var heat = opts.heat ? { byAddress: {}, aisleM: {} } : null, curS = sN, curE = eN;
     totals.capSplits = 0; totals.overCapLines = 0; totals.unknownDims = 0;
     var skuMaster = (ctx.stockSet && ctx.stockSet.skus) || {}, infoCache = {};

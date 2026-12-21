@@ -142,7 +142,7 @@
     parts.forEach(function (x) { travelM += x.travelM; travelSec += x.travelSec; handlingSec += x.handlingSec; });
     var totalSec = travelSec + handlingSec;
     var perOrderSec = totals.orders ? totalSec / totals.orders : 0;
-    var dailyOrders = p.ordersPerDay ? Number(p.ordersPerDay) : (daysInData ? totals.orders / daysInData : totals.orders);
+    var dailyOrders = p.ordersPerDay ? Number(p.ordersPerDay) : (totals.ordersInSet || totals.orders) / (daysInData || 1);
     var scale = totals.orders ? dailyOrders / totals.orders : 0;
     var hoursPerDay = totalSec * scale / 3600;
     parts.forEach(function (x) { x.hoursPerDay = x.totalSec * scale / 3600; x.share = totalSec ? x.totalSec / totalSec : 0; x.linesPerHour = x.totalSec ? x.totals.found / (x.totalSec / 3600) : 0; });

@@ -2499,5 +2499,18 @@ window.I18N_EN = {
  "Dalga kapasitesi (boş = kapı × dalga aralığı / palet başı yükleme)": "Wave capacity (empty = docks × wave interval / loading per pallet)",
  "palet": "pallets",
  "Bir siparişin en çok bekleyeceği dalga (k; 0 = devretme yok)": "Maximum waves an order may wait (k; 0 = no carry-over)",
- "dalga": "waves"
+ "dalga": "waves",
+ "{0} siparişin ilk {1} tanesi simüle edildi (Parametreler › Bir simülasyonda işlenen en çok sipariş). Günlük iş yükü ve maliyet bütün siparişlere ölçeklendi; tur ve mesafe toplamları yalnız simüle edilenleri kapsar.": "The first {1} of {0} orders were simulated (Parameters › Maximum orders processed in one simulation). Daily workload and cost are scaled to all orders; tour and distance totals cover only the simulated ones.",
+ "Klasik: arabayla siparişe göre toplama": "Classic: cart picking by order",
+ "Dalga toplama + elle ayrıştırma duvarı": "Wave picking + manual put wall",
+ "Mağaza sorterdan, e-ticaret arabayla": "Stores through the sorter, e-commerce by cart",
+ "Dalga toplama + sorter (iki kanal)": "Wave picking + sorter (both channels)",
+ "Kutu AS/RS + ürün insana (bütün SKU)": "Tote AS/RS + goods-to-person (all SKUs)",
+ "Karma, kanala göre: mağaza sorter, e-ticaret AS/RS": "Hybrid by channel: stores sorter, e-commerce AS/RS",
+ "Karma, hıza göre: A sorter, B/C AS/RS": "Hybrid by velocity: A sorter, B/C AS/RS",
+ "Karma, hafif: A arabayla, B/C AS/RS": "Light hybrid: A by cart, B/C AS/RS",
+ "SKU sayısı en az 1 olmalı.": "The number of SKUs must be at least 1.",
+ "En az bir kanalda günlük hacim girin.": "Enter a daily volume for at least one channel.",
+ "A sınıfı SKU payı 0 ile 1 arasında olmalı.": "The class A SKU share must be between 0 and 1.",
+ "Kapanış saati açılıştan sonra ve en çok 24 olmalı.": "Closing time must be after opening and at most 24."
 };
