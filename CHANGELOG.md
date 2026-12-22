@@ -1,5 +1,11 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-22 · gece denemesi
+
+- **Her gece deneniyor:** insan gibi gezen program ekranları bilgisayar ve telefon görünümünde gezer, bozuk ve çok büyük dosya yükler (`.github/workflows/gece-deneme.yml`).
+- **Bozuk JSON'da anlaşılır ileti:** ekrana tarayıcının ham hatası ("Unexpected token…") değil "Dosya okunamadı: geçerli JSON değil." yazılır.
+- **Erişilebilirlik:** kat seçme kutusunun ekran okuyucu adı eklendi.
+
 ## Yayınlanmamış — 2026-12-22 · konsept karşılaştırma çekirdeği ve sipariş sınırı hatası
 
 - **Hata düzeltildi, sipariş sınırı (R7.9):** 5.000'den çok siparişli sette kalan siparişler sessizce atlanıyordu; günlük iş yükü, gereken toplamacı ve maliyet yalnız ilk 5.000 siparişe göre çıkıyordu (12.000 siparişte yaklaşık %58 düşük). Günlük hacim artık setin tamamından alınır, Toplama ekranı kaç siparişin simüle edildiğini yazar. Koruma: `tests/unit.test.js` › "sipariş sınırı…".

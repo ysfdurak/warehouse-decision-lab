@@ -138,7 +138,7 @@
   function buildToolbar() {
     $('toolbar').innerHTML = TOOLS.map(function (t) {
       if (t[0] === 'sep') return '<span class="sep"></span>';
-      if (t[0] === 'floor') return ('<span class="tb" style="padding:0 2px" title="' + __a('Etkin kat (çok katlı depo)') + '"><select id="floorSel"></select></span><button class="tb" data-act="floors" title="' + __a('Katlar: ekle, düzenle, asma kat sınırı') + '"><span class="ico">☰</span><span class="lbl">' + __('Katlar') + '</span></button><button class="tb" data-toggle="ghost" title="' + __a('Diğer katları soluk göster') + '"><span class="ico">◌</span></button>');
+      if (t[0] === 'floor') return ('<span class="tb" style="padding:0 2px" title="' + __a('Etkin kat (çok katlı depo)') + '"><select id="floorSel" aria-label="' + __a('Etkin kat (çok katlı depo)') + '"></select></span><button class="tb" data-act="floors" title="' + __a('Katlar: ekle, düzenle, asma kat sınırı') + '"><span class="ico">☰</span><span class="lbl">' + __('Katlar') + '</span></button><button class="tb" data-toggle="ghost" title="' + __a('Diğer katları soluk göster') + '"><span class="ico">◌</span></button>');
       if (t[0] === 'label') return '<span class="tbgroup-label">' + t[1] + '</span>';
       if (t[0] === 'area') return '<button class="tb" data-place="area" title="' + __a('Operasyon alanı yerleştir') + '"><span class="ico">▨</span><span class="lbl">' + __('Alan') + '</span></button><span class="tb" style="padding:0 2px"><select id="areaSub" title="' + __a('Alan tipi') + '">' + Object.keys(M.AREA_SUBTYPES).map(function (k) { return '<option value="' + k + '">' + M.AREA_SUBTYPES[k].replace(' alanı', '') + '</option>'; }).join('') + '</select></span>';
       var attr = t[0] === 'tool' ? 'data-tool' : t[0] === 'place' ? 'data-place' : t[0] === 'toggle' ? 'data-toggle' : 'data-act';
@@ -441,7 +441,7 @@
 
   ui.importWorkspaceText = function (text, mode) {
     var b;
-    try { b = JSON.parse(text); } catch (e) { toast({ text: __('Dosya okunamadı: {0}', [e.message]), error: true }); return Promise.resolve(); }
+    try { b = JSON.parse(text); } catch (e) { toast({ text: __('Dosya okunamadı: geçerli JSON değil.'), error: true }); return Promise.resolve(); }
     // importAll yanlış dosyada söz (Promise) döndürmeden hata atar: zincirin içinde çağrılır ki ileti ekrana çıksın
     return Promise.resolve().then(function () { return WDL.workspace.importAll(b, mode); }).then(function (r) {
       toast({ text: __('Tam yedek yüklendi: {0} kayıt eklendi, {1} güncellendi, {2} korundu.', [r.added, r.overwritten, r.skipped]) + (r.notes && r.notes.length ? ' ' + r.notes.join(' ') : '') });
