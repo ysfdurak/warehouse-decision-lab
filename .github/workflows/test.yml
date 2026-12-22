@@ -28,7 +28,7 @@ jobs:
           python-version: '3.12'
       - name: Çekirdek ve MCP testleri (bağımlılıksız)
         if: matrix.bolum == 'cekirdek'
-        run: node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js
+        run: npm test
       - name: Python + SQLite testleri
         if: matrix.bolum == 'cekirdek'
         run: python3 -m unittest tests/test_python_sqlite.py
