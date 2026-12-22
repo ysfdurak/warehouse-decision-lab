@@ -2047,3 +2047,13 @@ test('R23 karşılaştırma: taban NPV 0, servis hedefi tutar, hacim artınca ka
   assert.ok(by(rich, 'gtpAll').npv > by(r, 'gtpAll').npv);
   assert.throws(() => CN.compare({ demand: { skus: 0 } }), /SKU/);
 });
+
+// Ortak içe aktarma paketine geçiş (ysfdurak.com/sablonlar/ice-aktarma): her örnek eski okuyucuda yanlış okunuyordu
+test('ortak içe aktarma: tırnaklı ölçü, çok virgüllü başlık, dik çizgi ve UTF-16 doğru okunur', () => {
+  assert.deepEqual(A.parseCsv('sku;ad\nS1;12" boru\nS2;3" vana'), [['sku', 'ad'], ['S1', '12" boru'], ['S2', '3" vana']]);
+  assert.deepEqual(A.parseCsv('Ad, renk, beden;sku\nTişört;S1\nKazak;S2'), [['Ad, renk, beden', 'sku'], ['Tişört', 'S1'], ['Kazak', 'S2']]);
+  assert.deepEqual(A.parseCsv('sku|ad\nS1|Koli'), [['sku', 'ad'], ['S1', 'Koli']]);
+  assert.equal(U.decodeText(Buffer.from('\uFEFFsku\tŞişe', 'utf16le')), 'sku\tŞişe');
+  assert.throws(() => U.decodeText(Uint8Array.from([65, 0, 66])), /metin dosyası değil/);
+  assert.equal(U.decodeText(new Uint8Array()), '');
+});

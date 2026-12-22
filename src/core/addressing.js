@@ -305,21 +305,7 @@
 
   // ---------------- CSV ----------------
   function parseCsv(text) {
-    text = String(text || '').replace(/^\uFEFF/, '');
-    var first = text.split(/\r?\n/)[0] || '';
-    var delim = [';', '\t', ','].sort(function (a, b) { return first.split(b).length - first.split(a).length; })[0];
-    var rows = [], row = [], cell = '', q = false;
-    for (var i = 0; i < text.length; i++) {
-      var ch = text[i];
-      if (q) {
-        if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
-        else cell += ch;
-      } else if (ch === '"') q = true;
-      else if (ch === delim) { row.push(cell); cell = ''; }
-      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
-      else cell += ch;
-    }
-    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    var rows = globalThis.IceAktarma.satirlaraAyir(String(text || '')).satirlar;   // ayraç, tırnak, satır sonu: ortak paket
     // Dışa aktarımın formül korumasıyla eklenen kesme işareti geri alınır ('=x → =x): WDL dosyası gidiş-dönüşte değişmez
     rows = rows.map(function (r) { return r.map(function (c) { return /^'[=+\-@\t\r]/.test(c) ? c.slice(1) : c; }); });
     return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });

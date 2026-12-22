@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-22 · ortak içe aktarma paketi
+
+- **CSV ve yapıştırma okuması** `src/ortak/ice-aktarma.js`'e geçti (kaynağı `ysfdurak.com/sablonlar/ice-aktarma`; kopya elle değişmez). Ürün adında `12"` geçince satırlar birleşmiyor; başlığında çok virgül olan, `|` ayraçlı ve Excel "Unicode metin" (UTF-16) dosyaları okunuyor; metin olmayan dosya açıkça söyleniyor.
+
 ## Yayınlanmamış — 2026-12-22 · yayımlanmış gerçek ölçülerle sınama
 
 - **Yeni test dosyası ve `docs/17-gercek-veri.md`:** örnek değerlerle çıkan toplama hızı yayımlanan elle toplama aralığında. Satırda çok adet olan işte varsayılanlar ölçülenden yaklaşık iki kat yavaş; hangi değerlerin girileceği belgede.
