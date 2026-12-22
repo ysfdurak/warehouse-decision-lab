@@ -10,9 +10,14 @@ concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # Üç ağır bölüm art arda 22 dk sürüyordu; ayrı işlerde aynı anda koşar (22 Aralık 2026). Sınır: portföy kuralı, iş başına 20 dk.
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        bolum: [cekirdek, tek-dosya, ekran]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -22,24 +27,32 @@ jobs:
         with:
           python-version: '3.12'
       - name: Çekirdek ve MCP testleri (bağımlılıksız)
+        if: matrix.bolum == 'cekirdek'
         run: node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js
       - name: Python + SQLite testleri
+        if: matrix.bolum == 'cekirdek'
         run: python3 -m unittest tests/test_python_sqlite.py
       - name: Çeviri denetimi (her __() iletisi katalogda, yer tutucular uyumlu, __() dışında metin yok)
+        if: matrix.bolum == 'cekirdek'
         run: python3 tools/i18n/i18n_kontrol.py
       - name: Tek dosya sürümünü derle (dist/wdl.html + dist/3b)
         run: node tools/build.js
       - name: CSP satır içi betik özetleri güncel (unsafe-inline yok)
+        if: matrix.bolum == 'cekirdek'
         run: node tools/csp-ozet.mjs dist/wdl.html index.html src/3b/index.html dist/3b/index.html
       - name: Tarayıcı testleri için Playwright
         run: pip install playwright==1.*
       - name: Tarayıcı testleri (kaynak sürüm, çevrimdışı)
+        if: matrix.bolum == 'cekirdek'
         run: python3 tests/ui_smoke.py --chrome "$(command -v google-chrome)"
       - name: Tarayıcı testleri (tek dosya sürümü, çift tıklama koşulu)
+        if: matrix.bolum == 'tek-dosya'
         run: python3 tests/ui_smoke.py --chrome "$(command -v google-chrome)" --file dist/wdl.html
       - name: Ekran testleri için Chromium
+        if: matrix.bolum == 'ekran'
         run: python3 -m playwright install --with-deps chromium
       - name: Ekran testleri (aynı sayı, dil, geçersiz değer, taslak, rastgele işler)
+        if: matrix.bolum == 'ekran'
         run: |
           python3 -m http.server 8097 --bind 127.0.0.1 -d dist > /dev/null 2>&1 &
           sunucu=$!
@@ -47,6 +60,7 @@ jobs:
           sleep 1
           python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json
       - name: Dağıtım paketi (wdl.html + 3b klasörü)
+        if: matrix.bolum == 'cekirdek'
         uses: actions/upload-artifact@v7
         with:
           name: wdl-dagitim
