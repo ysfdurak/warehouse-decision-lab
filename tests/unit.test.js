@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 require(path.join(__dirname, '..', 'src', 'i18n', 'i18n.js'));   // __() çekirdekte de kullanılır; Node'da dil Türkçe
-['util', 'geometry', 'addressFormat', 'capacity', 'model', 'history', 'templates', 'validation', 'ops', 'addressing', 'stock', 'network', 'orders', 'slotting', 'picking', 'routing', 'heat', 'pickPath', 'timeModel', 'analysis', 'opsAnalysis', 'toolsKit', 'finance', 'concepts', 'flows', 'scene3d', 'serialization', 'params', 'sample']
+['util', 'geometry', 'addressFormat', 'capacity', 'model', 'history', 'templates', 'validation', 'ops', 'addressing', 'stock', 'network', 'orders', 'slotting', 'picking', 'routing', 'heat', 'pickPath', 'timeModel', 'analysis', 'opsAnalysis', 'toolsKit', 'finance', 'concepts', 'flows', 'dayFlow', 'scene3d', 'serialization', 'params', 'sample']
   .forEach((f) => require(path.join(__dirname, '..', 'src', 'core', f + '.js')));
 const { util: U, geometry: G, addressFormat: AF, addressing: A, capacity: C, stock: ST, network: NW, orders: OR, slotting: SL, picking: PK, heat: HT, timeModel: TM, model: M, history: H, templates: T, validation: V, ops: O, serialization: S, sample } = globalThis.WDL;
 
@@ -1296,6 +1296,63 @@ test('sevkiyat R20.8: her gün kendi siparişiyle hesaplanır, akşam sığmayan
   assert.equal(u.days.length, 1); assert.equal(u.days[0].date, null); assert.equal(u.undated, 0);
 });
 
+// ---------- Uçtan uca gün (R24) ----------
+const DF = globalThis.WDL.dayFlow;
+const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, m + ': ' + a + ' ≠ ' + b);
+function mini(over, res) {
+  const d = Object.assign({ trucks: [], tours: [], orders: {}, waves: [{ departure: 12 }], stock: { pick: {}, reserve: {}, face: {} } }, over);
+  const r = Object.assign({ inDocks: 1, forklifts: 1, pickers: 1, packers: 0, outDocks: 1, start: 8, end: 16, unloadH: 0.1, replH: 0.5, packH: 0.25, loadH: 0.5, pickRule: 'due', forkRule: 'ready', replRule: 'demand' }, res);
+  return [d, r];
+}
+const tour = (id, needs, h, due) => ({ orders: [id], needs, h, walkH: h * 0.5, handleH: h * 0.3, due: due || 0, release: 8 });
+const ord = (w) => ({ wave: w || 0, pallets: 1, release: 8 });
+test('uçtan uca gün R24: elle hesaplanan küçük gün; toplama, paketleme ve yükleme zinciri', () => {
+  const x = DF.run(...mini({ tours: [tour('A', { S: 1 }, 1), tour('B', { S: 1 }, 1)], orders: { A: ord(), B: ord() }, stock: { pick: { S: 5 }, reserve: {}, face: { S: 1 } } }, { packers: 1 }));
+  // Toplama 8–9, 9–10; paket 9–9.25, 10–10.25; yükleme 2 palet × 0,5 = 1 sa, çıkış 12 → 11–12
+  near(x.waves[0].ready, 10.25, 'dalga hazır'); near(x.waves[0].loadStart, 11, 'yükleme başı'); near(x.finish, 12, 'bitiş');
+  assert.equal(x.lateWaves, 0); assert.equal(x.unfinished, 0); assert.equal(x.done, 2);
+  const s = Object.values(x.parts).reduce((a, b) => a + b, 0); near(s, x.avgLeadH, 'akış süresinin parçaları toplamı');
+  near(x.valueShare, (0.3 + 0.25) / 4, 'değer katan pay'); near(x.labor.walkH + x.labor.handleH + x.labor.lossH + x.labor.idleH, 8, 'işçilik kapasitesi tam bölünür');
+});
+test('uçtan uca gün R24.2–R24.5: gözde olmayan ürün ikmali, ikmal de forklifti bekler; kabul edilen palet aynı gün toplanır', () => {
+  const base = { tours: [tour('A', { S: 4 }, 1), tour('B', { T: 1 }, 1)], orders: { A: ord(), B: ord() }, stock: { pick: { S: 1, T: 9 }, reserve: { S: [10] }, face: { S: 1, T: 1 } } };
+  const x = DF.run(...mini(base));
+  assert.equal(x.replTasks, 1); near(x.waves[0].ready, 10, 'A ikmali (8,5) beklerken B toplanır (8–9), A 9–10'); near(x.parts.stock, 0.25, 'ürün bekleme: A 0,5 sa / 2 sipariş');
+  // Forklift yerleştirmeyle meşgulse ikmal gecikir; önce ikmal kuralı bunu düzeltir
+  const busy = Object.assign({}, base, { trucks: [{ id: 'T1', arrive: 7, pallets: [1, 2, 3, 4].map(() => ({ sku: 'Z', qty: 1, durH: 1 })) }] });
+  const a = DF.run(...mini(busy)), b = DF.run(...mini(busy, { forkRule: 'repl' }));
+  assert.ok(b.parts.stock < a.parts.stock - 0.5, 'önce ikmal: ' + b.parts.stock + ' < ' + a.parts.stock);
+  // Stokta hiç yokken bugün gelen ürün: tur paleti bekler, sonra tam toplanır
+  const inb = { tours: [tour('A', { S: 3 }, 1)], orders: { A: ord() }, trucks: [{ id: 'T1', arrive: 9, pallets: [{ sku: 'S', qty: 5, durH: 0.4 }] }], stock: { pick: { S: 0 }, reserve: {}, face: { S: 1 } } };
+  const y = DF.run(...mini(inb)); assert.equal(y.shortUnits, 0); assert.equal(y.putaway, 1);
+  near(y.waves[0].ready, 11, 'boşaltma 9,1 + yerleştirme 9,5 (yedeğe) + ikmal 10,0 + toplama 11,0');
+  // Hiçbir yerden gelmeyecek ürün beklenmez: eksik toplanır ve sayılır
+  const z = DF.run(...mini({ tours: [tour('A', { S: 3 }, 1)], orders: { A: ord() }, stock: { pick: { S: 1 }, reserve: {}, face: { S: 1 } } }));
+  assert.equal(z.shortUnits, 2); assert.equal(z.unfinished, 0);
+});
+test('uçtan uca gün R24.8–R24.9: vardiyaya sığmayan sipariş sayılır, darboğaz kaynak ekleyerek bulunur', () => {
+  const tours = [], orders = {}; for (let i = 0; i < 12; i++) { tours.push(tour('O' + i, { S: 1 }, 1)); orders['O' + i] = ord(); }
+  const [d, r] = mini({ tours, orders, stock: { pick: { S: 99 }, reserve: {}, face: { S: 1 } } }, { loadH: 0.01 });
+  const x = DF.run(d, r); assert.equal(x.done, 8); assert.equal(x.unfinished, 4); near(x.waves[0].loadStart, 16, 'araç vardiya sonunda kalanıyla yüklenir');
+  assert.ok(x.lateMin > 239);
+  const b = DF.bottleneck(d, r, x); assert.equal(b.key, 'pickers'); assert.equal(b.rows[0].unfinished, -4);
+  assert.ok(b.rows.filter((q) => q.key !== 'pickers').every((q) => q.unfinished === 0), 'öteki kaynaklar bitmeyeni azaltmaz');
+  const easy = DF.bottleneck(...mini({ tours: [], orders: {} })); assert.equal(easy.key, null, 'iş yoksa darboğaz yok');
+  const T = DF.tryRules(d, r); assert.equal(T.length, 18); assert.equal(T.filter((t) => t.current).length, 1); assert.ok(DF.compare(T[0], T[T.length - 1]) <= 0);
+});
+test('uçtan uca gün R24: plan verisinden kurulan gün, süre modeliyle aynı iş yükünü taşır ve sipariş kaybetmez', () => {
+  const { p, stock, orders, start, g } = simState(), ctx = { plan: p, stockSet: stock, orderSet: orders, start, end: start, graph: g, assignment: SL.currentAssignment(p, stock) };
+  const D = FL.outboundDays(ctx, {}), day = D.days[D.busiest], time = TM.normalize({ utilization: 100 });
+  const d = DF.prepare(ctx, day, { rows: FL.syntheticInbound(stock, { trucks: 4 }), inbound: {}, simOpts: { batchSize: 1 }, time });
+  const lines = day.res.waves.flatMap((w) => w.orders).flatMap((o) => OR.byOrder(orders)[o.id]);
+  const tm = TM.compute(PK.simulate(Object.assign({}, ctx, { orderLines: lines }), { batchSize: 1 }).totals, time);
+  near(d.workH, tm.totalSec / 3600, 'toplama iş yükü süre modeliyle aynı');
+  const r = { inDocks: 2, forklifts: 2, pickers: 3, packers: 1, outDocks: 2, start: 8, end: 16, unloadH: 0.05, replH: 4 / 60, packH: 45 / 3600, loadH: 0.05, pickRule: 'due', forkRule: 'ready', replRule: 'ahead' };
+  const x = DF.run(d, r); assert.equal(x.done + x.unfinished + d.noStockOrders, day.res.waves.reduce((a, w) => a + w.orders.length, 0));
+  assert.equal(x.putaway + x.putawayLeft + x.noSpace, d.inbound.pallets); assert.deepEqual(DF.run(d, r), x, 'aynı girdi aynı sonuç');
+  x.stages.forEach((s) => assert.ok(s.util >= 0 && s.peakUtil <= 1 + 1e-9, s.key + ' doluluk ' + s.peakUtil));
+});
+
 // ---------- Çok katlı depo (R21) ----------
 function twoFloorPlan(withLift) {
   const st = sample.buildSamplePlan(), p = st.plan;
@@ -1518,7 +1575,7 @@ test('kural setleri: yinelenen kod yok, her satırda durum ve etki var, koddaki 
 
 // ---------- Parametre seti: kural değerleri kullanıcıdan gelir ----------
 test('parametreler: her bağ çözülür, örnek varsayılan koddaki değerle aynıdır, değişiklik hesaba yansır', () => {
-  const W = globalThis.WDL, P = W.params, UI = /^(flowViews|labViews|simViews)\./;
+  const W = globalThis.WDL, P = W.params, UI = /^(flowViews|labViews|simViews|dayViews)\./;
   P.reset();
   const keys = P.DEFS.map((d) => d.key); assert.equal(new Set(keys).size, keys.length, 'yinelenen anahtar yok');
   assert.ok(P.DEFS.length >= 90);

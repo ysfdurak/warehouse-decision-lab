@@ -116,16 +116,17 @@
     var fl = []; for (var f = 0; f < p.forklifts; f++) fl.push(0);
     var noSpace = 0, distSum = 0, busy = 0, done = 0, end = 0;
     tasks.sort(function (a, b) { return a.ready - b.ready; }).forEach(function (t) {
-      var c = pick(t); if (!c) { noSpace++; return; }
+      var c = pick(t); if (!c) { noSpace++; t.noSpace = true; return; }
       used[c.id] = 1;
       var dur = (2 * c.d / p.speedMps + p.handleSec + c.lv * p.liftSecPerLevel) / 3600;
+      t.addressId = c.id; t.level = c.lv; t.durH = dur;
       var k = 0; for (var j = 1; j < fl.length; j++) if (fl[j] < fl[k]) k = j;
       var st = Math.max(t.ready, fl[k]); fl[k] = st + dur; end = Math.max(end, fl[k]);
       distSum += 2 * c.d; busy += dur; done++;
     });
     var hours = []; for (var h = 0; h < 24; h++) { var occD = 0; list.forEach(function (t) { occD += Math.max(0, Math.min(h + 1, t.end) - Math.max(h, t.start)); }); hours.push({ hour: h, dockUse: occD / docks, arrivals: list.filter(function (t) { return Math.floor(t.arrive) === h; }).length }); }
     return { trucks: list.length, pallets: tasks.length, docks: docks, avgWaitH: waits.length ? waits.reduce(function (a, b) { return a + b; }, 0) / waits.length : 0, maxWaitH: waits.length ? Math.max.apply(null, waits) : 0,
-      putaway: done, noSpace: noSpace, emptyBefore: cand.length, avgDistM: done ? distSum / done : 0, forkliftHours: busy, finishHour: end, lastUnload: Math.max.apply(null, dockFree), hours: hours, truckList: list, badTime: badTime, params: p };
+      putaway: done, noSpace: noSpace, emptyBefore: cand.length, avgDistM: done ? distSum / done : 0, forkliftHours: busy, finishHour: end, lastUnload: Math.max.apply(null, dockFree), hours: hours, truckList: list, tasks: tasks, badTime: badTime, params: p };
   }
 
   // ---------------- Sevkiyat ----------------

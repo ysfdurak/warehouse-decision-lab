@@ -224,6 +224,47 @@
      "js": "() => { const m = /([\\d,]+) m\\s+total walking/i.exec(document.body.innerText); return m ? Number(m[1].replace(/,/g, '')) : -1 }"
     }
    ]
+  },
+  {
+   "ad": "Günlük Akış ile Sevkiyat en yoğun günde aynı sipariş sayısını verir (R20.8, R24)",
+   "kaynaklar": [
+    {
+     "ad": "günlük akış",
+     "adimlar": [
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('dayflow'); const e = document.querySelector('#df_pickers'); e.value = '2'; await tik('[data-dfb=run]'); }"
+      },
+      {
+       "bekle": 200
+      }
+     ],
+     "js": "() => WDL.dayViews.state.res.orders + WDL.dayViews.state.d.noStockOrders"
+    },
+    {
+     "ad": "sevkiyat",
+     "adimlar": [
+      {
+       "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('dayflow'); const e = document.querySelector('#df_pickers'); e.value = '2'; await tik('[data-dfb=run]'); }"
+      },
+      {
+       "bekle": 200
+      },
+      {
+       "js": "() => { WDL.ui.showView('outbound'); }"
+      },
+      {
+       "bekle": 300
+      },
+      {
+       "tikla": "[data-flb=outrun]"
+      },
+      {
+       "bekle": 300
+      }
+     ],
+     "js": "() => WDL.flowViews.state.out.days.days.find(x => x.date === WDL.dayViews.state.d.date).res.waves.reduce((a, w) => a + w.orders.length, 0)"
+    }
+   ]
   }
  ],
  "dil": [
@@ -287,6 +328,17 @@
     },
     {
      "tikla": "[data-flb=outrun]"
+    },
+    {
+     "bekle": 300
+    }
+   ]
+  },
+  {
+   "ad": "Günlük Akış",
+   "adimlar": [
+    {
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('dayflow'); const e = document.querySelector('#df_pickers'); e.value = '2'; await tik('[data-dfb=run]'); }"
     },
     {
      "bekle": 300
@@ -432,6 +484,23 @@
    "degerler": [
     "0",
     "-3"
+   ],
+   "uyari": "Hata: .*olmalı"
+  },
+  {
+   "ad": "Günlük Akış: toplamacı (R24)",
+   "adimlar": [
+    {
+     "js": "() => { WDL.ui.showView('dayflow'); }"
+    },
+    {
+     "bekle": 300
+    }
+   ],
+   "alan": "#df_pickers",
+   "gonder": "[data-dfb=run]",
+   "degerler": [
+    "0"
    ],
    "uyari": "Hata: .*olmalı"
   }
@@ -622,6 +691,20 @@
     },
     {
      "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "dayflow",
+   "adimlar": [
+    {
+     "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await ac('dayflow'); const e = document.querySelector('#df_pickers'); e.value = '2'; await tik('[data-dfb=run]'); }"
+    },
+    {
+     "bekle": 300
     },
     {
      "ac_hepsi": 1

@@ -65,7 +65,7 @@
     }
   }
   /** Menü grupları: kullanıcının sorusuna göre (planla · simüle et · sonuç · ayarlar). Üst çubuk değişmez; bu yalnız menü listesidir. */
-  var MENU_GROUPS = [[__('Başla'), ['overview']], [__('Depoyu tanımla'), ['layout', 'address']], [__('Simüle et'), ['slotting', 'picking', 'inbound', 'outbound']],
+  var MENU_GROUPS = [[__('Başla'), ['overview']], [__('Depoyu tanımla'), ['layout', 'address']], [__('Simüle et'), ['slotting', 'picking', 'inbound', 'outbound', 'dayflow']],
     [__('Gör ve karşılaştır'), ['view3d', 'results']], [__('Ayarlar ve veri'), ['params', 'data']]];
   function closeMenu() { var mp = $('menuPanel'), mb = $('menuBtn'); if (mp && !mp.hidden) { mp.hidden = true; mb.setAttribute('aria-expanded', 'false'); } }
   /** Üst çubuğa sığmayan kalem varsa menü düğmesi görünür ve etkin ekranın adı yanında yazar */
@@ -94,6 +94,7 @@
     else if (id === 'address') WDL.views.renderAddress($('view-module'));
     else if (WDL.simViews.IDS.indexOf(id) >= 0) WDL.simViews.render(id, $('view-module'));
     else if (WDL.flowViews && WDL.flowViews.IDS.indexOf(id) >= 0) WDL.flowViews.render(id, $('view-module'));
+    else if (WDL.dayViews && WDL.dayViews.IDS.indexOf(id) >= 0) WDL.dayViews.render(id, $('view-module'));
     else if (id !== 'layout') WDL.views.renderModule($('view-module'), id);
     else R.requestRender();
   }
@@ -505,7 +506,7 @@
     });
 
     store.on('change', function () { R.render(); updateToolbar(); updatePlanInfo(); updateHud(); if (ui.activeView === 'overview') WDL.views.renderOverview($('view-overview')); if (ui.activeView === 'address') WDL.views.renderAddress($('view-module')); });
-    $('view-module').addEventListener('click', function (e) { if (ui.activeView === 'address') WDL.views.onAddressClick(e); else if (WDL.simViews.IDS.indexOf(ui.activeView) >= 0) WDL.simViews.onClick(e); else if (WDL.flowViews.IDS.indexOf(ui.activeView) >= 0) WDL.flowViews.onClick(e); });
+    $('view-module').addEventListener('click', function (e) { if (ui.activeView === 'address') WDL.views.onAddressClick(e); else if (WDL.simViews.IDS.indexOf(ui.activeView) >= 0) WDL.simViews.onClick(e); else if (WDL.flowViews.IDS.indexOf(ui.activeView) >= 0) WDL.flowViews.onClick(e); else if (WDL.dayViews.IDS.indexOf(ui.activeView) >= 0) WDL.dayViews.onClick(e); });
     $('view-module').addEventListener('input', function (e) { if (WDL.simViews.IDS.indexOf(ui.activeView) >= 0) WDL.simViews.onInput(e); });
     $('view-module').addEventListener('change', function (e) { if (WDL.simViews.IDS.indexOf(ui.activeView) >= 0) WDL.simViews.onChange(e); });
     store.on('selection', function () { R.render(); updateToolbar(); updateHud(); });

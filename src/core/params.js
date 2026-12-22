@@ -34,6 +34,7 @@
     ['fin', __('Yatırım ve büyüme'), ''],
     ['inb', __('Mal kabul'), ''],
     ['out', __('Sevkiyat'), ''],
+    ['day', __('Uçtan uca gün'), ''],
     ['lift', __('Kat geçişi süreleri'), __('Yeni eklenen kat geçişi nesnesinin başlangıç süreleri; nesnenin kendi özelliklerinden de değişir.')],
     ['valid', __('Doğrulama toleransları'), __('Neyin çakışma, neyin bağlı koridor sayılacağı.')],
     ['tpl', __('Şablon ve kapasite başlangıç değerleri'), __('Raf–koridor şablonu formunun ve yeni planın başlangıç değerleri.')],
@@ -126,6 +127,8 @@
     ['out.palletFootM2', 'R20.5', __('Palet taban alanı'), 'm²', 0.96, 0.1, 10, [FL + 'outbound.palletFootM2']],
     ['out.pickers', 'R20.3', __('Toplamacı sayısı (ekranda ve plan ayarında boşsa)'), __('kişi'), 4, 1, 1000, [FL + 'outbound.pickers']],
     ['out.perOrderSec', 'R20.3', __('Sipariş başı süre (simülasyon sonucu yoksa)'), __('sn'), 90, 1, 36000, [FL + 'outbound.perOrderSec']],
+    // --- Uçtan uca gün (R24)
+    ['day.packSec', 'R24.7', __('Sipariş başı paketleme'), __('sn'), 45, 0, 3600, ['dayFlow.DEFAULTS.packSec', 'dayViews.state.packSec']],
     // --- Kat geçişi (R21.4)
     ['lift.elevatorWait', 'R21.4', __('Yük asansörü bekleme'), __('sn'), 60, 0, 3600, [LK + 'elevator.waitSec']],
     ['lift.elevatorTravel', 'R21.4', __('Yük asansörü kat başı süre'), __('sn'), 20, 0, 3600, [LK + 'elevator.travelSecPerFloor']],

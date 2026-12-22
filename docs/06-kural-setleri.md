@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **213** kural: ✅ 42 · 🟡 154 · ⬜ 17.
+Toplam **223** kural: ✅ 42 · 🟡 164 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -22,7 +22,7 @@ Toplam **213** kural: ✅ 42 · 🟡 154 · ⬜ 17.
 
 | Etki | ✅ | 🟡 | ⬜ |
 |---|---|---|---|
-| Sonuç | 13 | 105 | 11 |
+| Sonuç | 13 | 115 | 11 |
 | Doğrulama | 2 | 17 | 0 |
 | Kod/görünüm | 27 | 32 | 6 |
 
@@ -31,11 +31,11 @@ Toplam **213** kural: ✅ 42 · 🟡 154 · ⬜ 17.
 - **⌨ Ekranda girilir**: değer ilgili ekranda plan ya da çalışma bazında girilir (toplama tipleri, bölgeler, kapasite, mal kabul kuralı vb.).
 - İşaretsiz 🟡 kural bir **davranıştır** (hesabın nasıl yapıldığı). Bunlar seçenek olarak sunulmadıkça kodda tek biçimde çalışır; karar gerektirenler yalnız bunlardır.
 
-Sonucu değiştiren 105 geçici kuralın 11'i R23'te (yeni hesaplar). Kalan 94 kuralın dağılımı: ⚙ parametre **44** · ⌨ ekranda girilir **19** · davranış **31**.
+Sonucu değiştiren 115 geçici kuralın 11'i R23'te ve 10'i R24'te (yeni hesaplar). Kalan 94 kuralın dağılımı: ⚙ parametre **44** · ⌨ ekranda girilir **19** · davranış **31**.
 
 Davranış kuralları (seçenek ya da karar bekleyenler): R5.3, R6.6, R6.9, R6.11, R6.13, R6.17, R6.18, R7.7, R7.8, R7.10, R7.12, R7.13, R7.17, R7.18, R7.20, R7.21, R7.28, R7.29, R7.31, R8.2, R13.2, R14.1, R14.2, R14.4, R16.2, R17.1, R20.8, R21.7, R21.8, R12.6, R11.5
 
-**Onay sırası (sonucu değiştiren 🟡 kurallar, R23 hariç 94 adet):**
+**Onay sırası (sonucu değiştiren 🟡 kurallar, R23 ve R24 hariç 94 adet):**
 
 | Blok | Kural sayısı | Kurallar |
 |---|---|---|
@@ -358,6 +358,25 @@ github.com/puenka/multiphase-batching-heuristics). Değer bir depoya özgü değ
 | R22.12 | Durak hareketi | Toplayıcı adresin raf yüzüne döner; uzanma adresin raf katına göre (zeminde eğilir, üstte kol kalkar) | 🟡 (2. kattan yukarısı elle toplanmaz; ekipmanla toplama canlandırılmıyor) | Kod/görünüm |
 | R22.13 | Vardiya oynatma | Turlar sırayla en erken boşalan toplayıcıya; toplayıcılar birbirini beklemez; yalnız saklanan turlar (ilk 40) | 🟡 (atama kuralı birlikte değerlendirilecek) ⚙ | Kod/görünüm |
 
+## R24 — Uçtan uca gün (Günlük Akış)
+
+Çekirdek `src/core/dayFlow.js`, ekran `src/ui/dayViews.js`. Olay tabanlıdır ve rastgelelik içermez; elle hesaplanan küçük günlerle sınanır.
+
+| # | Kural | Varsayılan | Durum | Etki |
+|---|---|---|---|---|
+| R24.1 | Tek saat | Mal kabul kapısı, forklift, toplamacı, paketleyici ve yükleme kapısı aynı günde çalışır; biri gecikince sonraki bekler | 🟡 ⌨ | Sonuç |
+| R24.2 | Stok gün içinde değişir | Yerleştirilen palet, konduğu yer toplama gözüyse (R13.1) göze, değilse yedeğe eklenir; gözü olmayan SKU bulunduğu yerden toplanır | 🟡 | Sonuç |
+| R24.3 | Ortak forklift | Yerleştirme (R19.4 süresi) ve ikmal (R10.7 süresi) aynı forkliftleri bekler; öncelik seçilir | 🟡 ⌨ | Sonuç |
+| R24.4 | İkmal zamanı | Göz yetmeyince ya da vardiya başında günün ihtiyacı kadar | 🟡 ⌨ | Sonuç |
+| R24.5 | Toplama turu | Dalga başına gerçek rota (R7, R10) ÷ verimlilik; ürün yoksa tur bekler, toplamacı sıradaki tura geçer; hiçbir yerde kalmayan ürün eksik toplanır ve sayılır | 🟡 | Sonuç |
+| R24.6 | Tur sırası | Çıkışı yakın olan önce; ya da kısa tur, ya da önce gelen | 🟡 ⌨ | Sonuç |
+| R24.7 | Paketleme | İsteğe bağlı; sipariş başı 45 sn | 🟡 ⚙ | Sonuç |
+| R24.8 | Yükleme ve vardiya sonu | Dalganın son siparişi hazır olunca, en geç çıkışta bitecek biçimde; vardiya bitince başlamamış tur kalır, sipariş "bitmeyen" sayılır | 🟡 | Sonuç |
+| R24.9 | Darboğaz | Her kaynağa +1 eklenip gün yeniden çalıştırılır: önce bitmeyen sipariş, sonra gecikme, sonra akış süresi | 🟡 | Sonuç |
+| R24.10 | Akış süresi | Gelişten yükleme bitişine; siparişin en son biten turu üzerinden parçalanır; değer katan = alma + paketleme | 🟡 | Sonuç |
+
+**Dışarıda kalanlar:** iade, sayım, koridor sıkışması (R14 ayrı hesaplanır), mola saatlerinin kendisi (yalnız verimlilik payı), makine arızası. Stokta adresi olmayan SKU aynı gün gelse de toplanmaz; sayısı yazılır.
+
 ## R23 — Operasyon konsepti karşılaştırması (çekirdek; ekranı henüz yok)
 
 Talep profilinden çalışır, plan gerektirmez. Kod: `src/core/concepts.js`, anlatım: [16-konsept-karsilastirma.md](16-konsept-karsilastirma.md). Bütün değerler örnektir.
@@ -433,6 +452,7 @@ Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** 
 | 2026-12-21 | R20.1 değişti (eşit dağıtım → eşit geliş), R20.6 (dalga kapasitesi ve devretme) ve R20.7 (katı yaş sınırı k) eklendi. Sevkiyat sonucu artık kapasiteye bağlı: örnek depoda 20 günün 500 siparişi tek güne yığılınca 14, 16 ve 18 dalgaları 80 palette dolar, 135 sipariş gün sonunda devreder (önceden her dalga 125 palet götürüyor ve yükleme kapılarının iki dalgayı aynı anda yüklediği görünmüyordu). Tek günlük veride kapasite yetiyorsa sonuç eskisiyle aynıdır. |
 | 2026-12-22 | R23 eklendi (konsept karşılaştırması). Hata düzeltildi (R7.9): sipariş seti sınırı (5.000) aşınca kalan siparişler sessizce atlanıyor, günlük iş yükü ve maliyet düşük çıkıyordu. |
 | 2026-12-22 | R20.8 eklendi: sevkiyat gün gün hesaplanır. Önceden seçili dönemin bütün siparişleri tek güne yığılıyordu; palet, gecikme ve alan zirvesi gerçek günden yüksek çıkıyordu. |
+| 2026-12-22 | R24 eklendi: mal kabul, ikmal, toplama, paketleme ve yükleme aynı saatte (Günlük Akış ekranı). |
 
 ### Bir kuralı değiştirmek için
 1. Bu tabloda kuralı ve yeni davranışı belirleyin.
