@@ -100,7 +100,7 @@
   function importBundle(input) {
     var b;
     try { b = typeof input === 'string' ? JSON.parse(input) : input; }
-    catch (e) { throw new Error(__('Dosya geçerli bir JSON değil: {0}', [e.message])); }
+    catch (e) { throw new Error(__('Dosya okunamadı: geçerli JSON değil.')); }
     if (!b || b.format !== 'wdl-plan-bundle') throw new Error(__('Bu dosya bir WDL plan yedeği değil (format alanı "wdl-plan-bundle" olmalı).'));
     b = migrate(b);
     var errs = checkPlan(b.plan);
