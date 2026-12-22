@@ -27,6 +27,9 @@
  *        sonuç "kapasite yetmedi" uyarısıyla aşılan palet ve sipariş sayısını yazar. k = 0: devretme yok (her sipariş
  *        geldiği dalgada çıkar; eski eşit dağıtım). R7.30 yaş ağırlığı yumuşak önceliktir (toplama partisi), R20.7
  *        katı sınırdır (sevkiyat dalgası); ikisinde yaş aynı anahtar ve birimle (kaç parti / dalga geride) ölçülür.
+ *  R20.8 Gün gün hesap: tarihli sette her gün yalnız o günün siparişiyle, kendi dalgalarında hesaplanır (sipariş günü =
+ *        en erken satır tarihi). Son dalgaya sığmayan sipariş, verideki bir sonraki günün ilk dalgasına yaşıyla devreder;
+ *        R20.7 yaşı gün atlayınca sıfırlanmaz. Tarihsiz sette tek gün vardır; karışık sette tarihsiz sipariş hesaba girmez, sayısı yazılır.
  */
 (function (WDL) {
   'use strict';
@@ -148,8 +151,10 @@
       info[oid] = { id: oid, pallets: pal, arrive: Math.min(W.length - 1, Math.floor(i / per)), fifo: i, lines: by[oid].length, vol: vol, unk: unk };
       waves[info[oid].arrive].arrived++;
     });
+    // R20.8 önceki günden devreden: yaşı eksi geliş dalgasıyla taşınır (arrive < 0), geçerli günün geleni sayılmaz
+    var carried = (p.carry || []).map(function (o) { return Object.assign({}, o, { carried: true }); });
     // R20.6–R20.7 seçim: zorunlu (k dalgadır bekleyen) önce, sonra en eski sığan
-    var pool = [], maxWait = 0, worst = null, lateOrders = 0;
+    var pool = carried.slice(), maxWait = 0, worst = null, lateOrders = 0;
     waves.forEach(function (w, j) {
       ids.forEach(function (oid) { if (info[oid].arrive === j) pool.push(info[oid]); });
       w.carriedIn = pool.length - w.arrived;
@@ -158,7 +163,7 @@
       function take(o, forced) {
         load += o.pallets; if (forced) { w.forced++; if (load > w.capacity + 1e-9) { w.forcedOver++; w.overPallets = load - w.capacity; } }
         var wait = j - o.arrive; o.wait = wait; if (wait > 0) lateOrders++; if (wait > maxWait) { maxWait = wait; worst = o.id; }
-        w.orders.push({ id: o.id, pallets: o.pallets, arrive: o.arrive, wait: wait, forced: !!forced }); w.pallets += o.pallets; w.lines += o.lines; w.volM3 += o.vol; w.unknownVol += o.unk;
+        w.orders.push({ id: o.id, pallets: o.pallets, arrive: o.arrive, wait: wait, forced: !!forced, carried: !!o.carried }); w.pallets += o.pallets; w.lines += o.lines; w.volM3 += o.vol; w.unknownVol += o.unk;
       }
       pool.forEach(function (o) { if (j - o.arrive >= k) take(o, true); });
       pool.forEach(function (o) { if (j - o.arrive >= k) return; if (load + o.pallets <= w.capacity + 1e-9) take(o, false); else keep.push(o); });
@@ -166,6 +171,7 @@
     });
     var leftover = pool.map(function (o) { return { id: o.id, pallets: o.pallets, arrive: o.arrive, wait: W.length - o.arrive }; });
     lateOrders += leftover.length;
+    var carryOut = pool.map(function (o) { return { id: o.id, pallets: o.pallets, arrive: o.arrive - W.length, fifo: o.fifo - ids.length, lines: o.lines, vol: o.vol, unk: o.unk }; });
     // Toplama: dalga sırasıyla, kapasiteyle (saat başına sipariş = toplamacı × 3600 / sipariş başı sn)
     var rate = p.pickers * 3600 / p.perOrderSec, t = p.shiftStart, stagingEvents = [], late = 0;
     waves.forEach(function (w) {
@@ -178,10 +184,37 @@
     stagingEvents.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
     var cur = 0, peak = 0, peakAt = null; stagingEvents.forEach(function (e) { cur += e[1]; if (cur > peak) { peak = cur; peakAt = e[0]; } });
     var forcedOver = waves.reduce(function (a, w) { return a + w.forcedOver; }, 0);
-    return { waves: waves, docks: docks, maxWaitWaves: k, maxWait: maxWait, maxWaitOrder: worst, lateOrders: lateOrders, leftover: leftover,
+    return { waves: waves, docks: docks, maxWaitWaves: k, maxWait: maxWait, maxWaitOrder: worst, lateOrders: lateOrders, leftover: leftover, carryOut: carryOut, carriedIn: carried.length, orders: ids.length,
       forcedOrders: waves.reduce(function (a, w) { return a + w.forced; }, 0), forcedOverOrders: forcedOver, overCapWaves: waves.filter(function (w) { return w.forcedOver > 0; }).length,
       overPallets: waves.reduce(function (a, w) { return a + w.overPallets; }, 0), stagingCapacity: cap, stagingPeak: peak, stagingPeakAt: peakAt, overStaging: cap !== null && peak > cap, lateWaves: late, pallets: waves.reduce(function (s, w) { return s + w.pallets; }, 0), unknownVolLines: waves.reduce(function (s, w) { return s + w.unknownVol; }, 0), params: p };
   }
 
-  WDL.flows = { DEFAULTS: DEFAULTS, inbound: inbound, outbound: outbound, syntheticInbound: syntheticInbound, hourOf: hourOf, areaOf: areaOf, doorsNear: doorsNear };
+  /**
+   * R20.8 Sevkiyatı gün gün hesaplar. Dönüş: { days: [{ date, res }], busiest, undated, carriedOver, lateDays, lateOrders, ... }.
+   * lateOrders her siparişi bir kez sayar: akşam devreden sipariş ertesi gün de "bekledi" görünür, iki kez sayılmaz.
+   */
+  function outboundDays(ctx, p) {
+    var by = WDL.orders.byOrder(ctx.orderSet), byDay = {}, undated = 0;
+    Object.keys(by).forEach(function (oid) {
+      var d = null; by[oid].forEach(function (l) { if (l.date && (!d || l.date < d)) d = l.date; });
+      if (!d) undated++;
+      var k = d || '', L = byDay[k] || (byDay[k] = []); by[oid].forEach(function (l) { L.push(l); });
+    });
+    var dates = Object.keys(byDay).filter(Boolean).sort();
+    if (!dates.length) dates = byDay[''] ? [''] : [];
+    else delete byDay[''];
+    var carry = [], days = dates.map(function (d) {
+      var res = outbound(Object.assign({}, ctx, { orderSet: { lines: byDay[d] } }), Object.assign({}, p, { carry: carry }));
+      carry = res.carryOut; return { date: d || null, res: res };
+    });
+    function max(f) { var b = 0; days.forEach(function (x, i) { if (f(x.res) > f(days[b].res)) b = i; }); return b; }
+    function sum(f) { return days.reduce(function (a, x) { return a + f(x.res); }, 0); }
+    var over = days.slice(0, -1).reduce(function (a, x) { return a + x.res.leftover.length; }, 0);
+    return { days: days, undated: dates[0] === '' ? 0 : undated, busiest: days.length ? max(function (r) { return r.stagingPeak; }) : -1, carriedOver: over,
+      lateDays: days.filter(function (x) { return x.res.lateWaves > 0; }).length, overStagingDays: days.filter(function (x) { return x.res.overStaging; }).length,
+      lateOrders: sum(function (r) { return r.lateOrders; }) - over, leftover: days.length ? days[days.length - 1].res.leftover.length : 0,
+      orders: sum(function (r) { return r.orders; }), pallets: sum(function (r) { return r.pallets; }), avgPallets: days.length ? sum(function (r) { return r.pallets; }) / days.length : 0 };
+  }
+
+  WDL.flows = { outboundDays: outboundDays, DEFAULTS: DEFAULTS, inbound: inbound, outbound: outbound, syntheticInbound: syntheticInbound, hourOf: hourOf, areaOf: areaOf, doorsNear: doorsNear };
 })(globalThis.WDL = globalThis.WDL || {});

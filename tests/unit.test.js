@@ -1277,6 +1277,25 @@ test('sevkiyat R20.6: boş kapasite = kapı × dalga aralığı × 60 / yükleme
   assert.equal(FL.DEFAULTS.outbound.maxWaitWaves, 2); assert.equal(FL.DEFAULTS.outbound.waveCapPallets, null);
 });
 
+test('sevkiyat R20.8: her gün kendi siparişiyle hesaplanır, akşam sığmayan ertesi güne yaşıyla devreder', () => {
+  const { p, stock, orders } = simState();
+  const D = FL.outboundDays({ plan: p, stockSet: stock, orderSet: orders }, { waves: [12, 16] });
+  assert.equal(D.days.length, OR.dateRange(orders.lines).days);
+  assert.equal(D.orders, Object.keys(OR.byOrder(orders)).length, 'sipariş kaybolmaz');
+  const one = FL.outbound({ plan: p, stockSet: stock, orderSet: orders }, { waves: [12, 16] });
+  assert.ok(D.days[D.busiest].res.stagingPeak < one.stagingPeak, 'gün gün zirve, hepsi tek güne yığılınca çıkandan küçük');
+  // Devretme: 1. gün 2 palet sığar, 3. sipariş ertesi güne kalır; yaşı sıfırlanmaz (k = 1 → ertesi ilk dalgada zorunlu)
+  const mk = (id, date) => ({ orderId: id, sku: 'YOK-' + id, qty: 1, date });
+  const set = { lines: [mk('A', '2026-01-05'), mk('B', '2026-01-05'), mk('C', '2026-01-05'), mk('D', '2026-01-06'), mk('E', undefined)] };
+  const r = FL.outboundDays({ plan: p, stockSet: stock, orderSet: set }, { waves: [12], waveCapPallets: 2, maxWaitWaves: 1, linesPerPallet: 1 });
+  assert.deepEqual(r.days.map((x) => x.res.waves[0].orders.map((o) => o.id)), [['A', 'B'], ['C', 'D']]);
+  assert.equal(r.days[1].res.waves[0].orders[0].forced, true); assert.equal(r.days[1].res.carriedIn, 1);
+  assert.equal(r.carriedOver, 1); assert.equal(r.leftover, 0); assert.equal(r.undated, 1, 'tarihsiz sipariş sayılıp yazılır');
+  assert.equal(r.lateOrders, 1, 'iki gün görünen C bir kez sayılır');
+  const u = FL.outboundDays({ plan: p, stockSet: stock, orderSet: { lines: [mk('A'), mk('B')] } }, { waves: [12] });
+  assert.equal(u.days.length, 1); assert.equal(u.days[0].date, null); assert.equal(u.undated, 0);
+});
+
 // ---------- Çok katlı depo (R21) ----------
 function twoFloorPlan(withLift) {
   const st = sample.buildSamplePlan(), p = st.plan;
