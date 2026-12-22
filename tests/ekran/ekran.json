@@ -737,7 +737,9 @@
     "sec": "[data-act=import]",
     "kabul": "json"
    }
-  ]
+  ],
+  "haric": "[data-go=\"view3d\"], [data-view=\"view3d\"]",
+  "_haric_neden": "3B sahne test makinesinde ekran kartı olmadan yazılımla çizilir ve 8 sn sürer; donma ölçümü uygulamayı değil makineyi ölçer. 3B ekranı tests/ui_smoke.py dener."
  },
  "iki_sekme": [
   {
