@@ -1,5 +1,11 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-22 · sade giriş
+
+- **Ekranlar az alanla açılıyor:** seyrek değişen ayarlar katlanır bölümlere alındı; başlıkta şimdiki değer yazar. Görünen alan sayısı: Toplama 52 → 18, Adresleme 39 → 17, Sonuçlar 38 → 2, Parametreler 104 → 3 (gruplar kapalı, arama açar). Hiçbir ayar silinmedi.
+- **Uzman araçları soruyla anlatılıyor:** hassasiyet, dönem sınaması, ikmal, sıkışma gibi bölümler kapalı gelir ve hangi soruya cevap verdiğini yazar; sonucu olan açık kalır.
+- Hatalı değer kapalı bir bölümdeyse bölüm kendiliğinden açılır.
+
 ## Yayınlanmamış — 2026-12-22 · Genel Bakış'ta darboğaz ve israf
 
 - **İlk soru en üstte:** Yönetim panosu, son çalıştırılan günün sonucunu tek cümleyle yazar (yetişti mi, darboğaz nerede), siparişin zamanını değer katan / gerekli hareket / bekleme olarak ayırır ve en büyük kayıp için denenecek şeyi söyler. Gün çalıştırılmadıysa Günlük Akış'a götürür.

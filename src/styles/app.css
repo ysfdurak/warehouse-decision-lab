@@ -148,6 +148,11 @@ table.simple td, table.simple th { border-bottom: 1px solid var(--line2); paddin
 details.help { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; font-size: 12px; }
 details.help summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 details.help ul { padding-left: 16px; margin: 6px 0; }
+details.fold { padding: 10px 14px; }
+details.fold > summary { cursor: pointer; }
+details.fold > summary .hint { display: inline; margin-left: 4px; }
+details.fold[open] > summary { margin-bottom: 8px; }
+.card details.fold { background: transparent; }
 
 .baytable { width: 100%; border-collapse: collapse; font-size: 12px; }
 .baytable td, .baytable th { border-bottom: 1px solid var(--line2); padding: 3px 4px; text-align: left; }

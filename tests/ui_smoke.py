@@ -18,6 +18,10 @@ URL = TARGET.as_uri()
 results = []
 
 
+# Ayar bölümleri kapalı (katlanır) gelir. Alanları tek tek dolduran akışlar bütün bölümler açıkken koşar;
+# kapalı gelen hâli "Sade giriş" denetimleri ayrıca sınar.
+KATLARI_AC = "document.addEventListener('DOMContentLoaded', () => { const S = window.WDL && WDL.simViews; if (S) { S.state.folds._all = true; WDL.paramViews.state.open._all = true; } });"
+
 def check(name, cond, detail=''):
     results.append((name, bool(cond), detail))
     print(('  OK   ' if cond else '  FAIL ') + name + (('  — ' + str(detail)) if detail and not cond else ''))
@@ -57,6 +61,7 @@ GORUNEN_TR = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(_
 def tarama(browser):
     """Çok gözlü tarama (Aralık 2026): ekranlar arası hatalar. Her denetim düzeltmeden önceki sürümde kırmızıydı (--yalniz tarama --file <eski>)."""
     ctx = browser.new_context(viewport={'width': 1366, 'height': 768}, accept_downloads=True)
+    ctx.add_init_script(KATLARI_AC)
     ctx.set_offline(True)
     pg = ctx.new_page(); err = []
     pg.on('pageerror', lambda e: err.append(str(e)))
@@ -180,6 +185,7 @@ def ingilizce(browser):
     """İngilizce kipte bütün ekranlar, çalıştırma düğmeleri, iletişim kutuları ve indirilen dosyalar gezilir;
     ekranda Türkçe metin ya da sözlükte karşılığı olmayan metin kalmamalı (src/i18n: __() ve katalog; ortak kaynak ysfdurak.com/araclar/i18n)."""
     ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True)
+    ctx.add_init_script(KATLARI_AC)
     ctx.set_offline(True)
     pg = ctx.new_page(); err = []; bulgu = {}
     pg.on('pageerror', lambda e: err.append(str(e)))
@@ -289,6 +295,7 @@ def main():
             sys.exit(1 if any(not r[1] for r in results) else 0)
         user_dir = tempfile.mkdtemp()
         ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True)
+        ctx.add_init_script(KATLARI_AC)
         ctx.set_offline(True)  # çevrimdışı çalışmalı
         pg = ctx.new_page()
         errors, net = [], []
@@ -1149,6 +1156,17 @@ def main():
             if fp.evaluate("!!(WDL.simViews.state.lastPick)"): break
         fp.wait_for_timeout(500)
         check('Toplama sonucunda "Hangi değer sonucu en çok etkiler?" tablosu', 'Hangi değer sonucu en çok etkiler?' in fp.inner_text('#view-module'))
+        # Sade giriş: ayar bölümleri kapalı gelir, özetleri yazar; hatalı alan kapalı bölümde kalmaz; açılan bölüm açık kalır
+        gor = "() => [...document.querySelectorAll('#view-module input, #view-module select, #view-module textarea')].filter(x => x.checkVisibility()).length"
+        n_pk = fp.evaluate(gor); fp.evaluate("WDL.ui.showView('results')"); fp.wait_for_timeout(300); n_rs = fp.evaluate(gor)
+        check('Sade giriş: Toplama en çok 20, Sonuçlar en çok 5 görünür alanla açılır', n_pk <= 20 and n_rs <= 5 and 'Yaya toplayıcı' in fp.inner_text('[data-fold=time] summary'), (n_pk, n_rs))
+        fp.evaluate("WDL.ui.showView('picking')"); fp.wait_for_timeout(300)
+        fp.evaluate("() => { const i = document.querySelector('[data-tm=shiftsPerDay]'); i.value = '9'; i.dispatchEvent(new Event('change', { bubbles: true })); }"); fp.wait_for_timeout(300)
+        check('Sade giriş: hatalı değer kapalı bölümdeyse bölüm açılır ve neden yazar', fp.evaluate("document.querySelector('[data-fold=timeAdv]').open") and 'vardiya sayısı' in fp.inner_text('#main'))
+        fp.evaluate("WDL.simViews.state.folds = {}"); fp.evaluate("WDL.ui.showView('picking')"); fp.wait_for_timeout(200); fp.tap('[data-fold=zones] summary'); fp.wait_for_timeout(100); fp.evaluate("WDL.ui.showView('results')"); fp.evaluate("WDL.ui.showView('picking')"); fp.wait_for_timeout(200)
+        check('Sade giriş: kullanıcının açtığı bölüm başka ekrandan dönünce açık kalır', fp.evaluate("document.querySelector('[data-fold=zones]').open && !document.querySelector('[data-fold=timeAdv]').open"))
+        fp.evaluate("WDL.ui.showView('params')"); fp.wait_for_timeout(200); once = fp.evaluate(gor); fp.fill('#pmFilter', 'forklift'); fp.wait_for_timeout(500)
+        check('Sade giriş: Parametreler grupları kapalı gelir, arama eşleşenleri açar', once <= 5 and fp.evaluate(gor) > once, once); fp.fill('#pmFilter', ''); fp.wait_for_timeout(400)
         fp.evaluate("WDL.ui.showView('inbound')"); fp.wait_for_timeout(200)
         check('Mal Kabul: veri varken eksik uyarısı yok', 'Önce tamamlanması gerekenler' not in fp.inner_text('#view-module'))
         check('Telefonda yatay taşma yok', fp.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
