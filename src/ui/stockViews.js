@@ -169,8 +169,8 @@
         case 'undo': store.undoStock(); break;
         case 'redo': store.redoStock(); break;
         case 'importcsv': importDialog(); break;
-        case 'exportcsv': WDL.ui.downloadText(ST.exportCsv(s.plan, p), 'wdl-stok-' + new Date().toISOString().slice(0, 10) + '.csv', 'text/csv'); break;
-        case 'exportjson': WDL.ui.downloadText(JSON.stringify({ format: 'wdl-stock-bundle', schemaVersion: 1, exportedAt: new Date().toISOString(), set: s.plan, history: s.history }, null, 1), 'wdl-stok-seti-' + new Date().toISOString().slice(0, 10) + '.json', 'application/json'); break;
+        case 'exportcsv': WDL.ui.downloadText(ST.exportCsv(s.plan, p), 'wdl-stok-' + OrtakZaman.yerelGun() + '.csv', 'text/csv'); break;
+        case 'exportjson': WDL.ui.downloadText(JSON.stringify({ format: 'wdl-stock-bundle', schemaVersion: 1, exportedAt: new Date().toISOString(), set: s.plan, history: s.history }, null, 1), 'wdl-stok-seti-' + OrtakZaman.yerelGun() + '.json', 'application/json'); break;
         case 'relink': var sc = ST.syncCodesCommand(s.plan, p); store.execStock(sc); store.emit('toast', { text: __('{0} taşıyıcının adres bağlantısı güncellendi.', [sc.patches.length]) }); break;
         case 'close': store.saveStockNow().then(function () { WDL.db.setSetting('stock:' + p.lineageId, null); store.loadStock(null); }); break;
         case 'delete':

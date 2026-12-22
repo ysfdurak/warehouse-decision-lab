@@ -78,7 +78,7 @@
     var a = b.getAttribute('data-pa');
     if (a === 'export') {
       var set = P.exportSet(V.name || __('Parametre seti'));
-      WDL.ui.downloadText(JSON.stringify(set, null, 1), 'wdl-parametre-seti-' + new Date().toISOString().slice(0, 10) + '.json', 'application/json');
+      WDL.ui.downloadText(JSON.stringify(set, null, 1), 'wdl-parametre-seti-' + OrtakZaman.yerelGun() + '.json', 'application/json');
       rerender(__('Parametre seti indirildi ({0} değer). Dosya yalnız bu cihaza kaydedildi.', [P.DEFS.length]));
     }
     if (a === 'import') {

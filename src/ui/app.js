@@ -367,7 +367,7 @@
     var a = document.createElement('a');
     var safe = store.plan.name.replace(/[^\wçğıöşüÇĞİÖŞÜ-]+/g, '_').slice(0, 40);
     a.href = URL.createObjectURL(blob);
-    a.download = 'wdl-' + safe + '-v' + store.plan.version + '-' + new Date().toISOString().slice(0, 10) + '.json';
+    a.download = 'wdl-' + safe + '-v' + store.plan.version + '-' + OrtakZaman.yerelGun() + '.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     toast({ text: __('JSON yedek indirildi. Dosya yalnızca bu cihaza kaydedildi.') });
@@ -495,7 +495,7 @@
       if (a === 'export') exportJson(); if (a === 'import') importJson();
       if (a === 'stocksets') WDL.stockViews.setsDialog(); if (a === 'stockjson') ui.importStockJson();
       if (a === 'wsexp') WDL.workspace.exportAll().then(function (bdl) {
-        ui.downloadText(JSON.stringify(bdl), 'wdl-tam-yedek-' + new Date().toISOString().slice(0, 10) + '.json', 'application/json');
+        ui.downloadText(JSON.stringify(bdl), 'wdl-tam-yedek-' + OrtakZaman.yerelGun() + '.json', 'application/json');
         var sm = WDL.workspace.summary(bdl); toast({ text: __('Tam yedek indirildi: {0} plan, {1} stok seti, {2} sipariş seti, {3} senaryo.', [sm.plans, sm.stock, sm.orders, sm.scenarios]) });
       });
       if (a === 'wsimp') {
