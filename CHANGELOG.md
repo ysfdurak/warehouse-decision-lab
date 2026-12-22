@@ -1,5 +1,12 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-22 · günlük akış: bütün operasyonlar aynı saatte
+
+- **Yeni ekran, Günlük Akış (R24):** mal kabul, yerleştirme, ikmal, toplama, paketleme ve yükleme aynı saatte çalışır. Kabul edilen palet stoğa geçer, gözde ürün yoksa tur ikmali bekler, yerleştirme ve ikmal aynı forkliftleri paylaşır, geciken toplama aracı bekletir.
+- **Darboğaz, ekleyerek bulunur:** her kaynağa bir tane eklenip gün yeniden çalıştırılır; sonucu en çok iyileştiren kaynak yazılır. Doluluk yüzdesi tek başına ölçü değildir.
+- **Zaman nereye gidiyor:** siparişin akış süresi değer katan iş, gerekli hareket ve bekleme olarak ayrılır; toplamacı ve forklift saatleri dökülür.
+- **Kural denemesi:** toplama sırası, forklift önceliği ve ikmal zamanının 18 birleşimi kaynak eklemeden denenir.
+
 ## Yayınlanmamış — 2026-12-22 · sevkiyat gün gün
 
 - **Sevkiyat gün gün hesaplanıyor (R20.8):** 20 günlük sipariş seti artık tek güne yığılmıyor. Her gün kendi siparişiyle, kendi dalgalarında hesaplanır; akşam sığmayan sipariş ertesi günün ilk dalgasına yaşıyla devreder. Ekran dönem özetini, gün listesini ve alanın en dolu olduğu günün dalgalarını gösterir.

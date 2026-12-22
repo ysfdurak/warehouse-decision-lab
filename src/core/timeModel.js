@@ -211,5 +211,5 @@
     return __('{0} sa', [(sec / 3600).toFixed(1).replace('.', ',')]);
   }
 
-  WDL.timeModel = { sensitivity: sensitivity, LIMITS: LIMITS, capByType: capByType, DEFAULTS: DEFAULTS, TYPE_PRESETS: TYPE_PRESETS, forType: forType, normalize: normalize, check: check, compute: compute, moveEconomics: moveEconomics, fmtDuration: fmtDuration };
+  WDL.timeModel = { partSeconds: partSeconds, sensitivity: sensitivity, LIMITS: LIMITS, capByType: capByType, DEFAULTS: DEFAULTS, TYPE_PRESETS: TYPE_PRESETS, forType: forType, normalize: normalize, check: check, compute: compute, moveEconomics: moveEconomics, fmtDuration: fmtDuration };
 })(globalThis.WDL = globalThis.WDL || {});

@@ -126,6 +126,18 @@ def tarama(browser):
     pg.click('[data-daylist] summary'); g = 0 if D['busiest'] != 0 else 1
     pg.click(f'[data-flb=outday][data-day="{g}"]'); pg.wait_for_timeout(200)
     check('Sevkiyat: günler listesinden seçilen günün dalgaları açılır', pg.evaluate("WDL.flowViews.state.out.res.orders") == D['sums'][g] and pg.evaluate("WDL.flowViews.state.out.days.days[%d].date" % g) in pg.inner_text('[data-ob=dayTitle]'))
+    # R24: günlük akış; mal kabul → stok → toplama → yükleme aynı saatte
+    git('dayflow'); check('Günlük Akış: mal kabul verisi yoksa açıkça yazar', 'Mal kabul verisi yok' in pg.inner_text(MOD) or pg.evaluate('!!WDL.flowViews.state.inb.rows'))
+    pg.click('[data-dfb=syn]'); pg.wait_for_timeout(200); pg.fill('#df_pickers', '1'); pg.fill('#df_packers', '1'); pg.click('[data-dfb=run]'); pg.wait_for_timeout(1200)
+    G = pg.evaluate("(() => { const D = WDL.dayViews.state, x = D.res; return x && { done: x.done, all: x.orders + D.d.noStockOrders, late: x.lateMin, put: x.putaway, left: x.putawayLeft + x.noSpace, pal: D.d.inbound.pallets, bn: D.bn.rows.length, sum: Object.values(x.parts).reduce((a, b) => a + b, 0), lead: x.avgLeadH }; })()")
+    check('Günlük Akış: gün çalışır, sayılar ekranla aynı, palet kaybolmaz (R24)', G and pg.inner_text('[data-dfk=done]') == f"{G['done']} / {G['all']}" and G['put'] + G['left'] == G['pal'] and G['bn'] == 5 and abs(G['sum'] - G['lead']) < 1e-6, G)
+    check('Günlük Akış: sonuç cümlesi, darboğaz ve en büyük kayıp yazar', pg.locator('[data-dfv]').count() == 1 and pg.locator('[data-dft=bn] tr').count() == 6 and 'En büyük kayıp' in pg.inner_text('[data-dfw]'))
+    pg.click('[data-dfb=rules]'); pg.wait_for_timeout(1500)
+    check('Günlük Akış: 18 kural denenir, şimdiki kural işaretli (R24.6)', pg.evaluate('WDL.dayViews.state.rules.length') == 18 and pg.locator('[data-dfr]').count() == 1 and 'şimdiki' in pg.inner_text(MOD))
+    pg.fill('#df_pickers', '1.5'); pg.click('[data-dfb=run]'); pg.wait_for_timeout(500)
+    check('Günlük Akış: geçersiz toplamacı sayısı reddedilir, eski sonuç kalmaz', 'tam sayı olmalı' in gorunur_ileti() and pg.evaluate('WDL.dayViews.state.res') is None, gorunur_ileti())
+    pg.fill('#df_pickers', ''); pg.click('[data-dfb=run]'); pg.wait_for_timeout(1200); pg.evaluate('WDL.simViews.state.time.moveMin = 9'); git('dayflow')
+    check('Günlük Akış: süre ayarı değişince sonuç "güncel değil" der', 'güncel değil' in pg.inner_text(MOD)); pg.evaluate('WDL.simViews.state.time.moveMin = 4')
     # M87: hatalı kalemde eski tutar kalmaz
     pg.evaluate('WDL.simViews.state.time.hourlyCost = 250'); git('results'); bas('[data-sim=cmprun]'); bas('[data-lab=finrun]'); pg.fill('#finItems', 'Raf;-5000;0'); bas('[data-lab=finrun]')
     check('Yatırım: hatalı kalemde eski tutarlar ekrandan kalkar, neden yazar (M87)', 'toplam yatırım (yenileme dahil)' not in pg.inner_text(MOD) and 'Yatırım kalemi 1' in gorunur_ileti(), gorunur_ileti())
@@ -211,6 +223,8 @@ def ingilizce(browser):
     for v in ['inbound', 'outbound']:
         pg.evaluate("v => WDL.ui.showView(v)", v); pg.wait_for_timeout(500)
         bas('[data-flb=inbsyn]', 800); bas('[data-flb=inbrun]', 2500); bas('[data-flb=outrun]', 2500); topla(v)
+    pg.evaluate("WDL.ui.showView('dayflow')"); pg.wait_for_timeout(500); bas('[data-dfb=run]', 2000); bas('[data-dfb=rules]', 2000)
+    pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); topla('günlük akış')
     for v in ['overview', 'layout', 'address', 'params', 'data']:
         pg.evaluate("v => WDL.ui.showView(v)", v); pg.wait_for_timeout(700)
         pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); topla(v)

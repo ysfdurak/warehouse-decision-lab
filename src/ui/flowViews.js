@@ -144,5 +144,5 @@
     } catch (err) { F.msg = __('Hata: {0}', [err.message]); rerender(); }
   }
 
-  WDL.flowViews = { IDS: ['inbound', 'outbound'], render: function (id, el) { WDL.simViews.ensure().then(function () { if (id === 'inbound') renderInbound(el); else renderOutbound(el); }); }, onClick: onClick, state: F };
+  WDL.flowViews = { IDS: ['inbound', 'outbound'], prereq: prereq, missBox: missBox, render: function (id, el) { WDL.simViews.ensure().then(function () { if (id === 'inbound') renderInbound(el); else renderOutbound(el); }); }, onClick: onClick, state: F };
 })(globalThis.WDL = globalThis.WDL || {});

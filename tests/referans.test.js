@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('path');
 require(path.join(__dirname, '..', 'src', 'i18n', 'i18n.js'));
-['util', 'geometry', 'addressFormat', 'capacity', 'model', 'history', 'templates', 'validation', 'ops', 'addressing', 'stock', 'network', 'orders', 'slotting', 'picking', 'routing', 'heat', 'pickPath', 'timeModel', 'analysis', 'opsAnalysis', 'toolsKit', 'finance', 'flows', 'scene3d', 'serialization', 'params', 'sample']
+['util', 'geometry', 'addressFormat', 'capacity', 'model', 'history', 'templates', 'validation', 'ops', 'addressing', 'stock', 'network', 'orders', 'slotting', 'picking', 'routing', 'heat', 'pickPath', 'timeModel', 'analysis', 'opsAnalysis', 'toolsKit', 'finance', 'flows', 'dayFlow', 'scene3d', 'serialization', 'params', 'sample']
   .forEach((f) => require(path.join(__dirname, '..', 'src', 'core', f + '.js')));
 const { addressing: A, stock: ST, network: NW, orders: OR, slotting: SL, picking: PK, timeModel: TM, analysis: AN, opsAnalysis: OP, history: H, sample } = globalThis.WDL;
 

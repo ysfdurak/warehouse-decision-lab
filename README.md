@@ -30,9 +30,9 @@ Kaynağı değiştirdikten sonra tek dosyayı yeniden üretmek için: `node tool
 ## Testler
 
 ```bash
-node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js    # 136 çekirdek + 2 MCP testi + 8 referans senaryosu (cevabı elle bilinen; bağımlılıksız)
-python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json   # 39 ekran denetimi (önce: python3 -m http.server -d dist 8097)
-python3 tests/ui_smoke.py                            # 249 tarayıcı etkileşim kontrolü (Türkçe ve İngilizce) (Playwright + Chrome gerekir)
+node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js    # 140 çekirdek + 2 MCP testi + 8 referans senaryosu (cevabı elle bilinen; bağımlılıksız)
+python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json   # 43 ekran denetimi (önce: python3 -m http.server -d dist 8097)
+python3 tests/ui_smoke.py                            # 255 tarayıcı etkileşim kontrolü (Türkçe ve İngilizce) (Playwright + Chrome gerekir)
 python3 -m unittest tests/test_python_sqlite.py      # Python: dönüştürücü, JS ile ortak sözleşme, JSON şemaları
 node tools/make-fixtures.js                          # örnekleri ve sözleşme dosyasını yeniden üret
 python3 tests/ui_smoke.py --file dist/wdl.html       # aynı testler tek dosya sürümüne karşı
@@ -64,6 +64,7 @@ wdl/
 │  │  ├─ xlsx.js              bağımlılıksız Excel (.xlsx) okuyucu
 │  │  ├─ templates.js         şablonla toplu raf–koridor üretimi
 │  │  ├─ validation.js        fiziksel doğrulama kuralları
+│  │  ├─ dayFlow.js           uçtan uca gün (R24): bütün operasyonlar aynı saatte, darboğaz ve akış süresi
 │  │  ├─ concepts.js          konsept karşılaştırması (R23): klasik / sorter / AS/RS / karma; talepten kadro, yatırım, NPV
 │  │  ├─ params.js            parametre seti: kural değerlerinin tek kaydı, dışa/içe aktarım
 │  │  ├─ scene3d.js           3B sahne listesi: plan + stok → çizim kayıtları, koli ölçüsü, tur karesi

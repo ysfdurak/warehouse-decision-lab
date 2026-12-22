@@ -27,6 +27,7 @@
     { id: 'view3d', name: __('3B Görünüm'), status: 'ready', phase: 6 },
     { id: 'inbound', name: __('Mal Kabul'), status: 'ready', phase: 5 },
     { id: 'outbound', name: __('Sevkiyat'), status: 'ready', phase: 5 },
+    { id: 'dayflow', name: __('Günlük Akış'), status: 'ready', phase: 7 },
     { id: 'params', name: __('Parametreler'), status: 'ready', phase: 6 },
     { id: 'results', name: __('Sonuçlar ve Karşılaştırma'), status: 'ready', phase: 4,
       purpose: __('Alternatif yerleşim ve adresleme senaryolarını yan yana karşılaştırmak.'),
