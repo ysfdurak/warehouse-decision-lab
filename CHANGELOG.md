@@ -3,6 +3,7 @@
 ## Yayınlanmamış — 2026-12-22 · Günlük Akış'ta bütün operasyonlar
 
 - **On operasyon aynı günde:** mal kabul, yerleştirme, ikmal, toplama, koridor sıkışması, ayrıştırma, paketleme, yükleme, iade ve sayım. "Bütün operasyonları örnek değerlerle aç" hepsini tek tuşla çalıştırır; boş bırakılan operasyon güne girmez.
+- **Hacim çarpanı (R24.15):** sipariş 2 ya da 10 katına çıkınca nerede tıkanıldığı aynı ekranda denenir.
 - **Denemeler yan yana:** sonuç adıyla ve ayarlarıyla saklanır; kişi, işçilik, bitmeyen sipariş, gecikme ve darboğaz karşılaştırılır. Koşulları farklı denemeler uyarılır.
 - **Bütün dönemi çalıştır:** aynı kaynaklar seçili dönemin her gününde denenir; kaç günde yetişmediği ve en sık darboğaz yazılır.
 

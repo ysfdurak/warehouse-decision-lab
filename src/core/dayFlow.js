@@ -31,6 +31,7 @@
  *        Zamanı: boşta kalınca ya da vardiya başında önce.
  *  R24.14 Koridor sıkışması (istenirse): R14 bekleme payı, o günün turları ve toplamacı sayısıyla hesaplanıp tur süresine eklenir;
  *        toplamacı eklenince pay da yeniden hesaplanır.
+ *  R24.15 Hacim çarpanı: siparişler kopyalanarak k katına çıkar; stok, araç, iade ve sayım değişmez.
  */
 (function (WDL) {
   'use strict';
@@ -273,5 +274,16 @@
     return out.sort(function (x, y) { return cmp(x, y) || (y.current ? 1 : 0) - (x.current ? 1 : 0); });
   }
 
-  WDL.dayFlow = { DEFAULTS: DEFAULTS, RULES: RULES, STAGE: STAGE, run: run, prepare: prepare, bottleneck: bottleneck, tryRules: tryRules, compare: cmp };
+  /** R24.15 Hacim denemesi: siparişler k katına çıkar (kopya sipariş, aynı gün ve ürünler); kesirli kat için siparişlerin o payı eklenir */
+  function scaleOrders(lines, k) {
+    if (!(k > 0) || k === 1) return lines;
+    var by = WDL.orders.byOrder({ lines: lines }), ids = Object.keys(by), out = [];
+    ids.forEach(function (id, i) {
+      var n = Math.floor(k) + (Math.floor((i + 1) * (k % 1) + 1e-9) > Math.floor(i * (k % 1) + 1e-9) ? 1 : 0);
+      for (var c = 0; c < n; c++) by[id].forEach(function (l) { out.push(c ? Object.assign({}, l, { orderId: id + '·' + (c + 1) }) : l); });
+    });
+    return out;
+  }
+
+  WDL.dayFlow = { scaleOrders: scaleOrders, DEFAULTS: DEFAULTS, RULES: RULES, STAGE: STAGE, run: run, prepare: prepare, bottleneck: bottleneck, tryRules: tryRules, compare: cmp };
 })(globalThis.WDL = globalThis.WDL || {});

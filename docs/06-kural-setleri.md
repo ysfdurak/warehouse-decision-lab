@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **228** kural: ✅ 42 · 🟡 169 · ⬜ 17.
+Toplam **229** kural: ✅ 42 · 🟡 170 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -22,7 +22,7 @@ Toplam **228** kural: ✅ 42 · 🟡 169 · ⬜ 17.
 
 | Etki | ✅ | 🟡 | ⬜ |
 |---|---|---|---|
-| Sonuç | 13 | 120 | 11 |
+| Sonuç | 13 | 121 | 11 |
 | Doğrulama | 2 | 17 | 0 |
 | Kod/görünüm | 27 | 32 | 6 |
 
@@ -31,7 +31,7 @@ Toplam **228** kural: ✅ 42 · 🟡 169 · ⬜ 17.
 - **⌨ Ekranda girilir**: değer ilgili ekranda plan ya da çalışma bazında girilir (toplama tipleri, bölgeler, kapasite, mal kabul kuralı vb.).
 - İşaretsiz 🟡 kural bir **davranıştır** (hesabın nasıl yapıldığı). Bunlar seçenek olarak sunulmadıkça kodda tek biçimde çalışır; karar gerektirenler yalnız bunlardır.
 
-Sonucu değiştiren 120 geçici kuralın 12'i R23'te ve 14'i R24'te (yeni hesaplar). Kalan 94 kuralın dağılımı: ⚙ parametre **44** · ⌨ ekranda girilir **19** · davranış **31**.
+Sonucu değiştiren 121 geçici kuralın 12'i R23'te ve 15'i R24'te (yeni hesaplar). Kalan 94 kuralın dağılımı: ⚙ parametre **44** · ⌨ ekranda girilir **19** · davranış **31**.
 
 Davranış kuralları (seçenek ya da karar bekleyenler): R5.3, R6.6, R6.9, R6.11, R6.13, R6.17, R6.18, R7.7, R7.8, R7.10, R7.12, R7.13, R7.17, R7.18, R7.20, R7.21, R7.28, R7.29, R7.31, R8.2, R13.2, R14.1, R14.2, R14.4, R16.2, R17.1, R20.8, R21.7, R21.8, R12.6, R11.5
 
@@ -378,6 +378,7 @@ github.com/puenka/multiphase-batching-heuristics). Değer bir depoya özgü değ
 | R24.12 | İade | Vardiyaya eşit yayılır; görevli yoksa boşta kalan toplamacı işler (3 dk). Satılabilir pay (%80) gözden aynı gün toplanabilir; tur iadeyi beklemez | 🟡 ⚙ | Sonuç |
 | R24.13 | Sayım | En çok istenen SKU'dan başlar, göz başı 2 dk; sayılan gözden o sırada ürün alınmaz; boşta kalınca ya da vardiya başında | 🟡 ⚙ | Sonuç |
 | R24.14 | Sıkışma | İstenirse R14 bekleme payı günün turları ve toplamacı sayısıyla hesaplanıp tur süresine eklenir | 🟡 ⌨ | Sonuç |
+| R24.15 | Hacim çarpanı | Siparişler kopyalanarak k katına çıkar; stok, araç, iade ve sayım değişmez, bu yüzden yüksek katta ürün eksiği de görünür | 🟡 ⌨ | Sonuç |
 
 **Dönem denemesi:** bütün günler (en çok 60) aynı kaynaklarla çalışır; her gün aynı stok ve araç listesiyle başlar. **Denemeler:** sonuç ayarlarıyla saklanır, yan yana karşılaştırılır.
 

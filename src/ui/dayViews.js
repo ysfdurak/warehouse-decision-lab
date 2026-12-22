@@ -6,7 +6,7 @@
 (function (WDL) {
   'use strict';
   var store = WDL.store, FL = WDL.flows, DF = WDL.dayFlow, TM = WDL.timeModel, U = WDL.util;
-  var D = { date: '', pickers: '', forklifts: '', inDocks: '', outDocks: '', packers: '', packSec: DF.DEFAULTS.packSec, pickRule: 'due', forkRule: 'ready', replRule: 'demand', spread: false, sorters: '', sortRate: DF.DEFAULTS.sortRate, returns: '', returners: '', returnMin: DF.DEFAULTS.returnMin, resale: DF.DEFAULTS.resale, counts: '', countMin: DF.DEFAULTS.countMin, countRule: 'idle', congest: false, trials: null, period: null, opsOpen: false, res: null, bn: null, rules: null, d: null, r: null, msg: '', open: false, at: null };
+  var D = { date: '', pickers: '', forklifts: '', inDocks: '', outDocks: '', packers: '', packSec: DF.DEFAULTS.packSec, pickRule: 'due', forkRule: 'ready', replRule: 'demand', spread: false, sorters: '', sortRate: DF.DEFAULTS.sortRate, returns: '', returners: '', returnMin: DF.DEFAULTS.returnMin, resale: DF.DEFAULTS.resale, volume: 1, counts: '', countMin: DF.DEFAULTS.countMin, countRule: 'idle', congest: false, trials: null, period: null, opsOpen: false, res: null, bn: null, rules: null, d: null, r: null, msg: '', open: false, at: null };
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function n1(x) { return x === null || x === undefined || !isFinite(x) ? '—' : U.round(x, 1).toLocaleString('tr-TR'); }
   function n0(x) { return Math.round(x).toLocaleString('tr-TR'); }
@@ -33,13 +33,13 @@
 
   function render(el) {
     if (S().busy) { el.innerHTML = '<div class="page"><h1>' + __('Hesaplanıyor…') + '</h1><p>' + esc(S().busy) + '</p></div>'; return; }
-    var h = '<div class="page"><h1>' + __('Günlük Akış') + '</h1><p class="lead">' + __('Mal kabul, yerleştirme, ikmal, toplama, paketleme ve yükleme aynı saatte çalışır; bir adımın gecikmesi sonrakine geçer. Darboğazı ve zamanın nereye gittiğini gösterir.') + '</p>';
+    var h = '<div class="page"><h1>' + __('Günlük Akış') + '</h1><p class="lead">' + __('Mal kabulden iadeye on operasyon aynı saatte çalışır; bir adımın gecikmesi sonrakine geçer. Darboğazı ve zamanın nereye gittiğini gösterir.') + '</p>';
     var miss = WDL.flowViews.prereq(true);
     if (miss.length) { el.innerHTML = h + WDL.flowViews.missBox(miss) + '</div>'; return; }
     var a = auto(), ds = dates(), I = WDL.flowViews.state.inb, trucks = I.rows ? new Set(I.rows.map(function (x) { return x.truck; })).size : 0;
     var custom = D.pickRule !== 'due' || D.forkRule !== 'ready' || D.replRule !== 'demand' || D.spread;
     h += '<div class="card"><div class="form" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' + (ds.length ? '<div class="field"><label for="df_date">' + __('Gün') + '</label><select id="df_date" data-df="date"><option value="">' + __('En yoğun gün') + '</option>' + ds.map(function (d) { return '<option' + (d === D.date ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select></div>' : '')
-      + num('pickers', __('Toplamacı'), D.pickers, a.pickers || __('boş = iş yükünden')) + num('forklifts', __('Forklift'), D.forklifts, a.forklifts) + num('inDocks', __('Mal kabul kapısı'), D.inDocks, a.inDocks) + num('outDocks', __('Yükleme kapısı'), D.outDocks, a.outDocks) + '</div>'
+      + num('volume', __('Hacim (kat)'), D.volume, 1, 0.1) + num('pickers', __('Toplamacı'), D.pickers, a.pickers || __('boş = iş yükünden')) + num('forklifts', __('Forklift'), D.forklifts, a.forklifts) + num('inDocks', __('Mal kabul kapısı'), D.inDocks, a.inDocks) + num('outDocks', __('Yükleme kapısı'), D.outDocks, a.outDocks) + '</div>'
       + '<p class="hint" data-df-inb="1">' + (trucks ? __('Mal kabul: {0} araç, {1} palet ({2}).', [trucks, I.rows.length, esc(I.name)]) : __('Mal kabul verisi yok: gün yalnız sevkiyat tarafıyla hesaplanır.')) + ' <button type="button" class="btn" data-dfb="syn">' + (trucks ? __('Yeniden sentetik üret') : __('Sentetik araç üret')) + '</button> <a href="#" data-go="inbound">' + __('Mal Kabul ekranı') + '</a></p>'
       + opsBlock(trucks) + '<details' + (D.open || custom ? ' open' : '') + ' data-df-more="1"><summary><b>' + __('Kurallar') + '</b> <span class="hint">' + __('toplama sırası, forklift önceliği ve ikmal zamanı') + '</span></summary><div class="form" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-top:8px">'
       + sel('pickRule', __('Toplama sırası'), DF.RULES.pick, D.pickRule) + sel('forkRule', __('Forklift önceliği'), DF.RULES.fork, D.forkRule) + sel('replRule', __('İkmal ne zaman'), DF.RULES.repl, D.replRule)+ '</div><label class="check" style="margin-top:6px"><input type="checkbox" data-df="spread"' + (D.spread ? ' checked' : '') + '> ' + __('Siparişler gün içinde dalga dalga gelsin (kapalı: hepsi vardiya başında hazır)') + '</label></details>'
@@ -73,7 +73,7 @@
       res: [r.pickers, r.forklifts, r.inDocks, r.outDocks, r.sorters || 0, r.packers || 0, r.returners || 0], set: trialSet() }]).slice(-12);
     return storeTrials();
   }
-  var SET = ['date', 'pickers', 'forklifts', 'inDocks', 'outDocks', 'packers', 'packSec', 'pickRule', 'forkRule', 'replRule', 'spread', 'sorters', 'sortRate', 'returns', 'returners', 'returnMin', 'resale', 'counts', 'countMin', 'countRule', 'congest'];
+  var SET = ['date', 'pickers', 'forklifts', 'inDocks', 'outDocks', 'packers', 'packSec', 'pickRule', 'forkRule', 'replRule', 'spread', 'sorters', 'sortRate', 'returns', 'returners', 'returnMin', 'resale', 'counts', 'countMin', 'countRule', 'congest', 'volume'];
   function trialSet() { var o = {}; SET.forEach(function (k) { o[k] = D[k]; }); return o; }
   function storeTrials() { return WDL.db.setSetting('gunDeneme:' + store.plan.lineageId, D.trials).catch(function (e) { console.error(e); }); }
   function loadTrials() {
@@ -84,10 +84,10 @@
     var T = D.trials || [], can = D.res; if (!T.length && !can) return '';
     var h = '<h3 style="margin-top:20px">' + __('Denemeler yan yana') + '</h3>' + (can ? '<div class="card"><div class="form" style="grid-template-columns:minmax(0,2fr) auto;align-items:end"><div class="field"><label for="dfTrial">' + __('Bu denemenin adı') + '</label><input type="text" id="dfTrial" maxlength="60" placeholder="' + __a('ör. 2 forklift, ikmal sabah') + '"></div><button type="button" class="btn" data-dfb="keep">' + __('Bu sonucu sakla') + '</button></div></div>' : '');
     if (!T.length) return h + '<p class="hint">' + __('Bir sonucu saklayın, kaynağı ya da kuralı değiştirip yeniden çalıştırın; ikisi burada karşılaştırılır.') + '</p>';
-    var mix = T.some(function (t) { return t.date !== T[0].date || t.orders !== T[0].orders || t.ops !== T[0].ops; }), best = T.slice().sort(DF.compare)[0];
+    var mix = T.some(function (t) { return t.date !== T[0].date || t.orders !== T[0].orders || t.ops !== T[0].ops; }), best = T.slice().sort(function (a, b) { return DF.compare(a, b) || a.people - b.people; })[0];
     h += (mix ? '<div class="info warn" data-dft="mix" style="margin-top:8px">' + __('Denemelerin günü, sipariş sayısı ya da açık operasyonları aynı değil; farkın nedeni bunlar da olabilir.') + '</div>' : '') + '<div style="overflow:auto"><table class="simple" data-dft="trials"><tr><th>' + __('Deneme') + '</th><th>' + __('Gün') + '</th><th>' + __('Operasyon') + '</th><th>' + __('Kişi') + '</th><th>' + __('İşçilik / gün') + '</th><th>' + __('Biten') + '</th><th>' + __('Bitmeyen sipariş') + '</th><th>' + __('Gecikme') + '</th><th>' + __('Akış süresi') + '</th><th>' + __('Darboğaz') + '</th><th></th></tr>' + T.map(function (t, i) {
       return '<tr' + (T.length > 1 && t === best ? ' style="background:var(--ok-weak)"' : '') + '><td><b translate="no">' + esc(t.name) + '</b>' + (T.length > 1 && t === best ? ' <span class="badge">' + __('en iyi sonuç') + '</span>' : '') + '</td><td>' + esc(t.date || '—') + '</td><td>' + t.ops + ' / 10</td><td title="' + __a('toplamacı {0}, forklift {1}, mal kabul kapısı {2}, yükleme kapısı {3}, ayrıştırma {4}, paketleme {5}, iade {6}', t.res) + '">' + t.people + '</td><td>' + (t.cost === null ? '—' : n0(t.cost) + ' TL') + '</td><td>' + t.done + '</td><td>' + t.unfinished + '</td><td>' + n0(t.lateMin) + ' ' + __('dk') + '</td><td>' + TM.fmtDuration(t.avgLeadH * 3600) + '</td><td>' + esc(t.bn || __('yok')) + '</td><td style="white-space:nowrap"><button type="button" class="btn" data-dfb="load" data-i="' + i + '">' + __('Aç') + '</button> <button type="button" class="btn" data-dfb="drop" data-i="' + i + '" aria-label="' + __a('{0} denemesini sil', [t.name]) + '">✕</button></td></tr>';
-    }).join('') + '</table></div><p class="hint">' + __('"Aç" o denemenin ayarlarını forma geri yükler. Sıralama: önce bitmeyen sipariş, sonra gecikme, sonra akış süresi. En iyi sonuç en ucuzu olmayabilir; kişi ve işçilik sütununa bakın. Son 12 deneme bu tarayıcıda saklanır.') + '</p>';
+    }).join('') + '</table></div><p class="hint">' + __('"Aç" o denemenin ayarlarını forma geri yükler. Sıralama: önce bitmeyen sipariş, sonra gecikme, sonra akış süresi; eşitlikte az kişi. En iyi sonuç en ucuzu olmayabilir; kişi ve işçilik sütununa bakın. Son 12 deneme bu tarayıcıda saklanır.') + '</p>';
     return h;
   }
   function periodBlock() {
@@ -122,7 +122,7 @@
   }
 
   /** Günü etkileyen ama toplama damgasında olmayan ayarlar: süre ve kaynak değerleri, mal kabul ve sevkiyat ekranı */
-  function setKey() { var I = WDL.flowViews.state.inb, O = WDL.flowViews.state.out, f = function (o) { var q = {}; Object.keys(o).forEach(function (k) { if (['rows', 'res', 'days', 'day', 'dayOpen'].indexOf(k) < 0) q[k] = o[k]; }); return q; }; return JSON.stringify([S().time, f(I), I.rows ? I.rows.length : 0, f(O), S().batchSize, S().batching, S().strategy, S().pickSource, ['date', 'pickers', 'forklifts', 'inDocks', 'outDocks', 'packers', 'packSec', 'pickRule', 'forkRule', 'replRule', 'spread', 'sorters', 'sortRate', 'returns', 'returners', 'returnMin', 'resale', 'counts', 'countMin', 'countRule', 'congest'].map(function (k) { return D[k]; })]); }
+  function setKey() { var I = WDL.flowViews.state.inb, O = WDL.flowViews.state.out, f = function (o) { var q = {}; Object.keys(o).forEach(function (k) { if (['rows', 'res', 'days', 'day', 'dayOpen'].indexOf(k) < 0) q[k] = o[k]; }); return q; }; return JSON.stringify([S().time, f(I), I.rows ? I.rows.length : 0, f(O), S().batchSize, S().batching, S().strategy, S().pickSource, ['date', 'pickers', 'forklifts', 'inDocks', 'outDocks', 'packers', 'packSec', 'pickRule', 'forkRule', 'replRule', 'spread', 'sorters', 'sortRate', 'returns', 'returners', 'returnMin', 'resale', 'counts', 'countMin', 'countRule', 'congest', 'volume'].map(function (k) { return D[k]; })]); }
   function staleBox() { var t = api().staleNote(D.st); return t || (D.key !== setKey() ? '<div class="info warn" data-stale="1" style="margin:8px 0">' + __('{0}Bu sonuç güncel değil:{1} süre, kaynak ya da kural ayarları değişti. Yeniden çalıştırın.', ['<b>', '</b>']) + '</div>' : ''); }
 
   function kpi(b, s, c, id) { return '<div><b' + (id ? ' data-dfk="' + id + '"' : '') + (c ? ' style="color:' + c + '"' : '') + '>' + b + '</b><span>' + s + '</span></div>'; }
@@ -174,7 +174,10 @@
     if (!all) D.res = D.bn = D.rules = null; D.period = null;   // hatalı girişte eski sonuç ekranda kalmasın
     need(D.pickers, __('Toplamacı'), 1, 500, true); need(D.forklifts, __('Forklift'), 1, 200, true); need(D.inDocks, __('Mal kabul kapısı'), 1, 200, true); need(D.outDocks, __('Yükleme kapısı'), 1, 200, true); need(D.packers, __('Paketleyici'), 0, 500, true); need(D.packSec, __('Sipariş başı paketleme (sn)'), 0, 3600);
     need(D.sorters, __('Ayrıştırma istasyonu'), 0, 500, true); need(D.sortRate, __('İstasyon hızı (adet/saat)'), 1, 100000); need(D.returns, __('İade (ürün/gün)'), 0, 20000, true); need(D.returners, __('İade görevlisi'), 0, 500, true); need(D.returnMin, __('İade başı süre (dk)'), 0, 240); need(D.resale, __('Yeniden satılabilir pay (%)'), 0, 100); need(D.counts, __('Sayılacak göz (SKU/gün)'), 0, 20000, true); need(D.countMin, __('Göz başı sayım (dk)'), 0, 240);
-    var ctx = Object.assign({ assignment: A.assignmentFor(s.pickSource).assignment }, A.baseCtx()), op = outOpts(), days = FL.outboundDays(ctx, op);
+    need(D.volume, __('Hacim (kat)'), 0.1, 100);
+    var ctx = Object.assign({ assignment: A.assignmentFor(s.pickSource).assignment }, A.baseCtx()), op = outOpts(); ctx.orderSet = Object.assign({}, ctx.orderSet, { lines: DF.scaleOrders(ctx.orderSet.lines, D.volume || 1) });
+    if (Object.keys(WDL.orders.byOrder(ctx.orderSet)).length > 200000) throw new Error(__('Hacim çok büyük: en çok 200.000 sipariş denenebilir.'));
+    var days = FL.outboundDays(ctx, op);
     if (!days.days.length) throw new Error(__('Seçilen dönemde sipariş yok.'));
     var day = D.date && days.days.filter(function (x) { return x.date === D.date; })[0];
     if (!day) day = days.days.slice().sort(function (x, y) { return y.res.pallets - x.res.pallets || y.res.orders - x.res.orders; })[0];
@@ -200,6 +203,8 @@
     if (k === 'all') {
       var J = WDL.flowViews.state.inb, nO = Math.max(1, Math.round(WDL.orders.summary(api().orders()).orders / Math.max(1, dates().length)));
       if (!J.rows) { J.rows = FL.syntheticInbound(store.stock.plan, { trucks: J.trucks || 12, from: J.from, to: J.to }); J.name = __('sentetik'); J.res = null; }
+      if (!(D.volume > 1) && nO < 100) { D.volume = Math.round(300 / nO); D.msg = __('Verinizde günde {0} sipariş var; darboğaz görünsün diye hacim {1} katına çıkarıldı. "Hacim" kutusuna 1 yazarsanız kendi hacminiz çalışır.', [nO, D.volume]); }
+      nO = Math.round(nO * (D.volume || 1));
       if (!(D.sorters > 0)) D.sorters = 1; if (!(D.packers > 0)) D.packers = 1; if (!(D.returns > 0)) D.returns = Math.max(3, Math.round(nO * 0.1)); if (!(D.counts > 0)) D.counts = 20;
       D.congest = true; D.opsOpen = true; k = 'run';
     }

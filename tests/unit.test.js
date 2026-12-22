@@ -1377,6 +1377,12 @@ test('uçtan uca gün R24.11–R24.13: ayrıştırma, iade ve sayım aynı saatt
   near(f.waves[0].ready, 9.25, 'sayılan gözden ürün alınmaz'); near(g.waves[0].ready, 9, 'boşta sayım'); assert.equal(f.counts.done, 1); assert.equal(g.counts.done, 1);
   [x, y, z, f, g].forEach((q) => near(q.labor.walkH + q.labor.handleH + q.labor.crowdH + q.labor.lossH + q.labor.countH + q.labor.returnH + q.labor.idleH, 8 * q.r.pickers, 'toplamacı saati tam bölünür'));
 });
+test('uçtan uca gün R24.15: hacim çarpanı siparişi k katına çıkarır, gün ve ürün değişmez', () => {
+  const L = [1, 2, 3, 4].flatMap((i) => [{ orderId: 'O' + i, sku: 'A', qty: 1, date: 'd' + i }, { orderId: 'O' + i, sku: 'B', qty: 2, date: 'd' + i }]);
+  const n = (k) => new Set(DF.scaleOrders(L, k).map((l) => l.orderId)).size;
+  assert.deepEqual([1, 2, 2.5, 0.5].map(n), [4, 8, 10, 2]); assert.equal(DF.scaleOrders(L, 1), L);
+  assert.equal(DF.scaleOrders(L, 3).filter((l) => l.date === 'd2' && l.sku === 'B').length, 3);
+});
 test('uçtan uca gün R24.14: sıkışma payı tur süresine eklenir, toplamacı sayısıyla yeniden hesaplanır', () => {
   const [d, r] = mini({ tours: [tour('A', { S: 1 }, 1)], orders: { A: ord() }, stock: { pick: { S: 9 }, reserve: {}, face: { S: 1 } } }, { congest: true });
   d.congestion = (n) => 0.1 * n; const a = DF.run(d, r), b = DF.run(d, Object.assign({}, r, { pickers: 2 }));
