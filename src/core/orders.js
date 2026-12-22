@@ -59,7 +59,8 @@
   }
 
   function exportCsv(set) {
-    return U.csvText([['siparis_no', 'sku', 'miktar', 'tarih']].concat(set.lines.map(function (l) { return [l.orderId, l.sku, l.qty, l.date || '']; })));
+    var k = set.lines.some(function (l) { return l.channel; });
+    return U.csvText([['siparis_no', 'sku', 'miktar', 'tarih'].concat(k ? ['kanal'] : [])].concat(set.lines.map(function (l) { return [l.orderId, l.sku, l.qty, l.date || ''].concat(k ? [l.channel === 'ecom' ? 'eticaret' : l.channel === 'store' ? 'magaza' : ''] : []); })));
   }
 
   /** Satır başına olağan dışı miktar (karar 19 Aralık 2026): toptan depoda gerçek olabilir, sınır kuruma göre değişir; reddedilmez, uyarılır. */
@@ -69,7 +70,7 @@
     if (!rows.length) return res;
     var h = rows[0].map(WDL.util.headerKey);
     function col(names) { for (var i = 0; i < h.length; i++) if (names.indexOf(h[i]) >= 0) return i; return -1; }
-    var co = col(['siparis_no', 'siparis', 'order', 'order_id', 'order_no']), cs = col(['sku', 'urun', 'item']), cq = col(['miktar', 'qty', 'adet', 'quantity']), cd = col(['tarih', 'date', 'siparis_tarihi', 'order_date']);
+    var co = col(['siparis_no', 'siparis', 'order', 'order_id', 'order_no']), cs = col(['sku', 'urun', 'item']), cq = col(['miktar', 'qty', 'adet', 'quantity']), cd = col(['tarih', 'date', 'siparis_tarihi', 'order_date']), ck = col(['kanal', 'channel', 'satis_kanali', 'sales_channel']);
     if (co < 0 || cs < 0) { res.rejected.push({ row: 1, reason: __('Başlıkta siparis_no ve sku sütunları olmalı') }); return res; }
     for (var i = 1; i < rows.length; i++) {
       var r = rows[i], o = String(r[co] || '').trim(), s = String(r[cs] || '').trim(), hasQ = cq >= 0 && String(r[cq] === undefined || r[cq] === null ? '' : r[cq]).trim() !== '', q = hasQ ? U.parseNum(r[cq]) : 1;
@@ -82,9 +83,18 @@
         if (!dv) { res.rejected.push({ row: i + 1, reason: __('tarih okunamadı: {0}', [r[cd]]) }); continue; }
         line.date = dv;
       }
+      if (ck >= 0) { var ch = channelOf(r[ck]); if (ch) line.channel = ch; }
       res.set.lines.push(line);
     }
     return res;
+  }
+
+  /** Satış kanalı (isteğe bağlı): 'ecom' | 'store' | null. Tanınmayan değer satırı reddettirmez; kanal boş kalır. */
+  function channelOf(v) {
+    var t = String(v === undefined || v === null ? '' : v).trim().toLocaleLowerCase('tr').replace(/ğ/g, 'g').replace(/ı/g, 'i').replace(/\u0307/g, '');
+    if (!t) return null;
+    if (/^(e[- ]?(tic|com)|web|online|internet|site|app|mobil)/.test(t)) return 'ecom';
+    return /^(mag|store|shop|bayi|sube|şube|retail|perakende)/.test(t) ? 'store' : null;
   }
 
   /** 'YYYY-MM-DD', 'GG.AA.YYYY', 'GG/AA/YYYY' veya Excel seri günü → 'YYYY-MM-DD' */
@@ -113,5 +123,5 @@
     return s;
   }
 
-  WDL.orders = { normDate: normDate, filterLines: filterLines, dateRange: dateRange, createSet: createSet, byOrder: byOrder, summary: summary, synthetic: synthetic, exportCsv: exportCsv, fromCsv: fromCsv, checkSet: checkSet, UNUSUAL_QTY: UNUSUAL_QTY };
+  WDL.orders = { channelOf: channelOf, normDate: normDate, filterLines: filterLines, dateRange: dateRange, createSet: createSet, byOrder: byOrder, summary: summary, synthetic: synthetic, exportCsv: exportCsv, fromCsv: fromCsv, checkSet: checkSet, UNUSUAL_QTY: UNUSUAL_QTY };
 })(globalThis.WDL = globalThis.WDL || {});

@@ -148,6 +148,8 @@ table.simple td, table.simple th { border-bottom: 1px solid var(--line2); paddin
 details.help { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; font-size: 12px; }
 details.help summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 details.help ul { padding-left: 16px; margin: 6px 0; }
+/* Plan açık değilken boş rozet beyaz çizgi gibi görünüyordu */
+.badge:empty { display: none; }
 details.fold { padding: 10px 14px; }
 details.fold > summary { cursor: pointer; }
 details.fold > summary .hint { display: inline; margin-left: 4px; }
@@ -330,3 +332,12 @@ body.nav-dar .mainnav { -webkit-mask-image: linear-gradient(to right, #000 88%, 
 /* Veri atölyesi tabloları telefonda kendi kutusunda yana kayar; uzun kod ya da boş arama sonucu sayfayı taşırmasın (ekran testi uzun sözcük, 20 Aralık 2026) */
 @media (max-width: 700px) { #dataLab table.simple { display: block; overflow-x: auto; } }
 @media (max-width: 700px) { #view-3d { padding-bottom: 64px; } }  /* geri bildirim düğmesi 3B çubuğunun düğmelerini örtmesin */
+
+/* Konsept Karşılaştırma: sıfır çizgili çubuk satırları */
+.cp-row { display: grid; grid-template-columns: minmax(0, 17em) minmax(0, 1fr); gap: 4px 14px; align-items: center; width: 100%; padding: 8px 6px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.cp-row[aria-pressed=true] { background: var(--accent-weak); font-weight: 600; }
+.cp-bar { position: relative; height: 24px; }
+.cp-bar i { position: absolute; top: 3px; height: 18px; border-radius: 2px; }
+.cp-bar u { position: absolute; top: 0; bottom: 0; width: 1px; background: #475467; }
+.cp-bar em { position: absolute; top: 3px; line-height: 18px; font-style: normal; font-size: 13px; white-space: nowrap; }
+@media (max-width: 640px) { .cp-row { grid-template-columns: 1fr; } }

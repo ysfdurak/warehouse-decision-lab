@@ -702,7 +702,7 @@ test('Excel (.xlsx) okuyucu: paylaşılan/satır içi metin, sayı, sayfa listes
   assert.deepEqual(rows[0], ['Sipariş No', 'Ürün Kodu', 'Adet', 'Tarih']);
   assert.deepEqual(rows[1], ['S1 & ek', 'SKU-00001', '3', '46027']);
   const map = IM.guess(rows[0], IM.FIELDS.orders);
-  assert.deepEqual(map, { siparis_no: 0, sku: 1, miktar: 2, tarih: 3 });
+  assert.deepEqual(map, { siparis_no: 0, sku: 1, miktar: 2, tarih: 3, kanal: -1 });
   const canon = IM.mapRows(rows, IM.FIELDS.orders, map, true);
   const set = OR.fromCsv(canon, {}).set;
   assert.equal(set.lines.length, 2); assert.equal(set.lines[0].date, '2026-01-05'); assert.equal(set.lines[1].date, '2026-01-06');
@@ -1296,9 +1296,31 @@ test('sevkiyat R20.8: her gün kendi siparişiyle hesaplanır, akşam sığmayan
   assert.equal(u.days.length, 1); assert.equal(u.days[0].date, null); assert.equal(u.undated, 0);
 });
 
+test('R23.12 talep sipariş setinden çıkar: günlük hacim, kanal, tepe katsayısı ve ABC eğimi', () => {
+  const lines = []; let no = 0;
+  // 5 gün: 4 gün 100 satır, 1 gün 200 satır; satırların %80'i ilk 20 SKU'da (100 SKU'nun %20'si); çift günler e-ticaret
+  for (let d = 1; d <= 5; d++) for (let i = 0; i < (d === 5 ? 200 : 100); i++) {
+    if (i % 2 === 0) no++;
+    lines.push({ orderId: 'O' + no, sku: 'S' + (i % 10 < 8 ? i % 20 : 20 + (i * 7 + d * 13) % 80), qty: d % 2 ? 3 : 1, date: '2026-01-0' + d, channel: d % 2 ? 'store' : 'ecom' });
+  }
+  const r = CN.demandFrom(lines, 'store'), q = r.demand;
+  assert.equal(r.days, 5); assert.equal(q.storeLines, 80, '400 mağaza satırı / 5 gün'); assert.equal(q.ecomOrders, 20, '100 e-ticaret siparişi / 5 gün');
+  assert.equal(q.storeUnits, 3); assert.equal(q.ecomUnits, 1); assert.equal(q.ecomLines, 2); near(q.peakFactor, 1.67, 'en yoğun gün 200 / ortalama 120');
+  near(CN.skuMix(CN.merge({ demand: Object.assign({}, q) }).demand).A.share, r.shareA, 'eğim, ölçülen A payını geri verir', 0.01);
+  const w = CN.demandFrom(lines.map((l) => ({ orderId: l.orderId, sku: l.sku, qty: l.qty })), 'ecom');
+  assert.equal(w.noChannel, lines.length); assert.equal(w.demand.storeLines, 0); assert.ok(!('peakFactor' in w.demand), 'tarihsiz veride tepe katsayısı uydurulmaz');
+  assert.throws(() => CN.demandFrom(lines.slice(0, 5), 'store'), /en az 10 farklı SKU/);
+});
+test('sipariş CSV: isteğe bağlı kanal sütunu okunur, tanınmayan değer satırı düşürmez, dışa aktarım korur', () => {
+  const r = OR.fromCsv([['Sipariş No', 'SKU', 'Miktar', 'KANAL'], ['1', 'A', '1', 'E-Ticaret'], ['2', 'A', '1', 'MAĞAZA'], ['3', 'A', '1', 'xyz'], ['4', 'A', '1', '']], {});
+  assert.deepEqual(r.set.lines.map((l) => l.channel || null), ['ecom', 'store', null, null]); assert.equal(r.rejected.length, 0);
+  assert.match(OR.exportCsv(r.set), /kanal/); assert.match(OR.exportCsv(r.set), /eticaret/);
+  assert.doesNotMatch(OR.exportCsv(OR.synthetic(['A', 'B', 'C'], { orders: 3 })), /kanal/, 'kanal yoksa sütun da yok');
+});
+
 // ---------- Uçtan uca gün (R24) ----------
 const DF = globalThis.WDL.dayFlow;
-const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, m + ': ' + a + ' ≠ ' + b);
+const near = (a, b, m, tol) => assert.ok(Math.abs(a - b) < (tol || 1e-6), m + ': ' + a + ' ≠ ' + b);
 function mini(over, res) {
   const d = Object.assign({ trucks: [], tours: [], orders: {}, waves: [{ departure: 12 }], stock: { pick: {}, reserve: {}, face: {} } }, over);
   const r = Object.assign({ inDocks: 1, forklifts: 1, pickers: 1, packers: 0, outDocks: 1, start: 8, end: 16, unloadH: 0.1, replH: 0.5, packH: 0.25, loadH: 0.5, pickRule: 'due', forkRule: 'ready', replRule: 'demand' }, res);

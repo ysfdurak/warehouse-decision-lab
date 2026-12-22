@@ -121,6 +121,20 @@ Senaryo kaydedilirken plan yerleşiminin, adreslerin ve kapasitenin özet değer
 **Python'a nasıl geçilir?**
 `src/core` dosyaları saf fonksiyon; aynı yapıda Python modüllerine çevrilir. Veri, JSON paketi (`wdl-plan-bundle`) ile taşınır; SQLite tablo önerisi `01-mimari-ve-veri-modeli.md` §1.8'de.
 
+### Günlük Akış (R24): sorulursa
+
+**Neden ayrı ekranların sonucunu toplamak yetmiyor?** Mal kabul, toplama ve sevkiyat ayrı hesaplanınca biri gecikse öteki bunu görmez. Forklift hem palet yerleştirir hem ikmal yapar; ayrı hesapta ikisi de forklifti boş sanır. Günlük Akış'ta tek saat vardır: olaylar (araç geldi, palet hazır, tur bitti) zaman sırasıyla işlenir ve her kaynak tek kuyruktan iş alır.
+
+**Olay tabanlı simülasyon nedir?** Saat saniye saniye ilerletilmez; bir sonraki olaya atlanır. Sıradaki olay öncelik kuyruğundan (yığın) alınır. 5.000 siparişlik gün bu yüzden 0,05 saniyede çalışır.
+
+**Darboğaz neden dolulukla bulunmuyor?** %100 dolu kaynak darboğaz olmayabilir: işi kesime yetişiyorsa eklemek hiçbir şeyi değiştirmez. Biz her kaynağa bir tane ekleyip günü yeniden çalıştırıyoruz ve sonucun değişip değişmediğine bakıyoruz (kısıtlar teorisi).
+
+**Hesabın doğru olduğu nasıl biliniyor?** Kâğıtta elle çözülebilen küçük günlerle (iki sipariş, bir toplamacı, bir ikmal) dakikası dakikasına karşılaştırılıyor; büyük günde de toplama iş yükü süre modeliyle aynı, sipariş ve palet sayısı korunuyor (`tests/unit.test.js`, "uçtan uca gün").
+
+**Bu yapı neye uygun değil?** Sorterda ürün saniyede bir akar; tek tek kutu izlemek ister. O iş Sorter Studio'nundur. Günlük Akış sipariş, tur ve palet düzeyindedir.
+
+**Sevkiyat neden değişti?** 20 günlük sipariş tek güne yığılıyordu; ekran bunu yazıyordu ama düzeltmeyi kullanıcıya bırakıyordu. Uyarı, yanlış sonucu doğru yapmaz: hesap gün gün ayrıldı (R20.8).
+
 ## 5.3a Çok gözlü tarama (Aralık 2026)
 
 Birim testleri yeşilken ekranlar arasında çıkan hatalar. Her biri `tests/unit.test.js`, `tests/ui_smoke.py` (`tarama`) ya da `tests/ekran/ekran.json` ile korunur.

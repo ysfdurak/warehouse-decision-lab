@@ -1,7 +1,8 @@
 # 16 — Konsept karşılaştırması (R23)
 
 **Soru:** Bu operasyon klasik toplamayla mı, sorterla mı, kutu AS/RS ile mi, yoksa karma mı kurulmalı?
-**Kod:** `src/core/concepts.js` (`WDL.concepts`). Ekranı henüz yok; Node'dan ve testlerden çalışır.
+**Ekran:** Menü → Konsept Karşılaştırma (`src/ui/conceptViews.js`). Plan gerekmez; talep elle, hazır senaryoyla ya da yüklü sipariş setinden girilir (R23.12).
+**Kod:** `src/core/concepts.js` (`WDL.concepts`); Node'dan da çalışır.
 
 ```js
 WDL.concepts.compare({ demand: { skus: 8000, storeLines: 36000, ecomOrders: 12000 }, money: { laborYear: 19000 } })
@@ -19,7 +20,8 @@ WDL.concepts.robustness({}, 200)                                    // belirsizl
 
 ## Sınırlar
 
-- Akış simülasyonudur: tek tek kutu, kişi ve konveyör izlenmez. Kuyruk taşması, istasyon beslemesi ve şut dolması için olay bazlı motor gerekir (Sorter Studio'daki `simKat` bunun sorter bölümünü yapıyor).
+- Akış simülasyonudur: tek tek kutu, kişi ve konveyör izlenmez. Kuyruk taşması, istasyon beslemesi ve şut dolması için olay bazlı motor gerekir (sorter bölümünü ayrı program olan Sorter Studio yapar; WDL'ye alınmayacak, 22 Aralık 2026 kararı).
 - AS/RS koridor kapasitesi (500 kutu/saat) tek bir sayıdır; raf boyu, yüksekliği ve asansöre göre hesaplanmaz.
 - Rezerv depolama, mal kabul ve iade kapsam dışıdır.
+- Karar haritası (16 hücre, ~13 sn) ve belirsizlik (60 deneme, ~50 sn) ana iş parçacığında parça parça koşar ve durdurulabilir; sayfanın güvenlik kuralı (CSP) arka plan betiğine izin vermez.
 - Fiyatlar örnektir. Karar için tedarikçi teklifi girilmelidir.

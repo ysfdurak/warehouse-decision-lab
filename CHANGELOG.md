@@ -1,5 +1,12 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-22 · konsept karşılaştırma ekranı
+
+- **Yeni ekran, Konsept Karşılaştırma (R23):** klasik, ayrıştırma duvarı, sorter, kutu AS/RS ve karma yapılar aynı talep ve servis hedefiyle karşılaştırılır; plan çizmek gerekmez. Sonuç tek cümle, sıralı NPV, her yapının artıları, riskleri ve kadrosu; ayrıca karar haritası ve belirsizlik denemesi.
+- **Kendi siparişinizle dolar (R23.12):** SKU, hacim, tepe katsayısı ve ABC eğimi yüklü sipariş setinden çıkar. Sipariş dosyası isteğe bağlı `kanal` sütunu alır (magaza / eticaret).
+- **Para birimi:** örnek tutarlar avrodur; başka birimde kur girilir, elle girilmeyen bütün tutarlar çevrilir.
+- Sorterın şut, besleme ve kat ayrıntısı bu ekranda yoktur; ayrı program olan Sorter Studio'dadır.
+
 ## Yayınlanmamış — 2026-12-22 · sade giriş
 
 - **Ekranlar az alanla açılıyor:** seyrek değişen ayarlar katlanır bölümlere alındı; başlıkta şimdiki değer yazar. Görünen alan sayısı: Toplama 52 → 18, Adresleme 39 → 17, Sonuçlar 38 → 2, Parametreler 104 → 3 (gruplar kapalı, arama açar). Hiçbir ayar silinmedi.
