@@ -134,6 +134,8 @@ def tarama(browser):
     check('Günlük Akış: sonuç cümlesi, darboğaz ve en büyük kayıp yazar', pg.locator('[data-dfv]').count() == 1 and pg.locator('[data-dft=bn] tr').count() == 6 and 'En büyük kayıp' in pg.inner_text('[data-dfw]'))
     pg.click('[data-dfb=rules]'); pg.wait_for_timeout(1500)
     check('Günlük Akış: 18 kural denenir, şimdiki kural işaretli (R24.6)', pg.evaluate('WDL.dayViews.state.rules.length') == 18 and pg.locator('[data-dfr]').count() == 1 and 'şimdiki' in pg.inner_text(MOD))
+    git('overview'); pg.wait_for_timeout(300); o = pg.inner_text('[data-dash=day]')
+    check('Genel Bakış: darboğaz ve israf kartı Günlük Akış sonucuyla aynı cümleyi yazar', pg.evaluate("WDL.dayViews.last().verdict.text") in o and 'En büyük kayıp' in o and pg.locator('[data-dashk]').count() == 3, o[:300]); git('dayflow')
     pg.fill('#df_pickers', '1.5'); pg.click('[data-dfb=run]'); pg.wait_for_timeout(500)
     check('Günlük Akış: geçersiz toplamacı sayısı reddedilir, eski sonuç kalmaz', 'tam sayı olmalı' in gorunur_ileti() and pg.evaluate('WDL.dayViews.state.res') is None, gorunur_ileti())
     pg.fill('#df_pickers', ''); pg.click('[data-dfb=run]'); pg.wait_for_timeout(1200); pg.evaluate('WDL.simViews.state.time.moveMin = 9'); git('dayflow')

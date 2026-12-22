@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-22 · Genel Bakış'ta darboğaz ve israf
+
+- **İlk soru en üstte:** Yönetim panosu, son çalıştırılan günün sonucunu tek cümleyle yazar (yetişti mi, darboğaz nerede), siparişin zamanını değer katan / gerekli hareket / bekleme olarak ayırır ve en büyük kayıp için denenecek şeyi söyler. Gün çalıştırılmadıysa Günlük Akış'a götürür.
+- Boş göstergeler doldurulacağı ekrana bağlantı verir (saatlik maliyet, toplama simülasyonu).
+
 ## Yayınlanmamış — 2026-12-22 · günlük akış: bütün operasyonlar aynı saatte
 
 - **Yeni ekran, Günlük Akış (R24):** mal kabul, yerleştirme, ikmal, toplama, paketleme ve yükleme aynı saatte çalışır. Kabul edilen palet stoğa geçer, gözde ürün yoksa tur ikmali bekler, yerleştirme ve ikmal aynı forkliftleri paylaşır, geciken toplama aracı bekletir.
