@@ -230,7 +230,7 @@ Kod: `timeModel.js` — tüm değerler **birlikte değerlendirilecek**
 | Kod | Kural | Şu anki varsayılan | Durum | Etki |
 |---|---|---|---|---|
 | R10.1 | Ekipman profilleri ve hız | Yaya 1,0 · akülü transpalet 1,8 · forklift/reach 2,2 m/sn | 🟡 ⚙ | Sonuç |
-| R10.2 | Sabit süreler | Tur 60 sn · durak 8 sn · satır 10 sn · adet 2 sn | 🟡 ⚙ | Sonuç |
+| R10.2 | Sabit süreler | Tur 60 sn · durak 8 sn · satır 10 sn · adet 2 sn (tek adetli satırlar için; satırda çok adet varsa yavaş kalır, bkz. `17-gercek-veri.md`) | 🟡 ⚙ | Sonuç |
 | R10.3 | Kat başı ek süre | 6 sn × raf katı sırası (zemin 0) | 🟡 ⚙ | Sonuç |
 | R10.4 | Yanal mesafe | Durak başına koridor genişliği | 🟡 ⚙ | Sonuç |
 | R10.5 | Mesafe katsayısı | 1,0 — kalibrasyonla ayarlanır (Toplama → Model doğrulama) | 🟡 ⚙ | Sonuç |
