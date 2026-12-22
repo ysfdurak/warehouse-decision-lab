@@ -119,9 +119,13 @@ def tarama(browser):
     pg.click('[data-lab=calimp]')
     pg.set_input_files('#imFile', files=[{'name': 'kayit.csv', 'mimeType': 'text/csv', 'buffer': 'kullanici;zaman;adres;adet\nA;2026-01-05 08:00;001-A01-001-01;1.000\n'.encode()}]); pg.wait_for_timeout(300); pg.click('#imOk'); pg.wait_for_timeout(200)
     check('Kalibrasyon kaydı içe aktarılınca alanlar okunur', pg.evaluate("WDL.labViews.state.calib.rows.length === 1 && WDL.labViews.state.calib.rows[0].user") == 'A')
-    # M6: birden çok günün siparişi tek güne yığılıyorsa ekran söyler
+    # M6 → R20.8: tarihli set gün gün hesaplanır; dönem özeti, gün seçimi ve seçilen günün dalgaları aynı hesaptan
     git('outbound'); pg.click('[data-flb=outrun]'); pg.wait_for_timeout(300); t = pg.inner_text(MOD)
-    check('Sevkiyat: 20 günün siparişinin tek güne yığıldığı, günler ve sipariş sayısıyla yazar (M6)', '20 günün siparişleri tek güne' in t and '2026-01-05' in t and '20 günlük 500 sipariş' in t)
+    D = pg.evaluate("(() => { const O = WDL.flowViews.state.out, D = O.days; return { n: D.days.length, orders: D.orders, busiest: D.busiest, day: O.day, sums: D.days.map(x => x.res.orders), late: D.lateDays }; })()")
+    check('Sevkiyat: 20 gün ayrı ayrı hesaplanır, tek güne yığılmaz (R20.8)', D['n'] == 20 and D['orders'] == 500 and max(D['sums']) < 100 and D['day'] == D['busiest'] and 'tek güne' not in t and pg.inner_text('[data-ob=lateDays]') == str(D['late']), D)
+    pg.click('[data-daylist] summary'); g = 0 if D['busiest'] != 0 else 1
+    pg.click(f'[data-flb=outday][data-day="{g}"]'); pg.wait_for_timeout(200)
+    check('Sevkiyat: günler listesinden seçilen günün dalgaları açılır', pg.evaluate("WDL.flowViews.state.out.res.orders") == D['sums'][g] and pg.evaluate("WDL.flowViews.state.out.days.days[%d].date" % g) in pg.inner_text('[data-ob=dayTitle]'))
     # M87: hatalı kalemde eski tutar kalmaz
     pg.evaluate('WDL.simViews.state.time.hourlyCost = 250'); git('results'); bas('[data-sim=cmprun]'); bas('[data-lab=finrun]'); pg.fill('#finItems', 'Raf;-5000;0'); bas('[data-lab=finrun]')
     check('Yatırım: hatalı kalemde eski tutarlar ekrandan kalkar, neden yazar (M87)', 'toplam yatırım (yenileme dahil)' not in pg.inner_text(MOD) and 'Yatırım kalemi 1' in gorunur_ileti(), gorunur_ileti())
@@ -633,7 +637,7 @@ def main():
         ot = pg.inner_text('#view-module')
         check('Sevkiyat R20.7: en uzun bekleme (dalga) ve geciken sipariş sayısı ekranda, hesapla aynı', ob and 'en uzun bekleme (dalga; sınır k = 2)' in ot and 'geciken sipariş' in ot and pg.inner_text('[data-ob=maxWait]') == str(ob['maxWait']) and pg.inner_text('[data-ob=lateOrders]') == str(ob['lateOrders']), ob and {k: ob[k] for k in ('maxWait', 'lateOrders', 'forcedOverOrders')})
         # Kapasite yetmeyince açık uyarı: küçük kapasite + k = 1 → zorunlu seçim kapasiteyi aşar
-        pg.fill('[data-fl="out.waveCap"]', '5'); pg.fill('[data-fl="out.maxWait"]', '1'); pg.click('[data-flb=outrun]'); pg.wait_for_timeout(600)
+        pg.fill('[data-fl="out.waveCap"]', '2'); pg.fill('[data-fl="out.maxWait"]', '1'); pg.click('[data-flb=outrun]'); pg.wait_for_timeout(600)
         ob = pg.evaluate('WDL.flowViews.state.out.res'); ot = pg.inner_text('#view-module')
         check('Sevkiyat R20.6–R20.7: kapasite yetmeyince "Kapasite yetmedi" uyarısı; kimse k dalgadan çok beklemez', ob and ob['forcedOverOrders'] > 0 and 'Kapasite yetmedi' in ot and 'zorunlu seçildi' in ot and ob['maxWait'] <= 1 and pg.locator('[data-ob=overcap]').count() == 1, ob and {k: ob[k] for k in ('maxWait', 'forcedOverOrders', 'overPallets')})
         pg.fill('[data-fl="out.maxWait"]', '1.5'); pg.click('[data-flb=outrun]'); pg.wait_for_timeout(400)

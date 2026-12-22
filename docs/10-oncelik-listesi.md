@@ -61,6 +61,7 @@
 **Ayarlar:** Çıkış dalgaları, dalga kapasitesi (palet; boşsa kapı ve dalga aralığından), en çok bekleme k (dalga), toplamacı, sipariş başı süre (son toplama simülasyonundan), palet hesabı, yükleme süresi, kapı, sevkiyat alanı kapasitesi.
 
 **Sonuçlar:**
+- dönem özeti ve gün listesi: her gün ayrı hesaplanır, akşam sığmayan ertesi güne devreder (R20.8);
 - dalga bazında gelen, devralınan, çıkan ve devreden sipariş, palet / kapasite (R20.6);
 - en uzun bekleme (dalga) ve geciken sipariş; k sınırı kapasiteyi aşınca "Kapasite yetmedi" uyarısı (R20.7);
 - dalga bazında toplama bitişi;

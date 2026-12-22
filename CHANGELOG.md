@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-22 · sevkiyat gün gün
+
+- **Sevkiyat gün gün hesaplanıyor (R20.8):** 20 günlük sipariş seti artık tek güne yığılmıyor. Her gün kendi siparişiyle, kendi dalgalarında hesaplanır; akşam sığmayan sipariş ertesi günün ilk dalgasına yaşıyla devreder. Ekran dönem özetini, gün listesini ve alanın en dolu olduğu günün dalgalarını gösterir.
+- **Sonucu değiştirir:** birden çok günlük sette palet, gecikme ve alan zirvesi düşer (eskisi yüksek gösteriyordu). Tek günlük ya da tarihsiz sette sonuç aynıdır.
+
 ## Yayınlanmamış — 2026-12-22 · gece denemesi
 
 - **Her gece deneniyor:** insan gibi gezen program ekranları bilgisayar ve telefon görünümünde gezer, bozuk ve çok büyük dosya yükler (`.github/workflows/gece-deneme.yml`).

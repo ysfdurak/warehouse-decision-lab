@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **212** kural: ✅ 42 · 🟡 153 · ⬜ 17.
+Toplam **213** kural: ✅ 42 · 🟡 154 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -22,39 +22,39 @@ Toplam **212** kural: ✅ 42 · 🟡 153 · ⬜ 17.
 
 | Etki | ✅ | 🟡 | ⬜ |
 |---|---|---|---|
-| Sonuç | 13 | 97 | 11 |
+| Sonuç | 13 | 105 | 11 |
 | Doğrulama | 2 | 17 | 0 |
-| Kod/görünüm | 27 | 31 | 6 |
+| Kod/görünüm | 27 | 32 | 6 |
 
 **Değerler kullanıcıdan gelir (2026-12-07).** Hiçbir sayı bir depoya özgü kabul edilmez; koddaki sayılar yalnız örnek varsayılandır.
 - **⚙ Parametre**: değer *Parametreler* ekranından girilir, dosya olarak dışa/içe aktarılır (`core/params.js`). Onay gerekmez; her kullanıcı kendi değerini girer.
 - **⌨ Ekranda girilir**: değer ilgili ekranda plan ya da çalışma bazında girilir (toplama tipleri, bölgeler, kapasite, mal kabul kuralı vb.).
 - İşaretsiz 🟡 kural bir **davranıştır** (hesabın nasıl yapıldığı). Bunlar seçenek olarak sunulmadıkça kodda tek biçimde çalışır; karar gerektirenler yalnız bunlardır.
 
-Sonucu değiştiren 97 geçici kuralın 11'i R23'tedir (yeni, ekranı yok). Kalan 86'sının dağılımı: ⚙ parametre **40** · ⌨ ekranda girilir **19** · davranış **27**.
+Sonucu değiştiren 105 geçici kuralın 11'i R23'te (yeni hesaplar). Kalan 94 kuralın dağılımı: ⚙ parametre **44** · ⌨ ekranda girilir **19** · davranış **31**.
 
-Davranış kuralları (seçenek ya da karar bekleyenler): R5.3, R6.6, R6.9, R6.11, R6.13, R6.17, R7.7, R7.8, R7.10, R7.12, R7.13, R7.17, R7.18, R7.20, R7.21, R7.28, R7.29, R8.2, R13.2, R14.1, R14.2, R16.2, R17.1, R21.7, R21.8, R12.6, R11.5
+Davranış kuralları (seçenek ya da karar bekleyenler): R5.3, R6.6, R6.9, R6.11, R6.13, R6.17, R6.18, R7.7, R7.8, R7.10, R7.12, R7.13, R7.17, R7.18, R7.20, R7.21, R7.28, R7.29, R7.31, R8.2, R13.2, R14.1, R14.2, R14.4, R16.2, R17.1, R20.8, R21.7, R21.8, R12.6, R11.5
 
-**Onay sırası (sonucu değiştiren 🟡 kurallar, R23 hariç 86 adet):**
+**Onay sırası (sonucu değiştiren 🟡 kurallar, R23 hariç 94 adet):**
 
 | Blok | Kural sayısı | Kurallar |
 |---|---|---|
 | R10 | 9 | R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8, R10.10 |
 | R12 | 6 | R12.1, R12.2, R12.3, R12.4, R12.5, R12.6 |
-| R7 | 22 | R7.2, R7.7, R7.8, R7.9, R7.10, R7.12, R7.15, R7.16, R7.13, R7.17, R7.18, R7.19, R7.20, R7.21, R7.22, R7.23, R7.24, R7.25, R7.26, R7.27, R7.28, R7.29 |
+| R7 | 24 | R7.2, R7.7, R7.8, R7.9, R7.10, R7.12, R7.15, R7.16, R7.13, R7.17, R7.18, R7.19, R7.20, R7.21, R7.22, R7.23, R7.24, R7.25, R7.26, R7.27, R7.28, R7.29, R7.30, R7.31 |
 | R5 | 3 | R5.2, R5.3, R5.4 |
-| R6 | 12 | R6.1, R6.3, R6.6, R6.9, R6.10, R6.11, R6.12, R6.13, R6.14, R6.15, R6.16, R6.17 |
+| R6 | 13 | R6.1, R6.3, R6.6, R6.9, R6.10, R6.11, R6.12, R6.13, R6.14, R6.15, R6.16, R6.17, R6.18 |
 | R3 | 3 | R3.3, R3.4, R3.6 |
 | R13 | 3 | R13.1, R13.2, R13.3 |
-| R14 | 3 | R14.1, R14.2, R14.3 |
+| R14 | 4 | R14.1, R14.2, R14.3, R14.4 |
 | R15 | 3 | R15.1, R15.2, R15.3 |
 | R16 | 5 | R16.1, R16.2, R16.3, R16.4, R16.6 |
 | R19 | 4 | R19.1, R19.2, R19.3, R19.4 |
-| R20 | 7 | R20.1, R20.2, R20.3, R20.4, R20.5, R20.6, R20.7 |
+| R20 | 8 | R20.1, R20.2, R20.3, R20.4, R20.5, R20.6, R20.7, R20.8 |
 | R17 | 2 | R17.1, R17.2 |
 | R18 | 1 | R18.1 |
 | R21 | 3 | R21.4, R21.7, R21.8 |
-| R8 | 1 | R8.2 |
+| R8 | 2 | R8.2, R8.8 |
 | R11 | 1 | R11.5 |
 
 Sıra, bir bloğun çıktısının sonraki bloğun girdisi olmasına göredir: süre ve kaynak (R10, R12) → toplama (R7) → ABC ve slotting (R5, R6) → kapasite (R3) → ikmal, sıkışma, vardiya (R13–R15) → kalibrasyon (R16) → mal kabul, sevkiyat (R19, R20) → yatırım (R17–R18) → çok kat (R21).
@@ -310,6 +310,7 @@ Kod: `timeModel.js` — tüm değerler **birlikte değerlendirilecek**
 | R20.5 | Sevkiyat alanı | m² × 0,6 / 0,96 m² palet tabanı (elle değişir) | 🟡 ⚙ | Sonuç |
 | R20.6 | Dalga kapasitesi ve devretme | Dalga en çok kapasite kadar palet götürür; boş = kapı × (önceki çıkıştan, ilk dalgada toplama başlangıcından bu çıkışa saat) × 60 / palet başı yükleme dk. Aday siparişler en eskiden başlayarak (bekleyen önce, sonra FIFO) kalan kapasiteye sığıyorsa seçilir; sığmayan sonraki dalgaya devreder, arkadaki küçük sipariş boşluğu doldurabilir. Son dalgaya da sığmayan "gün sonunda devreden" sayılır ve uyarılır | 🟡 ⚙ | Sonuç |
 | R20.7 | Katı yaş sınırı (k) | k = 2 dalga. Bir sipariş en çok k dalga bekler; k dalgadır bekleyen sipariş kapasiteye bakılmadan zorunlu seçilir. Kapasite bu yüzden aşılırsa sessiz geçilmez: "Kapasite yetmedi" uyarısı dalga, sipariş ve aşılan palet sayısını yazar. k = 0 devretmeyi kapatır (eski eşit dağıtım). Sonuç ekranı en uzun beklemeyi (dalga) ve geciken siparişi (geldiği dalgada çıkmayan + gün sonunda devreden) yazar. Grosz ve Schnaars 2026, FDGA-Cutoff | 🟡 ⚙ | Sonuç |
+| R20.8 | Gün gün hesap | Tarihli sette her gün yalnız kendi siparişiyle hesaplanır (sipariş günü = en erken satır tarihi). Son dalgaya sığmayan sipariş verideki bir sonraki günün ilk dalgasına yaşıyla geçer; R20.7 yaşı gün atlayınca sıfırlanmaz. Tarihsiz sipariş karışık sette hesaba girmez, sayısı yazılır. Ekran alanın en dolu olduğu günü açar, başka gün seçilebilir | 🟡 | Sonuç |
 
 **R20.7 varsayılanı neden k = 2 (21 Aralık 2026).** Kaynak: Grosz ve Schnaars, *New Heuristics for Large-Scale Joint Order
 Selection, Allocation, Batching, and Picking*, arXiv:2611.24529 (18 Kasım 2026, CC BY 4.0), bölüm 5.3 ve ek A.2. Makale iki
@@ -431,6 +432,7 @@ Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** 
 | 2026-12-17 | R20.1 değişmedi; sevkiyat ekranı birden çok günün siparişi seçiliyse bunların tek güne dağıtıldığını, hangi günleri ve kaç siparişi kapsadığını yazar. |
 | 2026-12-21 | R20.1 değişti (eşit dağıtım → eşit geliş), R20.6 (dalga kapasitesi ve devretme) ve R20.7 (katı yaş sınırı k) eklendi. Sevkiyat sonucu artık kapasiteye bağlı: örnek depoda 20 günün 500 siparişi tek güne yığılınca 14, 16 ve 18 dalgaları 80 palette dolar, 135 sipariş gün sonunda devreder (önceden her dalga 125 palet götürüyor ve yükleme kapılarının iki dalgayı aynı anda yüklediği görünmüyordu). Tek günlük veride kapasite yetiyorsa sonuç eskisiyle aynıdır. |
 | 2026-12-22 | R23 eklendi (konsept karşılaştırması). Hata düzeltildi (R7.9): sipariş seti sınırı (5.000) aşınca kalan siparişler sessizce atlanıyor, günlük iş yükü ve maliyet düşük çıkıyordu. |
+| 2026-12-22 | R20.8 eklendi: sevkiyat gün gün hesaplanır. Önceden seçili dönemin bütün siparişleri tek güne yığılıyordu; palet, gecikme ve alan zirvesi gerçek günden yüksek çıkıyordu. |
 
 ### Bir kuralı değiştirmek için
 1. Bu tabloda kuralı ve yeni davranışı belirleyin.
