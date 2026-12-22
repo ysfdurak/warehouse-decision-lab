@@ -129,6 +129,10 @@
     ['out.perOrderSec', 'R20.3', __('Sipariş başı süre (simülasyon sonucu yoksa)'), __('sn'), 90, 1, 36000, [FL + 'outbound.perOrderSec']],
     // --- Uçtan uca gün (R24)
     ['day.packSec', 'R24.7', __('Sipariş başı paketleme'), __('sn'), 45, 0, 3600, ['dayFlow.DEFAULTS.packSec', 'dayViews.state.packSec']],
+    ['day.sortRate', 'R24.11', __('Ayrıştırma istasyonu hızı'), __('adet/saat'), 220, 1, 100000, ['dayFlow.DEFAULTS.sortRate', 'dayViews.state.sortRate']],
+    ['day.returnMin', 'R24.12', __('İade başı süre'), __('dk'), 3, 0, 240, ['dayFlow.DEFAULTS.returnMin', 'dayViews.state.returnMin']],
+    ['day.resale', 'R24.12', __('Yeniden satılabilir iade payı'), '%', 80, 0, 100, ['dayFlow.DEFAULTS.resale', 'dayViews.state.resale']],
+    ['day.countMin', 'R24.13', __('Göz başı sayım'), __('dk'), 2, 0, 240, ['dayFlow.DEFAULTS.countMin', 'dayViews.state.countMin']],
     // --- Kat geçişi (R21.4)
     ['lift.elevatorWait', 'R21.4', __('Yük asansörü bekleme'), __('sn'), 60, 0, 3600, [LK + 'elevator.waitSec']],
     ['lift.elevatorTravel', 'R21.4', __('Yük asansörü kat başı süre'), __('sn'), 20, 0, 3600, [LK + 'elevator.travelSecPerFloor']],

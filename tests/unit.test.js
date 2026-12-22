@@ -1362,6 +1362,32 @@ test('uçtan uca gün R24.8–R24.9: vardiyaya sığmayan sipariş sayılır, da
   const easy = DF.bottleneck(...mini({ tours: [], orders: {} })); assert.equal(easy.key, null, 'iş yoksa darboğaz yok');
   const T = DF.tryRules(d, r); assert.equal(T.length, 18); assert.equal(T.filter((t) => t.current).length, 1); assert.ok(DF.compare(T[0], T[T.length - 1]) <= 0);
 });
+test('uçtan uca gün R24.11–R24.13: ayrıştırma, iade ve sayım aynı saatte; elle hesapla aynı', () => {
+  const st = { pick: { S: 9 }, reserve: {}, face: { S: 1 } };
+  // Ayrıştırma: 4 adet ÷ 8 adet/sa = 0,5 sa; toplama 8–9, ayrıştırma 9–9,5, paket 9,5–9,75
+  const x = DF.run(...mini({ tours: [tour('A', { S: 4 }, 1)], orders: { A: Object.assign(ord(), { units: 4 }) }, stock: st }, { sorters: 1, sortRate: 8, packers: 1 }));
+  near(x.waves[0].ready, 9.75, 'ayrıştırma + paket'); near(x.parts.sort, 0.5, 'ayrıştırma payı'); near(Object.values(x.parts).reduce((a, b) => a + b, 0), x.avgLeadH, 'parçalar toplamı');
+  // İade aynı gün satılır: stokta 0, iade 9'da gelir, 0,5 sa işlenir (9,5); gelecek başka ürün olmadığı için tur beklemez → ürün gözdeyse toplanır
+  const ret = { tours: [tour('B', { T: 1 }, 1)], orders: { B: ord() }, stock: { pick: { T: 5 }, reserve: {}, face: { T: 1 } }, returns: [{ at: 9, sku: 'T', qty: 1 }, { at: 9, sku: 'T', qty: 0 }] };
+  const y = DF.run(...mini(ret, { returnH: 0.5 })); assert.deepEqual(y.returns, { all: 2, done: 2, qty: 1 }); near(y.labor.returnH, 1, 'iade görevlisi yoksa toplamacı yapar');
+  const z = DF.run(...mini(ret, { returnH: 0.5, returners: 1 })); near(z.labor.returnH, 0, 'görevli varsa toplamacıya yük olmaz'); assert.ok(z.stages.some((q) => q.key === 'returners' && q.jobs === 2));
+  // Sayım: önce sayılırsa göz kilitli, tur 0,25 sa bekler; boşta kalınca sayılırsa toplama gecikmez
+  const c = { tours: [tour('A', { S: 1 }, 1)], orders: { A: ord() }, stock: st, counts: ['S'] };
+  const f = DF.run(...mini(c, { countH: 0.25, countRule: 'first', pickers: 2 })), g = DF.run(...mini(c, { countH: 0.25, countRule: 'idle' }));
+  near(f.waves[0].ready, 9.25, 'sayılan gözden ürün alınmaz'); near(g.waves[0].ready, 9, 'boşta sayım'); assert.equal(f.counts.done, 1); assert.equal(g.counts.done, 1);
+  [x, y, z, f, g].forEach((q) => near(q.labor.walkH + q.labor.handleH + q.labor.crowdH + q.labor.lossH + q.labor.countH + q.labor.returnH + q.labor.idleH, 8 * q.r.pickers, 'toplamacı saati tam bölünür'));
+});
+test('uçtan uca gün R24.15: hacim çarpanı siparişi k katına çıkarır, gün ve ürün değişmez', () => {
+  const L = [1, 2, 3, 4].flatMap((i) => [{ orderId: 'O' + i, sku: 'A', qty: 1, date: 'd' + i }, { orderId: 'O' + i, sku: 'B', qty: 2, date: 'd' + i }]);
+  const n = (k) => new Set(DF.scaleOrders(L, k).map((l) => l.orderId)).size;
+  assert.deepEqual([1, 2, 2.5, 0.5].map(n), [4, 8, 10, 2]); assert.equal(DF.scaleOrders(L, 1), L);
+  assert.equal(DF.scaleOrders(L, 3).filter((l) => l.date === 'd2' && l.sku === 'B').length, 3);
+});
+test('uçtan uca gün R24.14: sıkışma payı tur süresine eklenir, toplamacı sayısıyla yeniden hesaplanır', () => {
+  const [d, r] = mini({ tours: [tour('A', { S: 1 }, 1)], orders: { A: ord() }, stock: { pick: { S: 9 }, reserve: {}, face: { S: 1 } } }, { congest: true });
+  d.congestion = (n) => 0.1 * n; const a = DF.run(d, r), b = DF.run(d, Object.assign({}, r, { pickers: 2 }));
+  near(a.waves[0].ready, 9.1, '1 kişi'); near(b.waves[0].ready, 9.2, '2 kişi'); near(a.parts.crowd, 0.1, 'sıkışma payı'); near(a.labor.crowdH, 0.1, 'sıkışma işçiliği');
+});
 test('uçtan uca gün R24: plan verisinden kurulan gün, süre modeliyle aynı iş yükünü taşır ve sipariş kaybetmez', () => {
   const { p, stock, orders, start, g } = simState(), ctx = { plan: p, stockSet: stock, orderSet: orders, start, end: start, graph: g, assignment: SL.currentAssignment(p, stock) };
   const D = FL.outboundDays(ctx, {}), day = D.days[D.busiest], time = TM.normalize({ utilization: 100 });

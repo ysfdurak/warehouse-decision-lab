@@ -110,7 +110,7 @@
   }
   function clearResults() {
     S.lastSlot = S.lastPick = S.compare = S.savedPick = S.pickNote = null;
-    if (WDL.dayViews) WDL.dayViews.state.res = WDL.dayViews.state.bn = WDL.dayViews.state.rules = null;
+    if (WDL.dayViews) WDL.dayViews.state.res = WDL.dayViews.state.bn = WDL.dayViews.state.rules = WDL.dayViews.state.period = null;
     return S.lineage ? WDL.db.setSetting('pick:' + S.lineage, null) : Promise.resolve();
   }
   function restorePick() {
