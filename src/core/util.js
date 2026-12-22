@@ -6,6 +6,9 @@
 (function (WDL) {
   'use strict';
 
+  // Ortak içe aktarma paketi (kaynağı ysfdurak.com/sablonlar/ice-aktarma): sayfada util.js'ten önce yüklenir, Node'da burada
+  var IA = globalThis.IceAktarma || require('../ortak/ice-aktarma.js');
+
   var counter = 0;
 
   /** Kalıcı, çakışmaz nesne kimliği üretir. Örn: "rack_lq2k3m_7f3a1c" */
@@ -100,14 +103,15 @@
   /** CSV hücresi: sayı ondalık virgülle yazılır (ayraç ';', Türkçe Excel). İngilizce kipte indirme sırasında noktaya döner (app.js csvIngilizce). */
   function csvNum(v) { return typeof v === 'number' && isFinite(v) ? String(v).replace('.', ',') : v; }
 
-  /**
-   * Kullanıcının dosyası (bayt) → metin. Türkçe Excel "CSV (virgülle ayrılmış)" kaydı Windows-1254'tür; File.text() onu UTF-8
-   * sanıp "Ş/ı/ğ" harflerini sessizce bozar (hata defteri 5, 35). Önce katı UTF-8, olmazsa windows-1254.
-   */
+  /** Kullanıcının dosyası (bayt) → metin. Kodlama kuralı ortak paketten (src/ortak/ice-aktarma.js): Türkçe Excel'in Windows-1254 ve
+   *  "Unicode metin" (UTF-16) kaydı da okunur; metin olmayan dosyada hata atar. */
   function decodeText(buf) {
-    var b = buf instanceof ArrayBuffer ? new Uint8Array(buf) : buf;
-    try { return new TextDecoder('utf-8', { fatal: true }).decode(b); }
-    catch (e) { return new TextDecoder('windows-1254').decode(b); }
+    try { return IA.metinCoz(buf).metin; }
+    catch (e) {
+      if (e.kod === 'bos') return '';   // boş dosya iletisini içe aktarma penceresi verir
+      if (e.kod === 'xlsx') throw new Error(__('Bu dosya bir Excel çalışma kitabı; uzantısını .xlsx yapıp yeniden seçin.'));
+      throw new Error(__('Dosya okunamadı: metin dosyası değil ya da bozuk.'));
+    }
   }
 
   /**

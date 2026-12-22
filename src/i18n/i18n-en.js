@@ -432,6 +432,8 @@ window.I18N_EN = {
  "Bu sonucu sakla": "Keep this result",
  "Bu sonuç güncel değil:": "This result is out of date:",
  "Bu stok setinde palet başına tek SKU kuralı açık.": "This stock set has the one-SKU-per-pallet rule on.",
+ "Bu dosya bir Excel çalışma kitabı; uzantısını .xlsx yapıp yeniden seçin.": "This file is an Excel workbook; change its extension to .xlsx and choose it again.",
+ "Dosya okunamadı: metin dosyası değil ya da bozuk.": "The file could not be read: it is not a text file or it is damaged.",
  "Bu tarayıcı .xlsx açmayı desteklemiyor (DecompressionStream yok). Dosyayı CSV olarak kaydedin.": "This browser cannot open .xlsx (no DecompressionStream). Save the file as CSV.",
  "Bu tarayıcıda kayıtlı bir plan yok. Başlamak için bir seçenek seçin. Tüm veriler bu cihazda kalır.": "There is no saved plan in this browser. Choose an option to start. All data stays on this device.",
  "Bu yedek daha yeni bir WDL sürümüyle oluşturulmuş (şema {0}). Uygulamayı güncelleyin.": "This backup was created with a newer WDL version (schema {0}). Update the app.",

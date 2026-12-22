@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-22 · ortak içe aktarma paketi
+
+- **CSV ve yapıştırma okuması** `src/ortak/ice-aktarma.js`'e geçti (kaynağı `ysfdurak.com/sablonlar/ice-aktarma`; kopya elle değişmez). Ürün adında `12"` geçince satırlar birleşmiyor; başlığında çok virgül olan, `|` ayraçlı ve Excel "Unicode metin" (UTF-16) dosyaları okunuyor; metin olmayan dosya açıkça söyleniyor.
+
 ## Yayınlanmamış — 2026-12-22 · Günlük Akış'ta bütün operasyonlar
 
 - **On operasyon aynı günde:** mal kabul, yerleştirme, ikmal, toplama, koridor sıkışması, ayrıştırma, paketleme, yükleme, iade ve sayım. "Bütün operasyonları örnek değerlerle aç" hepsini tek tuşla çalıştırır; boş bırakılan operasyon güne girmez.
