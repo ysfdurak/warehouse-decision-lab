@@ -15,7 +15,7 @@
   var store = WDL.store, R = WDL.renderer;
 
   // Sayı alanı odaktayken sayfa kaydırılırsa tarayıcı değeri değiştirir; parametre fark edilmeden kayardı.
-  document.addEventListener('wheel', function (e) { if (e.target === document.activeElement && e.target.type === 'number') e.target.blur(); }, { passive: true });
+  OrtakArayuz.sayiAlaniKoru();
 
   var I = {
     mode: 'select', placeType: null, placeSubtype: null,

@@ -122,7 +122,7 @@
     if (k === 'generate') WDL.dialogs.addressGenerate();
     if (k === 'import') WDL.dialogs.addressImport();
     if (k === 'settings') WDL.dialogs.planSettings();
-    if (k === 'export') WDL.ui.downloadText(A.exportCsv(p), 'wdl-adresler-' + new Date().toISOString().slice(0, 10) + '.csv', 'text/csv');
+    if (k === 'export') WDL.ui.downloadText(A.exportCsv(p), 'wdl-adresler-' + OrtakZaman.yerelGun() + '.csv', 'text/csv');
     if (k === 'clean') { var inv = A.invalidAddresses(p); store.exec(A.deleteAddresses(p, inv.orphan.concat(inv.slotMissing).map(function (a) { return a.id; }), __('Geçersiz adresler temizlendi'))); store.emit('toast', { text: __('Geçersiz adresler silindi.'), undo: true }); }
     if (k === 'unbound') { store.exec(A.deleteAddresses(p, A.invalidAddresses(p).unbound.map(function (a) { return a.id; }), __('Bağlantısız adresler silindi'))); store.emit('toast', { text: __('Bağlantısız adresler silindi.'), undo: true }); }
     if (k === 'clear') {

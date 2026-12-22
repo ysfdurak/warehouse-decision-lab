@@ -81,7 +81,7 @@
   }
 
   function download(compare, ctx) {
-    WDL.ui.downloadText(build(compare, ctx), 'wdl-karar-raporu-' + new Date().toISOString().slice(0, 10) + '.html', 'text/html');
+    WDL.ui.downloadText(build(compare, ctx), 'wdl-karar-raporu-' + OrtakZaman.yerelGun() + '.html', 'text/html');
   }
 
   WDL.report = { build: build, download: download, planSvg: planSvg };
