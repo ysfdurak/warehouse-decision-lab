@@ -18,6 +18,10 @@ URL = TARGET.as_uri()
 results = []
 
 
+# Ayar bölümleri kapalı (katlanır) gelir. Alanları tek tek dolduran akışlar bütün bölümler açıkken koşar;
+# kapalı gelen hâli "Sade giriş" denetimleri ayrıca sınar.
+KATLARI_AC = "document.addEventListener('DOMContentLoaded', () => { const S = window.WDL && WDL.simViews; if (S) { S.state.folds._all = true; WDL.paramViews.state.open._all = true; } });"
+
 def check(name, cond, detail=''):
     results.append((name, bool(cond), detail))
     print(('  OK   ' if cond else '  FAIL ') + name + (('  — ' + str(detail)) if detail and not cond else ''))
@@ -57,6 +61,7 @@ GORUNEN_TR = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(_
 def tarama(browser):
     """Çok gözlü tarama (Aralık 2026): ekranlar arası hatalar. Her denetim düzeltmeden önceki sürümde kırmızıydı (--yalniz tarama --file <eski>)."""
     ctx = browser.new_context(viewport={'width': 1366, 'height': 768}, accept_downloads=True)
+    ctx.add_init_script(KATLARI_AC)
     ctx.set_offline(True)
     pg = ctx.new_page(); err = []
     pg.on('pageerror', lambda e: err.append(str(e)))
@@ -134,10 +139,26 @@ def tarama(browser):
     check('Günlük Akış: sonuç cümlesi, darboğaz ve en büyük kayıp yazar', pg.locator('[data-dfv]').count() == 1 and pg.locator('[data-dft=bn] tr').count() == 6 and 'En büyük kayıp' in pg.inner_text('[data-dfw]'))
     pg.click('[data-dfb=rules]'); pg.wait_for_timeout(1500)
     check('Günlük Akış: 18 kural denenir, şimdiki kural işaretli (R24.6)', pg.evaluate('WDL.dayViews.state.rules.length') == 18 and pg.locator('[data-dfr]').count() == 1 and 'şimdiki' in pg.inner_text(MOD))
+    git('overview'); pg.wait_for_timeout(300); o = pg.inner_text('[data-dash=day]')
+    check('Genel Bakış: darboğaz ve israf kartı Günlük Akış sonucuyla aynı cümleyi yazar', pg.evaluate("WDL.dayViews.last().verdict.text") in o and 'En büyük kayıp' in o and pg.locator('[data-dashk]').count() == 3, o[:300]); git('dayflow')
     pg.fill('#df_pickers', '1.5'); pg.click('[data-dfb=run]'); pg.wait_for_timeout(500)
     check('Günlük Akış: geçersiz toplamacı sayısı reddedilir, eski sonuç kalmaz', 'tam sayı olmalı' in gorunur_ileti() and pg.evaluate('WDL.dayViews.state.res') is None, gorunur_ileti())
     pg.fill('#df_pickers', ''); pg.click('[data-dfb=run]'); pg.wait_for_timeout(1200); pg.evaluate('WDL.simViews.state.time.moveMin = 9'); git('dayflow')
     check('Günlük Akış: süre ayarı değişince sonuç "güncel değil" der', 'güncel değil' in pg.inner_text(MOD)); pg.evaluate('WDL.simViews.state.time.moveMin = 4')
+    # R23: konsept karşılaştırma ekranı
+    git('concepts'); bekle('!!WDL.conceptViews.state.res')
+    CR = pg.evaluate("(() => { const V = WDL.conceptViews.state; return { n: V.res.rows.length, best: V.res.best, label: V.res.rows.find(r => r.id === V.res.best).label }; })()")
+    check('Konsept: açılınca sekiz yapı örnek değerlerle karşılaştırılır, sonuç cümlesi yazar (R23)', CR['n'] == 8 and pg.locator('.cp-row').count() == 8 and pg.inner_text('[data-cpv]').strip() != '', CR)
+    pg.click('.cp-row[data-id=gtpAll]'); pg.wait_for_timeout(200)
+    check('Konsept: satıra basınca o yapının artıları, riskleri ve kadrosu açılır', pg.locator('[data-cpd=gtpAll]').count() == 1 and 'Riskleri' in pg.inner_text('[data-cpd]'))
+    pg.fill('#cp_cur', 'TL'); pg.click('[data-cb=run]'); pg.wait_for_timeout(300); bekle('!WDL.conceptViews.state.busy'); pg.fill('#cp_kur', '50'); pg.click('[data-cb=run]'); pg.wait_for_timeout(300); bekle('!WDL.conceptViews.state.busy')
+    check('Konsept: kur girilince girilmeyen bütün tutarlar çevrilir, sıralama değişmez', pg.input_value('#cp_money_laborYear') == '950000' and pg.evaluate("WDL.conceptViews.state.res.params.money.faceCost") == 2000 and pg.evaluate("WDL.conceptViews.state.res.best") == CR['best'])
+    pg.click('[data-cb=reset]'); pg.wait_for_timeout(300); bekle('!WDL.conceptViews.state.busy'); pg.click('[data-cb=orders]'); pg.wait_for_timeout(300); bekle('!WDL.conceptViews.state.busy')
+    check('Konsept: talep yüklü sipariş setinden dolar; kanal yoksa bunu yazar (R23.12)', pg.input_value('#cp_demand_skus') == '277' and pg.input_value('#cp_demand_storeLines') == '76' and 'kanal yok' in pg.inner_text('[data-cp-note]'), pg.inner_text('[data-cp-note]') if pg.locator('[data-cp-note]').count() else '')
+    pg.fill('#cp_demand_peakFactor', '9'); pg.click('[data-cb=run]'); pg.wait_for_timeout(300)
+    check('Konsept: sınır dışı değer reddedilir, eski sonuç kalmaz', 'arasında olmalı' in gorunur_ileti() and pg.evaluate('WDL.conceptViews.state.res') is None, gorunur_ileti())
+    pg.click('[data-cb=reset]'); pg.wait_for_timeout(300); bekle('!WDL.conceptViews.state.busy'); pg.click('[data-cb=map]'); pg.wait_for_timeout(1500); pg.click('[data-cb=stop]'); pg.wait_for_timeout(1500)
+    check('Konsept: karar haritası durdurulabilir, yarım kaldığı yazar', pg.evaluate("!WDL.conceptViews.state.busy && WDL.conceptViews.state.map && !WDL.conceptViews.state.map.done") and 'Durduruldu' in pg.inner_text(MOD))
     # M87: hatalı kalemde eski tutar kalmaz
     pg.evaluate('WDL.simViews.state.time.hourlyCost = 250'); git('results'); bas('[data-sim=cmprun]'); bas('[data-lab=finrun]'); pg.fill('#finItems', 'Raf;-5000;0'); bas('[data-lab=finrun]')
     check('Yatırım: hatalı kalemde eski tutarlar ekrandan kalkar, neden yazar (M87)', 'toplam yatırım (yenileme dahil)' not in pg.inner_text(MOD) and 'Yatırım kalemi 1' in gorunur_ileti(), gorunur_ileti())
@@ -178,6 +199,7 @@ def ingilizce(browser):
     """İngilizce kipte bütün ekranlar, çalıştırma düğmeleri, iletişim kutuları ve indirilen dosyalar gezilir;
     ekranda Türkçe metin ya da sözlükte karşılığı olmayan metin kalmamalı (src/i18n: __() ve katalog; ortak kaynak ysfdurak.com/araclar/i18n)."""
     ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True)
+    ctx.add_init_script(KATLARI_AC)
     ctx.set_offline(True)
     pg = ctx.new_page(); err = []; bulgu = {}
     pg.on('pageerror', lambda e: err.append(str(e)))
@@ -225,6 +247,8 @@ def ingilizce(browser):
         bas('[data-flb=inbsyn]', 800); bas('[data-flb=inbrun]', 2500); bas('[data-flb=outrun]', 2500); topla(v)
     pg.evaluate("WDL.ui.showView('dayflow')"); pg.wait_for_timeout(500); bas('[data-dfb=run]', 2000); bas('[data-dfb=rules]', 2000)
     pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); topla('günlük akış')
+    pg.evaluate("WDL.ui.showView('concepts')"); pg.wait_for_timeout(4000)
+    pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); topla('konsept')
     for v in ['overview', 'layout', 'address', 'params', 'data']:
         pg.evaluate("v => WDL.ui.showView(v)", v); pg.wait_for_timeout(700)
         pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); topla(v)
@@ -287,6 +311,7 @@ def main():
             sys.exit(1 if any(not r[1] for r in results) else 0)
         user_dir = tempfile.mkdtemp()
         ctx = browser.new_context(viewport={'width': 1440, 'height': 900}, accept_downloads=True)
+        ctx.add_init_script(KATLARI_AC)
         ctx.set_offline(True)  # çevrimdışı çalışmalı
         pg = ctx.new_page()
         errors, net = [], []
@@ -1147,6 +1172,17 @@ def main():
             if fp.evaluate("!!(WDL.simViews.state.lastPick)"): break
         fp.wait_for_timeout(500)
         check('Toplama sonucunda "Hangi değer sonucu en çok etkiler?" tablosu', 'Hangi değer sonucu en çok etkiler?' in fp.inner_text('#view-module'))
+        # Sade giriş: ayar bölümleri kapalı gelir, özetleri yazar; hatalı alan kapalı bölümde kalmaz; açılan bölüm açık kalır
+        gor = "() => [...document.querySelectorAll('#view-module input, #view-module select, #view-module textarea')].filter(x => x.checkVisibility()).length"
+        n_pk = fp.evaluate(gor); fp.evaluate("WDL.ui.showView('results')"); fp.wait_for_timeout(300); n_rs = fp.evaluate(gor)
+        check('Sade giriş: Toplama en çok 20, Sonuçlar en çok 5 görünür alanla açılır', n_pk <= 20 and n_rs <= 5 and 'Yaya toplayıcı' in fp.inner_text('[data-fold=time] summary'), (n_pk, n_rs))
+        fp.evaluate("WDL.ui.showView('picking')"); fp.wait_for_timeout(300)
+        fp.evaluate("() => { const i = document.querySelector('[data-tm=shiftsPerDay]'); i.value = '9'; i.dispatchEvent(new Event('change', { bubbles: true })); }"); fp.wait_for_timeout(300)
+        check('Sade giriş: hatalı değer kapalı bölümdeyse bölüm açılır ve neden yazar', fp.evaluate("document.querySelector('[data-fold=timeAdv]').open") and 'vardiya sayısı' in fp.inner_text('#main'))
+        fp.evaluate("WDL.simViews.state.folds = {}"); fp.evaluate("WDL.ui.showView('picking')"); fp.wait_for_timeout(200); fp.tap('[data-fold=zones] summary'); fp.wait_for_timeout(100); fp.evaluate("WDL.ui.showView('results')"); fp.evaluate("WDL.ui.showView('picking')"); fp.wait_for_timeout(200)
+        check('Sade giriş: kullanıcının açtığı bölüm başka ekrandan dönünce açık kalır', fp.evaluate("document.querySelector('[data-fold=zones]').open && !document.querySelector('[data-fold=timeAdv]').open"))
+        fp.evaluate("WDL.ui.showView('params')"); fp.wait_for_timeout(200); once = fp.evaluate(gor); fp.fill('#pmFilter', 'forklift'); fp.wait_for_timeout(500)
+        check('Sade giriş: Parametreler grupları kapalı gelir, arama eşleşenleri açar', once <= 5 and fp.evaluate(gor) > once, once); fp.fill('#pmFilter', ''); fp.wait_for_timeout(400)
         fp.evaluate("WDL.ui.showView('inbound')"); fp.wait_for_timeout(200)
         check('Mal Kabul: veri varken eksik uyarısı yok', 'Önce tamamlanması gerekenler' not in fp.inner_text('#view-module'))
         check('Telefonda yatay taşma yok', fp.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))

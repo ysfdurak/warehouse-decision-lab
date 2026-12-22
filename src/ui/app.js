@@ -66,7 +66,7 @@
   }
   /** Menü grupları: kullanıcının sorusuna göre (planla · simüle et · sonuç · ayarlar). Üst çubuk değişmez; bu yalnız menü listesidir. */
   var MENU_GROUPS = [[__('Başla'), ['overview']], [__('Depoyu tanımla'), ['layout', 'address']], [__('Simüle et'), ['slotting', 'picking', 'inbound', 'outbound', 'dayflow']],
-    [__('Gör ve karşılaştır'), ['view3d', 'results']], [__('Ayarlar ve veri'), ['params', 'data']]];
+    [__('Gör ve karşılaştır'), ['view3d', 'results', 'concepts']], [__('Ayarlar ve veri'), ['params', 'data']]];
   function closeMenu() { var mp = $('menuPanel'), mb = $('menuBtn'); if (mp && !mp.hidden) { mp.hidden = true; mb.setAttribute('aria-expanded', 'false'); } }
   /** Üst çubuğa sığmayan kalem varsa menü düğmesi görünür ve etkin ekranın adı yanında yazar */
   function fitNav() {
@@ -94,6 +94,7 @@
     else if (id === 'address') WDL.views.renderAddress($('view-module'));
     else if (WDL.simViews.IDS.indexOf(id) >= 0) WDL.simViews.render(id, $('view-module'));
     else if (WDL.flowViews && WDL.flowViews.IDS.indexOf(id) >= 0) WDL.flowViews.render(id, $('view-module'));
+    else if (id === 'concepts') WDL.conceptViews.render($('view-module'));
     else if (WDL.dayViews && WDL.dayViews.IDS.indexOf(id) >= 0) WDL.dayViews.render(id, $('view-module'));
     else if (id !== 'layout') WDL.views.renderModule($('view-module'), id);
     else R.requestRender();
@@ -376,7 +377,7 @@
   /* İngilizce kipte indirilen dosya da İngilizce olur. HTML çıktılar (karar raporu, iş emri…) __() ile kurulduğu için zaten
      İngilizcedir; CSV'de başlıklar ve sabit değerler veri anahtarıdır, İngilizce anahtara çevrilir (içe aktarım iki dili de tanır).
      JSON yedekler dile bağlı değildir. */
-  var CSV_EN = { siparis_no: 'order_no', miktar: 'qty', tarih: 'date', palet_id: 'pallet_id', tip: 'type', adres: 'location', agirlik_kg: 'weight_kg',
+  var CSV_EN = { siparis_no: 'order_no', miktar: 'qty', tarih: 'date', kanal: 'channel', palet_id: 'pallet_id', tip: 'type', adres: 'location', agirlik_kg: 'weight_kg',
     yukseklik_m: 'height_m', adres_kodu: 'site_code', koridor: 'aisle', sira: 'position', raf_kati: 'level', durum: 'status', kaynak: 'source', adres_id: 'location_id',
     raf_id: 'rack_id', raf_adi: 'rack_name', yuz: 'face', goz: 'bay', palet_pozisyonu: 'pallet_position', bolme: 'compartment', tur: 'kind', kategori: 'category',
     kimlik: 'id', ad_kod: 'name_code', ayrinti: 'detail', eski_adres: 'old_location', yeni_adres: 'new_location', sinif: 'class', tasiyici: 'carrier', toplama_basi_kazanc_m: 'gain_per_pick_m',
@@ -506,7 +507,7 @@
     });
 
     store.on('change', function () { R.render(); updateToolbar(); updatePlanInfo(); updateHud(); if (ui.activeView === 'overview') WDL.views.renderOverview($('view-overview')); if (ui.activeView === 'address') WDL.views.renderAddress($('view-module')); });
-    $('view-module').addEventListener('click', function (e) { if (ui.activeView === 'address') WDL.views.onAddressClick(e); else if (WDL.simViews.IDS.indexOf(ui.activeView) >= 0) WDL.simViews.onClick(e); else if (WDL.flowViews.IDS.indexOf(ui.activeView) >= 0) WDL.flowViews.onClick(e); else if (WDL.dayViews.IDS.indexOf(ui.activeView) >= 0) WDL.dayViews.onClick(e); });
+    $('view-module').addEventListener('click', function (e) { if (ui.activeView === 'address') WDL.views.onAddressClick(e); else if (WDL.simViews.IDS.indexOf(ui.activeView) >= 0) WDL.simViews.onClick(e); else if (WDL.flowViews.IDS.indexOf(ui.activeView) >= 0) WDL.flowViews.onClick(e); else if (WDL.dayViews.IDS.indexOf(ui.activeView) >= 0) WDL.dayViews.onClick(e); else if (ui.activeView === 'concepts') WDL.conceptViews.onClick(e); });
     $('view-module').addEventListener('input', function (e) { if (WDL.simViews.IDS.indexOf(ui.activeView) >= 0) WDL.simViews.onInput(e); });
     $('view-module').addEventListener('change', function (e) { if (WDL.simViews.IDS.indexOf(ui.activeView) >= 0) WDL.simViews.onChange(e); });
     store.on('selection', function () { R.render(); updateToolbar(); updateHud(); });

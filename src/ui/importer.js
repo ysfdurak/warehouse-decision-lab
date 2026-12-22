@@ -13,7 +13,8 @@
       { key: 'siparis_no', label: __('Sipariş no'), required: true, aliases: ['siparis', 'siparisno', 'order', 'orderid', 'orderno', 'belgeno', 'ordernumber'] },
       { key: 'sku', label: __('SKU / ürün kodu'), required: true, aliases: ['urun', 'urunkodu', 'malzeme', 'malzemekodu', 'item', 'stokkodu', 'itemcode', 'productcode', 'article'] },
       { key: 'miktar', label: __('Miktar'), aliases: ['adet', 'qty', 'quantity', 'siparismiktari', 'units'] },
-      { key: 'tarih', label: __('Tarih'), aliases: ['date', 'siparistarihi', 'belgetarihi', 'orderdate'] }
+      { key: 'tarih', label: __('Tarih'), aliases: ['date', 'siparistarihi', 'belgetarihi', 'orderdate'] },
+      { key: 'kanal', label: __('Kanal (mağaza / e-ticaret)'), aliases: ['channel', 'satiskanali', 'saleschannel'] }
     ],
     stock: [
       { key: 'palet_id', label: __('Palet / taşıyıcı kimliği'), required: true, aliases: ['palet', 'paletno', 'lpn', 'sscc', 'tasiyici', 'tasiyiciid', 'hu', 'palletid', 'pallet', 'carrierid', 'licenseplate'] },

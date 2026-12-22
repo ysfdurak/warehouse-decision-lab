@@ -16,7 +16,7 @@
    "tikla": "[data-w=example]"
   },
   {
-   "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); await bekle(() => WDL.ui.activeView === 'picking' && S.orderSet && document.querySelector('[data-sim=pickrun]:not([disabled])')); }"
+   "js": "async () => { const bekle = async k => { for (let i = 0; i < 300 && !k(); i++) await new Promise(r => setTimeout(r, 50)); }; const S = WDL.simViews.state; const tik = async s => { const b = document.querySelector('#view-module ' + s); if (!b || b.disabled) return false; b.click(); await bekle(() => S.busy); await bekle(() => !S.busy); await new Promise(r => setTimeout(r, 60)); return true; }; const ac = async v => { WDL.ui.showView(v); await new Promise(r => setTimeout(r, 80)); }; const metin = s => (document.querySelector(s) || {innerText: ''}).innerText; const num = t => Number(String(t).replace(/\\./g, '').replace(',', '.')); S.folds._all = true; WDL.paramViews.state.open._all = true; await bekle(() => WDL.ui.activeView === 'picking' && S.orderSet && document.querySelector('[data-sim=pickrun]:not([disabled])')); WDL.ui.rerenderView(); await new Promise(r => setTimeout(r, 100)); }"
   }
  ],
  "esit": [
@@ -344,6 +344,17 @@
      "bekle": 300
     }
    ]
+  },
+  {
+   "ad": "Konsept",
+   "adimlar": [
+    {
+     "js": "async () => { WDL.ui.showView('concepts'); for (let i = 0; i < 200 && !(WDL.conceptViews.state.res && !WDL.conceptViews.state.busy); i++) await new Promise(r => setTimeout(r, 50)); }"
+    },
+    {
+     "bekle": 300
+    }
+   ]
   }
  ],
  "gecersiz": [
@@ -499,6 +510,23 @@
    ],
    "alan": "#df_pickers",
    "gonder": "[data-dfb=run]",
+   "degerler": [
+    "0"
+   ],
+   "uyari": "Hata: .*olmalı"
+  },
+  {
+   "ad": "Konsept: tepe katsayısı (R23)",
+   "adimlar": [
+    {
+     "js": "async () => { WDL.ui.showView('concepts'); for (let i = 0; i < 200 && !(WDL.conceptViews.state.res && !WDL.conceptViews.state.busy); i++) await new Promise(r => setTimeout(r, 50)); }"
+    },
+    {
+     "bekle": 300
+    }
+   ],
+   "alan": "#cp_demand_peakFactor",
+   "gonder": "[data-cb=run]",
    "degerler": [
     "0"
    ],
@@ -747,6 +775,20 @@
     },
     {
      "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "concepts",
+   "adimlar": [
+    {
+     "js": "async () => { WDL.ui.showView('concepts'); for (let i = 0; i < 200 && !(WDL.conceptViews.state.res && !WDL.conceptViews.state.busy); i++) await new Promise(r => setTimeout(r, 50)); }"
+    },
+    {
+     "bekle": 300
     },
     {
      "ac_hepsi": 1

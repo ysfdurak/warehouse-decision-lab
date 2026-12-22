@@ -32,6 +32,7 @@
     { id: 'results', name: __('Sonuçlar ve Karşılaştırma'), status: 'ready', phase: 4,
       purpose: __('Alternatif yerleşim ve adresleme senaryolarını yan yana karşılaştırmak.'),
       needs: [__('En az iki simülasyon sonucu')], planned: [__('Mesafe, doluluk ve ihlal karşılaştırmaları')], open: [] },
+    { id: 'concepts', name: __('Konsept Karşılaştırma'), status: 'ready', phase: 7 },
     { id: 'data', name: __('Veri Yönetimi'), status: 'partial' }
   ];
 

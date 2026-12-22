@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **223** kural: ✅ 42 · 🟡 164 · ⬜ 17.
+Toplam **224** kural: ✅ 42 · 🟡 165 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -22,7 +22,7 @@ Toplam **223** kural: ✅ 42 · 🟡 164 · ⬜ 17.
 
 | Etki | ✅ | 🟡 | ⬜ |
 |---|---|---|---|
-| Sonuç | 13 | 115 | 11 |
+| Sonuç | 13 | 116 | 11 |
 | Doğrulama | 2 | 17 | 0 |
 | Kod/görünüm | 27 | 32 | 6 |
 
@@ -31,7 +31,7 @@ Toplam **223** kural: ✅ 42 · 🟡 164 · ⬜ 17.
 - **⌨ Ekranda girilir**: değer ilgili ekranda plan ya da çalışma bazında girilir (toplama tipleri, bölgeler, kapasite, mal kabul kuralı vb.).
 - İşaretsiz 🟡 kural bir **davranıştır** (hesabın nasıl yapıldığı). Bunlar seçenek olarak sunulmadıkça kodda tek biçimde çalışır; karar gerektirenler yalnız bunlardır.
 
-Sonucu değiştiren 115 geçici kuralın 11'i R23'te ve 10'i R24'te (yeni hesaplar). Kalan 94 kuralın dağılımı: ⚙ parametre **44** · ⌨ ekranda girilir **19** · davranış **31**.
+Sonucu değiştiren 116 geçici kuralın 12'i R23'te ve 10'i R24'te (yeni hesaplar). Kalan 94 kuralın dağılımı: ⚙ parametre **44** · ⌨ ekranda girilir **19** · davranış **31**.
 
 Davranış kuralları (seçenek ya da karar bekleyenler): R5.3, R6.6, R6.9, R6.11, R6.13, R6.17, R6.18, R7.7, R7.8, R7.10, R7.12, R7.13, R7.17, R7.18, R7.20, R7.21, R7.28, R7.29, R7.31, R8.2, R13.2, R14.1, R14.2, R14.4, R16.2, R17.1, R20.8, R21.7, R21.8, R12.6, R11.5
 
@@ -377,7 +377,7 @@ github.com/puenka/multiphase-batching-heuristics). Değer bir depoya özgü değ
 
 **Dışarıda kalanlar:** iade, sayım, koridor sıkışması (R14 ayrı hesaplanır), mola saatlerinin kendisi (yalnız verimlilik payı), makine arızası. Stokta adresi olmayan SKU aynı gün gelse de toplanmaz; sayısı yazılır.
 
-## R23 — Operasyon konsepti karşılaştırması (çekirdek; ekranı henüz yok)
+## R23 — Operasyon konsepti karşılaştırması (Konsept Karşılaştırma ekranı)
 
 Talep profilinden çalışır, plan gerektirmez. Kod: `src/core/concepts.js`, anlatım: [16-konsept-karsilastirma.md](16-konsept-karsilastirma.md). Bütün değerler örnektir.
 
@@ -394,6 +394,7 @@ Talep profilinden çalışır, plan gerektirmez. Kod: `src/core/concepts.js`, an
 | R23.9 | Değerleme | Taban klasik toplama; NPV %12 iskonto (döviz), 10 yıl, tasarruf yılda %5 büyür; vergi yok | 🟡 | Sonuç |
 | R23.10 | Tam koli | Dalgada koli dolusu istenen adet koli olarak alınır | 🟡 | Sonuç |
 | R23.11 | İş sırası | Dengeli paylaşım (bekleyen iş ÷ kesime kalan süre) ya da önce e-ticaret; 'best' ikisini dener | 🟡 | Sonuç |
+| R23.12 | Talebi siparişten çıkarma | Yüklü setten sayılır: SKU, gün başına satır ve sipariş, satır başına adet, tepe katsayısı (en yoğun gün ÷ ortalama; en az 5 gün); ABC eğimi en sık %20'nin payını verecek biçimde bulunur; kanalı yazmayan sipariş seçilen kanala yazılır | 🟡 ⌨ | Sonuç |
 
 ## R12 — Toplama tipleri
 
@@ -452,6 +453,7 @@ Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** 
 | 2026-12-21 | R20.1 değişti (eşit dağıtım → eşit geliş), R20.6 (dalga kapasitesi ve devretme) ve R20.7 (katı yaş sınırı k) eklendi. Sevkiyat sonucu artık kapasiteye bağlı: örnek depoda 20 günün 500 siparişi tek güne yığılınca 14, 16 ve 18 dalgaları 80 palette dolar, 135 sipariş gün sonunda devreder (önceden her dalga 125 palet götürüyor ve yükleme kapılarının iki dalgayı aynı anda yüklediği görünmüyordu). Tek günlük veride kapasite yetiyorsa sonuç eskisiyle aynıdır. |
 | 2026-12-22 | R23 eklendi (konsept karşılaştırması). Hata düzeltildi (R7.9): sipariş seti sınırı (5.000) aşınca kalan siparişler sessizce atlanıyor, günlük iş yükü ve maliyet düşük çıkıyordu. |
 | 2026-12-22 | R20.8 eklendi: sevkiyat gün gün hesaplanır. Önceden seçili dönemin bütün siparişleri tek güne yığılıyordu; palet, gecikme ve alan zirvesi gerçek günden yüksek çıkıyordu. |
+| 2026-12-22 | R23 ekranı eklendi (Konsept Karşılaştırma) ve R23.12: talep yüklü sipariş setinden çıkar. Sipariş dosyasına isteğe bağlı kanal sütunu geldi. |
 | 2026-12-22 | R24 eklendi: mal kabul, ikmal, toplama, paketleme ve yükleme aynı saatte (Günlük Akış ekranı). |
 
 ### Bir kuralı değiştirmek için

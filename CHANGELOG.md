@@ -1,5 +1,23 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-22 · konsept karşılaştırma ekranı
+
+- **Yeni ekran, Konsept Karşılaştırma (R23):** klasik, ayrıştırma duvarı, sorter, kutu AS/RS ve karma yapılar aynı talep ve servis hedefiyle karşılaştırılır; plan çizmek gerekmez. Sonuç tek cümle, sıralı NPV, her yapının artıları, riskleri ve kadrosu; ayrıca karar haritası ve belirsizlik denemesi.
+- **Kendi siparişinizle dolar (R23.12):** SKU, hacim, tepe katsayısı ve ABC eğimi yüklü sipariş setinden çıkar. Sipariş dosyası isteğe bağlı `kanal` sütunu alır (magaza / eticaret).
+- **Para birimi:** örnek tutarlar avrodur; başka birimde kur girilir, elle girilmeyen bütün tutarlar çevrilir.
+- Sorterın şut, besleme ve kat ayrıntısı bu ekranda yoktur; ayrı program olan Sorter Studio'dadır.
+
+## Yayınlanmamış — 2026-12-22 · sade giriş
+
+- **Ekranlar az alanla açılıyor:** seyrek değişen ayarlar katlanır bölümlere alındı; başlıkta şimdiki değer yazar. Görünen alan sayısı: Toplama 52 → 18, Adresleme 39 → 17, Sonuçlar 38 → 2, Parametreler 104 → 3 (gruplar kapalı, arama açar). Hiçbir ayar silinmedi.
+- **Uzman araçları soruyla anlatılıyor:** hassasiyet, dönem sınaması, ikmal, sıkışma gibi bölümler kapalı gelir ve hangi soruya cevap verdiğini yazar; sonucu olan açık kalır.
+- Hatalı değer kapalı bir bölümdeyse bölüm kendiliğinden açılır.
+
+## Yayınlanmamış — 2026-12-22 · Genel Bakış'ta darboğaz ve israf
+
+- **İlk soru en üstte:** Yönetim panosu, son çalıştırılan günün sonucunu tek cümleyle yazar (yetişti mi, darboğaz nerede), siparişin zamanını değer katan / gerekli hareket / bekleme olarak ayırır ve en büyük kayıp için denenecek şeyi söyler. Gün çalıştırılmadıysa Günlük Akış'a götürür.
+- Boş göstergeler doldurulacağı ekrana bağlantı verir (saatlik maliyet, toplama simülasyonu).
+
 ## Yayınlanmamış — 2026-12-22 · günlük akış: bütün operasyonlar aynı saatte
 
 - **Yeni ekran, Günlük Akış (R24):** mal kabul, yerleştirme, ikmal, toplama, paketleme ve yükleme aynı saatte çalışır. Kabul edilen palet stoğa geçer, gözde ürün yoksa tur ikmali bekler, yerleştirme ve ikmal aynı forkliftleri paylaşır, geciken toplama aracı bekletir.

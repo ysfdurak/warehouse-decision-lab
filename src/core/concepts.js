@@ -18,6 +18,9 @@
  *  R23.8 A ve B/C farklı sistemden çıkıyorsa karışık e-ticaret siparişi birleştirme ister (ek iş).
  *  R23.10 Dalgada bir SKU'dan koli dolusu istenirse tam koli alınır (adet adet değil); sorterın ikinci kazancı budur.
  *  R23.9 Değerleme: taban klasik toplama; NPV, IRR, geri ödeme finance.investment ile.
+ *  R23.12 Talebi sipariş setinden çıkarma: SKU sayısı, gün başına satır ve sipariş, satır başına adet, mağaza sayısı ve
+ *        tepe katsayısı (en yoğun gün ÷ ortalama gün) doğrudan sayılır; ABC eğimi, en sık %20 SKU'nun satır payını veren
+ *        eğimdir (ikiye bölme). Kanal sütunu yoksa bütün siparişler seçilen kanala yazılır.
  * Bütün sayılar ÖRNEK varsayılandır; karar için kullanıcının kendi verisi ve tedarikçi teklifi girilmelidir.
  */
 (function (WDL) {
@@ -280,5 +283,23 @@
     return { n: n, rows: Object.keys(npvs).map(function (id) { var a = npvs[id].slice().sort(function (x, y) { return x - y; }); return { id: id, win: (win[id] || 0) / n, loss: a.filter(function (x) { return x < 0; }).length / n, p10: a[Math.floor(0.1 * (n - 1))], p50: a[Math.floor(0.5 * (n - 1))], p90: a[Math.floor(0.9 * (n - 1))] }; }) };
   }
 
-  WDL.concepts = { DEFAULTS: DEFAULTS, CONCEPTS: CONCEPTS, merge: merge, check: check, skuMix: skuMix, distinct: distinct, casesOf: casesOf, pickArea: pickArea, tourM: tourM, build: build, compile: compile, simulateDay: simulateDay, service: service, staffFor: staffFor, evaluate: evaluate, compare: compare, decisionMap: decisionMap, robustness: robustness };
+  /** R23.12 lines: [{ orderId, sku, qty, date?, channel? }]; fallback: kanalı olmayan satırın kanalı ('store' | 'ecom') */
+  function demandFrom(lines, fallback) {
+    var sk = {}, days = {}, C = { store: { l: 0, u: 0, o: {} }, ecom: { l: 0, u: 0, o: {} } }, noCh = 0;
+    lines.forEach(function (x) {
+      var ch = x.channel === 'ecom' || x.channel === 'store' ? x.channel : (noCh++, fallback === 'ecom' ? 'ecom' : 'store'), c = C[ch];
+      sk[x.sku] = (sk[x.sku] || 0) + 1; if (x.date) days[x.date] = (days[x.date] || 0) + 1; c.l++; c.u += Number(x.qty) || 0; c.o[x.orderId] = 1;
+    });
+    var freq = Object.keys(sk).map(function (s) { return sk[s]; }).sort(function (a, b) { return b - a; }), n = freq.length; if (n < 10) throw new Error(__('Talep çıkarmak için en az 10 farklı SKU gerekir.'));
+    var G = Math.max(1, Object.keys(days).length), tot = lines.length, k = Math.max(1, Math.round(n * DEFAULTS.demand.skuShareA)), share = freq.slice(0, k).reduce(function (a, b) { return a + b; }, 0) / tot, lo = 0, hi = 2.5;
+    for (var i = 0; i < 30; i++) { var e = (lo + hi) / 2, A = 0, B = 0; for (var j = 1; j <= n; j++) { var w = Math.pow(j, -e); B += w; if (j <= k) A += w; } if (A / B < share) lo = e; else hi = e; }
+    var dv = Object.keys(days).map(function (d) { return days[d]; }), so = Object.keys(C.store.o).length, eo = Object.keys(C.ecom.o).length, r2 = function (x) { return Math.round(100 * x) / 100; };
+    var out = { skus: n, skew: r2(lo), storeLines: Math.round(C.store.l / G), ecomOrders: Math.round(eo / G) };
+    if (C.store.l) { out.storeUnits = r2(C.store.u / C.store.l); out.storesPerDay = Math.max(1, Math.round(so / G)); }
+    if (C.ecom.l) { out.ecomLines = r2(C.ecom.l / eo); out.ecomUnits = r2(C.ecom.u / C.ecom.l); }
+    if (dv.length >= 5) out.peakFactor = Math.max(1, r2(Math.max.apply(null, dv) / (tot / G)));
+    return { demand: out, days: G, lines: tot, shareA: share, noChannel: noCh };
+  }
+
+  WDL.concepts = { demandFrom: demandFrom, DEFAULTS: DEFAULTS, CONCEPTS: CONCEPTS, merge: merge, check: check, skuMix: skuMix, distinct: distinct, casesOf: casesOf, pickArea: pickArea, tourM: tourM, build: build, compile: compile, simulateDay: simulateDay, service: service, staffFor: staffFor, evaluate: evaluate, compare: compare, decisionMap: decisionMap, robustness: robustness };
 })(globalThis.WDL = globalThis.WDL || {});
