@@ -216,6 +216,7 @@ window.I18N_EN = {
  "Altlık, ölçümün ilk noktası sabit kalacak şekilde büyütülür/küçültülür.": "The underlay is scaled with the first point of the measurement kept fixed.",
  "Altlığı göster": "Show underlay",
  "Altlığı kaldır": "Remove underlay",
+ "ANA": "MAIN",
  "Ana yürüyüş/forklift koridoru": "Main walking/forklift aisle",
  "Animasyonu kapat": "Close animation",
  "Ara (ad, kural no, birim)": "Search (name, rule no., unit)",

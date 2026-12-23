@@ -52,7 +52,7 @@
     H.execute(state, O.addObjects(plan, b.objects, b.group, __('Şablon: {0}', [b.group.name])));
 
     var ops = [
-      box('aisle', 4, 39, 72, 4, { code: 'ANA', name: __('Ana yürüyüş/forklift koridoru'), entry: 'both', addressable: false }),
+      box('aisle', 4, 39, 72, 4, { code: __('ANA'), name: __('Ana yürüyüş/forklift koridoru'), entry: 'both', addressable: false }),
       box('area', 4, 43.5, 26, 6, { subtype: 'receiving', name: __('Mal kabul') }),
       box('area', 50, 43.5, 26, 6, { subtype: 'shipping', name: __('Sevkiyat') }),
       box('area', 66, 4, 10, 16, { subtype: 'staging', name: __('Ara stok') }),
