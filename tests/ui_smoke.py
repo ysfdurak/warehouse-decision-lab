@@ -41,7 +41,7 @@ def find_obj(pg, js_pred):
 
 TR_HARF = re.compile('[çğıöşüÇĞİÖŞÜ]')
 # İngilizce ekranda kalabilecek özel adlar (ürün adı, dil düğmesi)
-IZINLI_EN = ['Warehouse Decision Lab', 'Türkçe', 'ANA']  # ANA: örnek verideki ana koridor kodu (veri değeri)
+IZINLI_EN = ['Warehouse Decision Lab', 'Türkçe']
 GORUNEN_JS = """() => { const out = new Set(); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = w.nextNode(); n; n = w.nextNode()) { const p = n.parentElement; if (!p || p.closest('script,style,[translate=no],textarea,input')) continue;
     const r = p.getBoundingClientRect(); if (!r.width && !r.height) continue; const t = n.nodeValue.trim(); if (t) out.add(t); }
