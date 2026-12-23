@@ -883,6 +883,28 @@
     }
    ],
    "kontrol": "async () => { const id = await WDL.db.getSetting('lastPlanId'); const r = await WDL.db.loadPlan(id); const ad = r && r.plan.name; return ad === 'Sekme A planı' || ('kayıtta plan adı ' + ad) }"
+  },
+  {
+   "ad": "Stok: A sekmesinde silinen taşıyıcı, eski hâli gösteren B sekmesinin kaydından sonra geri gelmiyor (WDL-01)",
+   "hazirla_b": [
+    {
+     "js": "async () => { const S = WDL.store; S.loadStock(WDL.stock.synthetic(S.plan, { fill: 0.05, seed: 7 }), WDL.history.createHistory()); await S.saveStockNow(); const ids = Object.keys(S.stock.plan.carriers).sort(); await WDL.db.setSetting('deneme', { set: S.stock.plan.id, a: ids[0], b: ids[3] }) }"
+    }
+   ],
+   "a": [
+    {
+     "js": "async () => { const d = await WDL.db.getSetting('deneme'), r = await WDL.db.loadStock(d.set); WDL.store.loadStock(WDL.stock.checkSet(r.set), r.history, r.updatedAt); WDL.store.execStock(WDL.stock.deleteCarriers(WDL.store.stock.plan, [d.a])); await WDL.store.saveStockNow() }"
+    }
+   ],
+   "b": [
+    {
+     "js": "async () => { const d = await WDL.db.getSetting('deneme'); WDL.store.execStock(WDL.stock.deleteCarriers(WDL.store.stock.plan, [d.b])); await WDL.store.saveStockNow() }"
+    },
+    {
+     "bekle": 300
+    }
+   ],
+   "kontrol": "async () => { const d = await WDL.db.getSetting('deneme'), r = await WDL.db.loadStock(d.set), c = r.set.carriers; return !c[d.a] && !!c[d.b] || ('A’nın sildiği ' + d.a + (c[d.a] ? ' geri geldi' : ' yok') + ', B’nin sildiği ' + d.b + (c[d.b] ? ' duruyor' : ' yok')) }"
   }
  ]
 }

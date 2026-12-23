@@ -115,9 +115,21 @@
     return tx('settings', true, function (s) { if (!s) { memory.settings[key] = value; return true; } s.put({ key: key, value: value }); return true; });
   }
 
-  function saveStock(set, history) {
+  /** beklenen: bu sekmenin son bildiği updatedAt; kayıtta başkası varsa üzerine yazılmaz, { cakisma } döner (savePlan ile aynı kural; denetim WDL-01). */
+  function saveStock(set, history, beklenen) {
     var rec = { id: set.id, name: set.name, lineageId: set.lineageId, updatedAt: new Date().toISOString(), set: set, history: history };
-    return tx('stock', true, function (s) { if (!s) { memory.stock[rec.id] = JSON.parse(JSON.stringify(rec)); return true; } s.put(rec); return true; });
+    var cakisiyor = function (eski) { return !!(beklenen && eski && eski.updatedAt !== beklenen); };
+    return tx('stock', true, function (s) {
+      if (!s) {
+        if (cakisiyor(memory.stock[rec.id])) return { cakisma: memory.stock[rec.id].updatedAt };
+        memory.stock[rec.id] = JSON.parse(JSON.stringify(rec)); return rec.updatedAt;
+      }
+      if (!beklenen) { s.put(rec); return rec.updatedAt; }
+      return reqP(s.get(rec.id)).then(function (eski) {
+        if (cakisiyor(eski)) return { cakisma: eski.updatedAt };
+        s.put(rec); return rec.updatedAt;
+      });
+    });
   }
   function loadStock(id) {
     return tx('stock', false, function (s) { if (!s) return memory.stock[id] ? JSON.parse(JSON.stringify(memory.stock[id])) : null; return reqP(s.get(id)); });

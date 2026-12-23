@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-23 · stok seti iki sekmede
+
+- **Stok seti iki sekmede açıkken** birinin değişikliği ötekinin kaydıyla sessizce geri alınıyordu. Eski hâli gösteren sekme artık üzerine yazmaz ve bunu söyler (planda olan kuralın aynısı). (Portföy denetimi WDL-01.)
+
 ## Yayınlanmamış — 2026-12-22 · ortak çatı
 
 - Ortak arayüz ve tarih parçaları bağlandı: odaktaki sayı alanı tekerlekle değişmez, dosya tarihi cihazın günüdür.

@@ -290,7 +290,7 @@
       if (!id) return store.loadStock(null);
       return WDL.db.loadStock(id).then(function (rec) {
         if (!rec) return store.loadStock(null);
-        try { store.loadStock(WDL.stock.checkSet(rec.set), rec.history && rec.history.nodes ? rec.history : H.createHistory()); } catch (e) { store.loadStock(null); }
+        try { store.loadStock(WDL.stock.checkSet(rec.set), rec.history && rec.history.nodes ? rec.history : H.createHistory(), rec.updatedAt); } catch (e) { store.loadStock(null); }
       });
     });
   };
