@@ -124,7 +124,8 @@
     physicalIssues: function () { return this.issues.filter(function (i) { return i.layer !== 'stock'; }); },
 
     // ---------------- Stok seti ----------------
-    loadStock: function (set, history) {
+    loadStock: function (set, history, damga) {
+      this.stokDamgasi = damga || null;   // kayıttan açıldıysa updatedAt; başka sekmenin kaydını ezmemek için
       this.stock = set ? { plan: set, history: history || H.createHistory() } : null;
       this.revalidate(false, null, true);
       this.emit('stockchange'); this.emit('change', { reason: 'stock-load' });
@@ -150,8 +151,17 @@
     saveStockNow: function () {
       var self = this; clearTimeout(stockTimer);
       if (!this.stock) return Promise.resolve();
-      var set = this.stock.plan;
-      return WDL.db.saveStock(set, this.stock.history).then(function () {
+      var set = this.stock.plan, history = this.stock.history;
+      // Kayıtlar sıraya girer: öncekinin damgası dönmeden yenisi başlarsa kendi kaydımız "başka sekme" sanılırdı
+      return this.stokKaydi = (this.stokKaydi || Promise.resolve()).then(function () {
+        return WDL.db.saveStock(set, history, self.stock && self.stock.plan === set ? self.stokDamgasi : null);
+      }).then(function (sonuc) {
+        if (sonuc && sonuc.cakisma) {
+          self.stockSaveState = 'error';
+          self.emit('toast', { text: __('Bu stok seti başka bir sekmede değiştirildi; bu sekmedeki değişiklik kaydedilmedi. Son hâli görmek için sayfayı yenileyin.'), error: true });
+          return null;
+        }
+        if (self.stock && self.stock.plan === set) self.stokDamgasi = sonuc;
         self.stockSaveState = 'saved';
         return set.lineageId ? WDL.db.setSetting('stock:' + set.lineageId, set.id) : null;
       }).catch(function (e) { self.stockSaveState = 'error'; self.emit('toast', { text: __('Stok kaydı başarısız: {0}', [e && e.message || e]) }); });

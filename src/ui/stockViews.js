@@ -226,7 +226,7 @@
         root.addEventListener('click', function (e) {
           var o = e.target.closest('[data-sopen]'); if (!o) return;
           WDL.db.loadStock(o.getAttribute('data-sopen')).then(function (rec) {
-            D.close(); store.loadStock(ST.checkSet(rec.set), rec.history && rec.history.nodes ? rec.history : H.createHistory());
+            D.close(); store.loadStock(ST.checkSet(rec.set), rec.history && rec.history.nodes ? rec.history : H.createHistory(), rec.updatedAt);
             WDL.db.setSetting('stock:' + store.plan.lineageId, rec.set.id);
           });
         });
