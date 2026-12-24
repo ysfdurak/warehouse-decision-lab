@@ -15,7 +15,7 @@ function bundle() {
 
 test('MCP: initialize, tools/list, araç çağrıları ve hata durumu (stdio süreç)', async () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wdl-')), 'yedek.json');
-  fs.writeFileSync(file, JSON.stringify(bundle()));
+  const B = bundle(), bundleAdi = B.orders[0].id; fs.writeFileSync(file, JSON.stringify(B));
   const proc = spawn(process.execPath, [path.join(__dirname, '..', 'tools', 'mcp', 'wdl-mcp.js')], { stdio: ['pipe', 'pipe', 'inherit'] });
   let buf = ''; const waiters = {};
   proc.stdout.on('data', (d) => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); if (waiters[m.id]) waiters[m.id](m); } });
@@ -36,6 +36,20 @@ test('MCP: initialize, tools/list, araç çağrıları ve hata durumu (stdio sü
     const cmp = await tool('wdl_compare_strategies', { strategies: ['nearest', 'sshape'], batchSizes: [1, 4] }); assert.equal(cmp.data.length, 6); assert.equal(cmp.data[0].rank, 1);
     const sl = await tool('wdl_slotting', { mode: 'incremental', maxMoves: 20 }); assert.ok(sl.data.moves <= 20 && sl.data.walkingChangePct <= 0);
     const rp = await tool('wdl_replenishment', {}); assert.ok(rp.data.tasksPerDay > 0);
+    // WDL-06 (24 Aralık 2026): Günlük Akış ve Konsept Karşılaştırma ekranlarının araçları
+    assert.deepEqual(['wdl_day_flow', 'wdl_compare_concepts'].filter((a) => !list.result.tools.some((t) => t.name === a && t.title)), []);
+    const g = await tool('wdl_day_flow', { volume: 40, pickers: 2, forklifts: 1, sorters: 1, packers: 1, trucks: 4 }); assert.ok(!g.err, g.data);
+    assert.equal(g.data.done + g.data.unfinished + g.data.noStockOrders, g.data.orders, 'sipariş kaybolmaz');
+    assert.equal(g.data.addOne.length, g.data.stages.length); assert.ok(g.data.stages.every((x) => x.resource && x.count >= 1 && x.utilizationPct <= 100.1), JSON.stringify(g.data.stages));
+    // darboğaz gerçekten darboğaz: o kaynağa bir tane eklenince gün iyileşir
+    assert.ok(g.data.bottleneck, 'yetişmeyen günde darboğaz bulunmalı'); const dar = g.data.addOne.find((x) => x.bottleneck); assert.equal(dar.resource, g.data.bottleneck.resource);
+    assert.ok(dar.unfinishedChange < 0 || dar.lateMinChange < 0 || dar.leadMinChange < 0, JSON.stringify(dar));
+    const gt = await tool('wdl_day_flow', { date: '1999-01-01' }); assert.ok(gt.err && /Bu tarihte sipariş yok/.test(gt.data));
+    const gb = await tool('wdl_day_flow', { pickers: 0 }); assert.ok(gb.err && /en az 1/.test(gb.data));
+    const k = await tool('wdl_compare_concepts', { skus: 2000, storeLines: 16740, storeUnits: 3, storesPerDay: 120, ecomOrders: 0, laborYear: 19000 }); assert.ok(!k.err, k.data);
+    assert.equal(k.data.rows.length, 8); assert.equal(k.data.rows.find((x) => x.id === 'classic').npv, 0); assert.equal(k.data.rows.find((x) => x.id === k.data.bestId).npv, Math.max(...k.data.rows.filter((x) => x.feasible).map((x) => x.npv)));
+    assert.deepEqual(k.data.rows.find((x) => x.id === 'sorterStore').sorter, { lines: 1, chutesPerLine: 40, metresPerLine: 50 });
+    const ks = await tool('wdl_compare_concepts', { orderSetId: bundleAdi }); assert.ok(!ks.err && ks.data.demand.skus > 10 && ks.data.demand.storeLines > 0, ks.data);
     const bad = await tool('wdl_open_workspace', { path: '/etc/passwd' }); assert.ok(bad.err);
     // JSON olmayan .json dosyasının içeriği hata iletisiyle yapay zekâ istemcisine sızmaz (Node'un JSON.parse iletisi ilk harfleri yazar)
     const gizli = path.join(path.dirname(file), 'baska.json'); fs.writeFileSync(gizli, 'gizli_sifre=abc123');

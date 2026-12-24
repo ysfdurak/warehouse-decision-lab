@@ -211,5 +211,12 @@
     return __('{0} sa', [(sec / 3600).toFixed(1).replace('.', ',')]);
   }
 
-  WDL.timeModel = { partSeconds: partSeconds, sensitivity: sensitivity, LIMITS: LIMITS, capByType: capByType, DEFAULTS: DEFAULTS, TYPE_PRESETS: TYPE_PRESETS, forType: forType, normalize: normalize, check: check, compute: compute, moveEconomics: moveEconomics, fmtDuration: fmtDuration };
+  /** Süre, dakikadan: 120 dakikadan kısa "45 dk", uzun "17 sa 9 dk" ("1.029 dk" ilk bakışta okunmuyordu; WDL-05, 24 Aralık 2026) */
+  function fmtMinutes(min) {
+    if (min === null || min === undefined || !isFinite(min)) return '—';
+    var m = Math.round(Math.abs(min)), e = min < 0 && m ? '−' : '';
+    return e + (m < 120 ? __('{0} dk', [m]) : m % 60 ? __('{0} sa {1} dk', [Math.floor(m / 60), m % 60]) : __('{0} sa', [m / 60]));
+  }
+
+  WDL.timeModel = { partSeconds: partSeconds, sensitivity: sensitivity, LIMITS: LIMITS, capByType: capByType, DEFAULTS: DEFAULTS, TYPE_PRESETS: TYPE_PRESETS, forType: forType, normalize: normalize, check: check, compute: compute, moveEconomics: moveEconomics, fmtDuration: fmtDuration, fmtMinutes: fmtMinutes };
 })(globalThis.WDL = globalThis.WDL || {});

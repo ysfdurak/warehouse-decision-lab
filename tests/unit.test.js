@@ -2048,6 +2048,32 @@ test('R23 karşılaştırma: taban NPV 0, servis hedefi tutar, hacim artınca ka
   assert.throws(() => CN.compare({ demand: { skus: 0 } }), /SKU/);
 });
 
+// WDL-05 (24 Aralık 2026): gecikme "1.029 dk" yazıyordu; aynı ekranda "siz" ve "sen" dili karışıktı
+test('uzun süre "sa dk" yazılır, ekran metinleri "siz" dilinde', () => {
+  assert.deepEqual([0, 45.4, 119, 119.6, 120, 1029, -200, NaN].map(TM.fmtMinutes), ['0 dk', '45 dk', '119 dk', '2 sa', '2 sa', '17 sa 9 dk', '−3 sa 20 dk', '—']);
+  const fs = require('fs'), kok = path.join(__dirname, '..', 'src'), sen = /[a-zçğıöşü](dığın|diğin|duğun|düğün|tığın|tiğin|tuğun|tüğün|acağın|eceğin|ırsan|irsen|ursan|ürsen|arsan|ersen|yorsun|yorsan|mışsın|mişsin)(?![a-zçğıöşü])|(^|[^a-zçğıöşü])(misin|mısın|musun|müsün|emin ol|sana|senin|seni|kendin|eklersem|yaparsam)(?![a-zçğıöşü])/;
+  const kotu = []; ['ui', 'core', '3b'].forEach((d) => fs.readdirSync(path.join(kok, d)).filter((f) => f.endsWith('.js') && !/three|Loader|Skeleton/.test(f)).forEach((f) => { for (const m of fs.readFileSync(path.join(kok, d, f), 'utf8').matchAll(/__a?\('((?:\\.|[^'\\])*)'/g)) if (sen.test(m[1].toLocaleLowerCase('tr'))) kotu.push(f + ': ' + m[1].slice(0, 90)); }));
+  assert.deepEqual(kotu, []);
+});
+
+// WDL-03 (24 Aralık 2026): aynı depoya WDL 2,28 mn €, Sorter Studio 0,93 mn € sorter yatırımı diyordu
+const SVR = require(path.join(__dirname, '..', 'src', 'ortak', 'sorter-varsayim.js'));
+test('R23.13 sorter varsayımları Sorter Studio ile ortak dosyadan; dosya iki depoda aynı', () => {
+  const ozet = require('crypto').createHash('sha256').update(require('fs').readFileSync(path.join(__dirname, '..', 'src', 'ortak', 'sorter-varsayim.js'))).digest('hex');
+  assert.equal(ozet, 'ea72f70a883b15a26c859bd5dadb4f7e98e2c9671091021cb598fd022fa0d022', 'sorter-varsayim.js değişti: sorter-studio deposundaki kopyayı ve iki testteki özeti de değiştir');
+  const M = CN.DEFAULTS.money; assert.deepEqual([M.sorterFixed, M.sorterMetre, M.chuteCost, M.conveyorMetre, CN.DEFAULTS.sort.lineUnitsH], [SVR.FIYAT.sabit.CB, SVR.FIYAT.hatM.CB, SVR.FIYAT.gozFiyat.CB, SVR.FIYAT.konvM, SVR.HAT_ADET_SAAT]);
+});
+test('R23.13 sorter yatırımı Sorter Studio kararına yakın, hat boyu şut sayısından', () => {
+  // Sorter Studio, 24 Aralık 2026: 50.000 adet/gün, 120 mağaza, 16.740 satır → 930.600 € (36 şut, 46 m)
+  const talep = { skus: 1977, storeLines: 16740, storeUnits: 50000 / 16740, storesPerDay: 120, ecomOrders: 0, peakFactor: 1.4 };
+  const by = (d) => CN.compare({ day: { days: 10 }, demand: d }, ['sorterStore', 'sorterAll']).rows, r = by(talep).find((x) => x.id === 'sorterStore');
+  assert.deepEqual([r.modules.sorterLines, r.modules.sorterChutes], [1, 40]);
+  assert.ok(Math.abs(r.capexParts.sorter * 1.15 / 930600 - 1) < 0.15, 'yatırım ' + r.capexParts.sorter * 1.15);
+  const az = by(Object.assign({}, talep, { storesPerDay: 20 })).find((x) => x.id === 'sorterStore'); assert.equal(az.modules.sorterChutes, 20); assert.ok(az.modules.sorterM < r.modules.sorterM);
+  // e-ticaret de sorterdan geçerse sipariş grubu şutları eklenir; yalnız mağazada eklenmez
+  const iki = by(Object.assign({}, talep, { ecomOrders: 4000 })); assert.equal(iki.find((x) => x.id === 'sorterStore').modules.sorterChutes, 40); assert.equal(iki.find((x) => x.id === 'sorterAll').modules.sorterChutes, 90);
+});
+
 // Ortak içe aktarma paketine geçiş (ysfdurak.com/sablonlar/ice-aktarma): her örnek eski okuyucuda yanlış okunuyordu
 test('ortak içe aktarma: tırnaklı ölçü, çok virgüllü başlık, dik çizgi ve UTF-16 doğru okunur', () => {
   assert.deepEqual(A.parseCsv('sku;ad\nS1;12" boru\nS2;3" vana'), [['sku', 'ad'], ['S1', '12" boru'], ['S2', '3" vana']]);

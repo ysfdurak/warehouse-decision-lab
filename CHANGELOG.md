@@ -1,5 +1,11 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-24 · sorter varsayımı ortak, MCP'de iki yeni araç
+
+- **Konsept Karşılaştırma (R23.13):** sorter hattı sabit 250 m ve 170 şut sayılıyordu; aynı depoya Sorter Studio 931 bin €, WDL 2.617 bin € (montaj dahil) diyordu. Şut sayısı artık partideki mağazadan (en çok 40), hat boyu şuttan bulunur: 970 bin €. Fiyat ve hız iki araçta aynı dosyadan gelir. Ekranda "ön eleme burada, ayrıntı Sorter Studio'da" yazar, hat ve şut sayısı görünür. **Sorterlı yapıların sonucu iyileşir; "Çok mağaza" örneğinde öne çıkan yapı "mağaza sorterdan, e-ticaret arabayla" olur.** (Portföy denetimi WDL-03.)
+- **Günlük Akış:** 120 dakikadan uzun süreler "17 sa 9 dk" yazılır ("1.029 dk" okunmuyordu); iki yerde kalan "sen" dili düzeldi. Sevkiyat ekranındaki gecikme de aynı biçimde. (WDL-05.)
+- **MCP 0.2.0:** `wdl_day_flow` (darboğaz nerede) ve `wdl_compare_concepts` (hangi yapı). (WDL-06.)
+
 ## Yayınlanmamış — 2026-12-24 · Stok sekmesinin İngilizcesi
 
 - **Adres Yönetimi › Stok** tablosunda İngilizce ekranda "palet", "SKU × miktar" ve "adressiz" yazıyordu; çevrildi. Ekran testi Kapasite, Stok ve Kural profilleri sekmelerini de geziyor. (Portföy denetimi WDL-04.)
