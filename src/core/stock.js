@@ -150,7 +150,7 @@
     var addr = addressCode ? Object.values(plan.addresses).filter(function (a) { return a.code === addressCode; })[0] : null;
     if (addressCode && !addr) throw new Error(__('Adres bulunamadı: {0}', [addressCode]));
     var n = U.clone(c); n.addressId = addr ? addr.id : null; n.addressCode = addr ? addr.code : null; n.updatedAt = new Date().toISOString();
-    return { type: 'stock-move', label: __('Taşındı: {0} → {1}', [id, addr ? addr.code : 'adressiz']), patches: [cPatch(id, c, n)] };
+    return { type: 'stock-move', label: __('Taşındı: {0} → {1}', [id, addr ? addr.code : __('adressiz')]), patches: [cPatch(id, c, n)] };
   }
 
   function deleteCarriers(set, ids) {

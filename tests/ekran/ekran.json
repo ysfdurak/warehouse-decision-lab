@@ -670,6 +670,48 @@
    ]
   },
   {
+   "ad": "address-capacity",
+   "adimlar": [
+    {
+     "js": "() => { WDL.views.setAddressTab('capacity'); WDL.ui.showView('address'); }"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "address-stock",
+   "adimlar": [
+    {
+     "js": "() => { WDL.views.setAddressTab('stock'); WDL.ui.showView('address'); }"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "address-profiles",
+   "adimlar": [
+    {
+     "js": "() => { WDL.views.setAddressTab('profiles'); WDL.ui.showView('address'); }"
+    },
+    {
+     "bekle": 500
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
    "ad": "slotting",
    "adimlar": [
     {

@@ -1,8 +1,14 @@
-# Kurum kurulum paketi (GitHub Release): ortak iş akışı ysfdurak.com/.github/workflows/statik-kurulum-kiti.yml
-# Çalıştırma: Actions → Kurulum kiti → Run workflow. Sürüm DURUM.md'den; aynı sürüm yayımlandıysa durur.
+# Kurum kurulum paketi: DURUM.md'de sürüm artınca kendiliğinden; elle de: GitHub → Actions → "Kurulum kiti" → Run workflow.
+# Sürüm DURUM.md'den okunur; push'ta sürüm yayımlandıysa ortak iş akışı sessizce geçer, elle çalıştırmada hata verir.
+# Ortak iş akışı: ysfdurak/ysfdurak.com/.github/workflows/statik-kurulum-kiti.yml · belge: kurulum/KURULUM.md
 name: Kurulum kiti
-on: { workflow_dispatch: {} }
-permissions: { contents: write }
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [DURUM.md]
+permissions:
+  contents: write
 jobs:
   kit:
     uses: ysfdurak/ysfdurak.com/.github/workflows/statik-kurulum-kiti.yml@main

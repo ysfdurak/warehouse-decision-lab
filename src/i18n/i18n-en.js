@@ -2905,5 +2905,8 @@ window.I18N_EN = {
  "🔒 Bu plan {0}onaylı (v{1}){2} ve kilitli. Değiştirmek için": "🔒 This plan {0}is approved (v{1}){2} and locked. To change it, use",
  "Doluluk (vardiya içi)": "Utilisation (within shift)",
  "Fazla mesai": "Overtime",
- "Vardiya {0} biter; toplanan siparişleri çıkarmak için toplam {1} saat fazla mesai gerekiyor ({2}).": "The shift ends at {0}; getting the picked orders out needs {1} hours of overtime in total ({2})."
+ "Vardiya {0} biter; toplanan siparişleri çıkarmak için toplam {1} saat fazla mesai gerekiyor ({2}).": "The shift ends at {0}; getting the picked orders out needs {1} hours of overtime in total ({2}).",
+ "adressiz": "no address",
+ "SKU × miktar": "SKU × quantity",
+ "Kutu": "Box"
 };

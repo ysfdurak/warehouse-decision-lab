@@ -31,7 +31,7 @@ Kaynağı değiştirdikten sonra tek dosyayı yeniden üretmek için: `node tool
 
 ```bash
 node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js    # 147 çekirdek + 2 MCP testi + 8 referans senaryosu (cevabı elle bilinen; bağımlılıksız)
-python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json   # 46 ekran denetimi (önce: python3 -m http.server -d dist 8097)
+python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json   # ekran denetimleri: aynı sayı, dil, geçersiz değer, düzen (önce: python3 -m http.server -d dist 8097)
 python3 tests/ui_smoke.py                            # 270 tarayıcı etkileşim kontrolü (Türkçe ve İngilizce) (Playwright + Chrome gerekir)
 python3 -m unittest tests/test_python_sqlite.py      # Python: dönüştürücü, JS ile ortak sözleşme, JSON şemaları
 node tools/make-fixtures.js                          # örnekleri ve sözleşme dosyasını yeniden üret
@@ -110,7 +110,7 @@ wdl/
 2. [Editör ekranı ve etkileşim tasarımı](docs/02-editor-etkilesim-tasarimi.md)
 3. [Manuel kabul testleri](docs/03-manuel-kabul-testleri.md)
 4. [Bilinen eksikler, açık sorular, yol haritası](docs/04-bilinen-eksikler-ve-yol-haritasi.md)
-5. [Proje rehberi — kodu anlamak ve soruları yanıtlamak](docs/05-proje-rehberi.md)
+5. [Proje rehberi — kodu anlamak ve soruları yanıtlamak](docs/PROJE.md)
 6. [Kural setleri — adım adım gözden geçirme listesi](docs/06-kural-setleri.md)
 7. [Performans — ölçümler ve hızlandırma](docs/07-performans.md)
 8. [Görselleştirme, kaynak parametreleri ve toplama tipleri](docs/08-gorsellestirme-ve-kaynak.md)
