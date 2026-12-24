@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **229** kural: ✅ 42 · 🟡 170 · ⬜ 17.
+Toplam **230** kural: ✅ 43 · 🟡 170 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -22,7 +22,7 @@ Toplam **229** kural: ✅ 42 · 🟡 170 · ⬜ 17.
 
 | Etki | ✅ | 🟡 | ⬜ |
 |---|---|---|---|
-| Sonuç | 13 | 121 | 11 |
+| Sonuç | 14 | 121 | 11 |
 | Doğrulama | 2 | 17 | 0 |
 | Kod/görünüm | 27 | 32 | 6 |
 
@@ -379,6 +379,7 @@ github.com/puenka/multiphase-batching-heuristics). Değer bir depoya özgü değ
 | R24.13 | Sayım | En çok istenen SKU'dan başlar, göz başı 2 dk; sayılan gözden o sırada ürün alınmaz; boşta kalınca ya da vardiya başında | 🟡 ⚙ | Sonuç |
 | R24.14 | Sıkışma | İstenirse R14 bekleme payı günün turları ve toplamacı sayısıyla hesaplanıp tur süresine eklenir | 🟡 ⌨ | Sonuç |
 | R24.15 | Hacim çarpanı | Siparişler kopyalanarak k katına çıkar; stok, araç, iade ve sayım değişmez, bu yüzden yüksek katta ürün eksiği de görünür | 🟡 ⌨ | Sonuç |
+| R24.16 | Fazla mesai | Toplanan siparişin ayrıştırma, paketleme ve yüklemesi vardiya bitince sürer; bu süre fazla mesai olarak ayrı yazılır. Doluluk yalnız vardiya içi çalışmadan hesaplanır (kullanıcı kararı, 23 Aralık 2026) | ✅ | Sonuç |
 
 **Dönem denemesi:** bütün günler (en çok 60) aynı kaynaklarla çalışır; her gün aynı stok ve araç listesiyle başlar. **Denemeler:** sonuç ayarlarıyla saklanır, yan yana karşılaştırılır.
 

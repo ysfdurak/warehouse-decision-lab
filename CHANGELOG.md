@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-24 · fazla mesai
+
+- **Uçtan uca gün (R24.16):** vardiya bitince süren ayrıştırma, paketleme ve yükleme artık fazla mesai olarak ayrı yazılır; doluluk yalnız vardiya içinden hesaplanır. Önceden tek istasyon vardiyadan sonra 9 saat çalışıyor, doluluk %184 görünüyor, fazla mesai hiç yazmıyordu. Örnek gün iki ayrıştırma istasyonuyla açılır.
+
 ## Yayınlanmamış — 2026-12-23 · stok seti iki sekmede
 
 - **Stok seti iki sekmede açıkken** birinin değişikliği ötekinin kaydıyla sessizce geri alınıyordu. Eski hâli gösteren sekme artık üzerine yazmaz ve bunu söyler (planda olan kuralın aynısı). (Portföy denetimi WDL-01.)

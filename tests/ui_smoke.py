@@ -147,7 +147,7 @@ def tarama(browser):
     pg.fill('#dfTrial', 'Taban'); pg.click('[data-dfb=keep]'); pg.wait_for_timeout(300); pg.fill('#df_pickers', '3'); pg.click('[data-dfb=run]'); pg.wait_for_timeout(1500); pg.fill('#dfTrial', '3 toplamacı'); pg.click('[data-dfb=keep]'); pg.wait_for_timeout(300)
     check('Günlük Akış: iki deneme yan yana, en iyisi işaretli', pg.locator('[data-dft=trials] tr').count() == 3 and 'Taban' in pg.inner_text('[data-dft=trials]') and pg.inner_text('[data-dft=trials]').count('en iyi sonuç') == 1)
     pg.click('[data-dfb=load][data-i="0"]'); pg.wait_for_timeout(300)
-    check('Günlük Akış: saklanan denemenin ayarları forma geri yüklenir', pg.input_value('#df_pickers') == '6' and pg.input_value('#df_sorters') == '1' and pg.input_value('#df_volume') == '12')
+    check('Günlük Akış: saklanan denemenin ayarları forma geri yüklenir', pg.input_value('#df_pickers') == '6' and pg.input_value('#df_sorters') == '2' and pg.input_value('#df_volume') == '12')
     pg.fill('#df_volume', '1'); pg.fill('#df_pickers', '3')
     pg.click('[data-dfb=period]'); bekle("!!WDL.dayViews.state.period && !WDL.simViews.state.busy"); pg.wait_for_timeout(300)
     check('Günlük Akış: bütün dönem aynı kaynakla çalışır, sipariş sayısı setle aynı', pg.evaluate("(() => { const P = WDL.dayViews.state.period.rows; return P.length === 20 && new Set(P.map(r => r.pickers)).size === 1 && P.reduce((a, r) => a + r.orders, 0) >= 500; })()") and pg.locator('[data-dft=period] tr').count() == 21)

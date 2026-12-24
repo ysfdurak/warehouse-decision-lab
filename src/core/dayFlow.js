@@ -31,6 +31,8 @@
  *        Zamanı: boşta kalınca ya da vardiya başında önce.
  *  R24.14 Koridor sıkışması (istenirse): R14 bekleme payı, o günün turları ve toplamacı sayısıyla hesaplanıp tur süresine eklenir;
  *        toplamacı eklenince pay da yeniden hesaplanır.
+ *  R24.16 Fazla mesai: toplanan siparişin ayrıştırma, paketleme ve yüklemesi vardiya bitince de sürer (kullanıcı kararı, 23 Aralık
+ *        2026). Vardiya sonrasında çalışılan saat ayrı yazılır; doluluk yalnız vardiya içindeki çalışmadan hesaplanır, %100'ü aşmaz.
  *  R24.15 Hacim çarpanı: siparişler kopyalanarak k katına çıkar; stok, araç, iade ve sayım değişmez.
  */
 (function (WDL) {
@@ -44,6 +46,7 @@
     repl: { demand: __('Göz yetmeyince'), ahead: __('Vardiya başında, günün ihtiyacı kadar') },
     count: { idle: __('Toplamacı boşta kalınca'), first: __('Vardiya başında, toplamadan önce') }
   };
+  var PEOPLE = { forklifts: 1, pickers: 1, sorters: 1, packers: 1, returners: 1 }; // kapı kişi değildir
   var RES = ['inDocks', 'forklifts', 'pickers', 'sorters', 'packers', 'returners', 'outDocks'], OPTIONAL = { sorters: 1, packers: 1, returners: 1 };
   function on(r) { return RES.filter(function (k) { return !OPTIONAL[k] || r[k]; }); }
   var STAGE = { inDocks: __('Mal kabul kapısı'), forklifts: __('Forklift'), pickers: __('Toplamacı'), sorters: __('Ayrıştırma istasyonu'), packers: __('Paketleyici'), returners: __('İade görevlisi'), outDocks: __('Yükleme kapısı') };
@@ -189,14 +192,16 @@
     });
     Object.keys(parts).forEach(function (k) { parts[k] = nDone ? parts[k] / nDone : 0; });
     var late = W.filter(function (w) { return w.loadEnd !== undefined; }), lateMin = late.reduce(function (a, w) { return a + Math.max(0, w.loadEnd - w.departure) * 60; }, 0);
-    var stages = on(r).map(function (k) {
+    var overtimeH = 0, stages = on(r).map(function (k) {
       var n = k === 'outDocks' ? 1 : r[k], hrs = []; for (var i = 0; i < 24; i++) hrs.push(0);
       log[k].forEach(function (x) { for (var i = Math.floor(x[0]); i < 24 && i < x[1]; i++) hrs[i] += Math.max(0, Math.min(i + 1, x[1]) - Math.max(i, x[0])) / n; });
-      return { key: k, label: STAGE[k], n: r[k], jobs: cnt[k], busyH: busy[k], util: busy[k] / (n * (r.end - (k === 'inDocks' || k === 'forklifts' ? open : r.start))), peakUtil: Math.max.apply(null, hrs), peakHour: hrs.indexOf(Math.max.apply(null, hrs)), avgWaitMin: cnt[k] ? 60 * wait[k] / cnt[k] : 0, hours: hrs };
+      var ot = log[k].reduce(function (a, x) { return a + Math.max(0, x[1] - Math.max(x[0], r.end)); }, 0);
+      if (PEOPLE[k]) overtimeH += ot;
+      return { key: k, label: STAGE[k], n: r[k], jobs: cnt[k], busyH: busy[k], overtimeH: ot, util: (busy[k] - ot) / (n * (r.end - (k === 'inDocks' || k === 'forklifts' || k === 'outDocks' ? open : r.start))), peakUtil: Math.max.apply(null, hrs), peakHour: hrs.indexOf(Math.max.apply(null, hrs)), avgWaitMin: cnt[k] ? 60 * wait[k] / cnt[k] : 0, hours: hrs };
     });
     putLate = d.trucks.reduce(function (a, t) { return a + t.pallets.filter(function (p) { return !p.noSpace; }).length; }, 0) - putDone;
     var capH = r.pickers * (r.end - r.start);
-    return { orders: Object.keys(O).length, done: nDone, unfinished: unfinished, lateOrders: lateOrders, lateWaves: late.filter(function (w) { return w.loadEnd > w.departure + 1e-9; }).length, lateMin: lateMin,
+    return { orders: Object.keys(O).length, done: nDone, unfinished: unfinished, lateOrders: lateOrders, lateWaves: late.filter(function (w) { return w.loadEnd > w.departure + 1e-9; }).length, lateMin: lateMin, overtimeH: overtimeH,
       finish: late.length ? Math.max.apply(null, late.map(function (w) { return w.loadEnd; })) : null, avgLeadH: nDone ? leadSum / nDone : 0, parts: parts, valueShare: leadSum ? (parts.handle + parts.sort + parts.pack) * nDone / leadSum : 0,
       shortUnits: shortUnits, replTasks: replTasks, putaway: putDone, putawayLeft: putLate, noSpace: d.trucks.reduce(function (a, t) { return a + t.pallets.filter(function (p) { return p.noSpace; }).length; }, 0),
       labor: { walkH: walkH, handleH: handleH, crowdH: (busy.pickers - cntH - retH) * crowd / (1 + crowd), lossH: (busy.pickers - cntH - retH) / (1 + crowd) - walkH - handleH, countH: cntH, returnH: retH, idleH: Math.max(0, capH - busy.pickers), putH: putH, replH: replBusyH }, returns: { all: (d.returns || []).length, done: retDone, qty: retQty }, counts: { all: (d.counts || []).length, done: cntDone }, crowd: crowd, stages: stages, queue: qlog,

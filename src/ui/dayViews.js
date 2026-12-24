@@ -136,13 +136,17 @@
     if (x.shortUnits) w.push(__('{0} adet eksik toplandı: gözde, yedekte ve gelen araçlarda yeterli ürün yok.', [n0(x.shortUnits)]));
     if (x.putawayLeft) w.push(__('{0} palet vardiya sonunda hâlâ yerleştirilmedi.', [x.putawayLeft]));
     if (x.noSpace) w.push(__('{0} palete boş adres yok.', [x.noSpace]));
+    if (x.overtimeH > 0.05) {
+      var otParts = x.stages.filter(function (q) { return q.overtimeH > 0 && q.key !== 'outDocks' && q.key !== 'inDocks'; }).map(function (q) { return q.label + ' ' + n1(q.overtimeH) + ' ' + __('sa'); });
+      w.push(__('Vardiya {0} biter; toplanan siparişleri çıkarmak için toplam {1} saat fazla mesai gerekiyor ({2}).', [hm(x.r.end), n1(x.overtimeH), otParts.join(', ')]));
+    }
     if (x.returns.all > x.returns.done) w.push(__('{0} iade işlenmeden kaldı.', [x.returns.all - x.returns.done]));
     if (x.counts.all > x.counts.done) w.push(__('{0} göz sayılmadan kaldı.', [x.counts.all - x.counts.done]));
     if (w.length) h += '<div class="info warn"><ul style="margin:0 0 0 18px">' + w.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>';
     // Darboğaz tablosu
-    h += '<h3 style="margin-top:16px">' + __('Darboğaz: bir tane daha eklersem ne değişir?') + '</h3><div style="overflow:auto"><table class="simple" data-dft="bn"><tr><th>' + __('Kaynak') + '</th><th>' + __('Şimdi') + '</th><th>' + __('Doluluk') + '</th><th>' + __('Ortalama bekleyen iş süresi') + '</th><th>' + __('Bitmeyen sipariş') + '</th><th>' + __('Gecikme') + '</th><th>' + __('Akış süresi') + '</th></tr>' + D.bn.rows.map(function (r, i) {
+    h += '<h3 style="margin-top:16px">' + __('Darboğaz: bir tane daha eklersem ne değişir?') + '</h3><div style="overflow:auto"><table class="simple" data-dft="bn"><tr><th>' + __('Kaynak') + '</th><th>' + __('Şimdi') + '</th><th>' + __('Doluluk (vardiya içi)') + '</th><th>' + __('Fazla mesai') + '</th><th>' + __('Ortalama bekleyen iş süresi') + '</th><th>' + __('Bitmeyen sipariş') + '</th><th>' + __('Gecikme') + '</th><th>' + __('Akış süresi') + '</th></tr>' + D.bn.rows.map(function (r, i) {
       var st = x.stages.filter(function (q) { return q.key === r.key; })[0], hit = r.key === D.bn.key;
-      return '<tr' + (hit ? ' style="background:var(--warn-weak)"' : '') + '><td><b>' + esc(r.label) + '</b>' + (hit ? ' <span class="badge">' + (v.bad ? __('darboğaz') : __('en etkili')) + '</span>' : '') + '</td><td>' + r.from + ' → ' + (r.from + 1) + '</td><td>' + U.pctText(st.util) + '</td><td>' + n0(st.avgWaitMin) + ' ' + __('dk') + '</td><td>' + signed(r.unfinished, '') + '</td><td>' + signed(r.lateMin, ' ' + __('dk')) + '</td><td>' + signed(r.leadMin, ' ' + __('dk')) + '</td></tr>';
+      return '<tr' + (hit ? ' style="background:var(--warn-weak)"' : '') + '><td><b>' + esc(r.label) + '</b>' + (hit ? ' <span class="badge">' + (v.bad ? __('darboğaz') : __('en etkili')) + '</span>' : '') + '</td><td>' + r.from + ' → ' + (r.from + 1) + '</td><td>' + U.pctText(st.util) + '</td><td>' + (st.overtimeH > 0.05 ? '<b style="color:var(--danger)">' + n1(st.overtimeH) + ' ' + __('sa') + '</b>' : '—') + '</td><td>' + n0(st.avgWaitMin) + ' ' + __('dk') + '</td><td>' + signed(r.unfinished, '') + '</td><td>' + signed(r.lateMin, ' ' + __('dk')) + '</td><td>' + signed(r.leadMin, ' ' + __('dk')) + '</td></tr>';
     }).join('') + '</table></div><p class="hint">' + __('Her satır günün yeniden çalıştırılmış hâlidir. Dolu görünen kaynak her zaman darboğaz değildir; ölçü, ekleyince sonucun değişip değişmediğidir (R24.9).') + '</p>';
     // Saatlik doluluk
     h += '<h3 style="margin-top:16px">' + __('Saat saat doluluk') + '</h3><div style="overflow:auto"><table class="simple dayheat"><tr><th></th>'; for (var i = from; i < to; i++) h += '<th style="text-align:center;padding:4px 2px">' + i + '</th>'; h += '</tr>' + x.stages.map(function (q) {
@@ -205,7 +209,7 @@
       if (!J.rows) { J.rows = FL.syntheticInbound(store.stock.plan, { trucks: J.trucks || 12, from: J.from, to: J.to }); J.name = __('sentetik'); J.res = null; }
       if (!(D.volume > 1) && nO < 100) { D.volume = Math.round(300 / nO); D.msg = __('Verinizde günde {0} sipariş var; darboğaz görünsün diye hacim {1} katına çıkarıldı. "Hacim" kutusuna 1 yazarsanız kendi hacminiz çalışır.', [nO, D.volume]); }
       nO = Math.round(nO * (D.volume || 1));
-      if (!(D.sorters > 0)) D.sorters = 1; if (!(D.packers > 0)) D.packers = 1; if (!(D.returns > 0)) D.returns = Math.max(3, Math.round(nO * 0.1)); if (!(D.counts > 0)) D.counts = 20;
+      if (!(D.sorters > 0)) D.sorters = 2; if (!(D.packers > 0)) D.packers = 1; if (!(D.returns > 0)) D.returns = Math.max(3, Math.round(nO * 0.1)); if (!(D.counts > 0)) D.counts = 20;
       D.congest = true; D.opsOpen = true; k = 'run';
     }
     if (k === 'keep') { var nm = document.getElementById('dfTrial'); saveTrial(nm ? nm.value.trim() : ''); D.msg = __('Deneme saklandı.'); WDL.ui.rerenderView(); return; }
