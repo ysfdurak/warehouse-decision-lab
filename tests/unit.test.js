@@ -2057,3 +2057,14 @@ test('ortak içe aktarma: tırnaklı ölçü, çok virgüllü başlık, dik çiz
   assert.throws(() => U.decodeText(Uint8Array.from([65, 0, 66])), /metin dosyası değil/);
   assert.equal(U.decodeText(new Uint8Array()), '');
 });
+
+test('uçtan uca gün R24.16: vardiya sonrası ayrıştırma fazla mesai yazılır, doluluk %100\'ü aşmaz', () => {
+  // 23 Aralık 2026: tek istasyon vardiyadan sonra 9 saat çalışıyor, doluluk %184 görünüyor, fazla mesai hiç yazmıyordu.
+  const orders = {}, tours = []; for (let i = 0; i < 10; i++) { orders['O' + i] = Object.assign(ord(), { units: 100 }); tours.push(tour('O' + i, { S: 1 }, 0.5)); }
+  const x = DF.run(...mini({ tours, orders, stock: { pick: { S: 99 }, reserve: {}, face: { S: 1 } } }, { sorters: 1, sortRate: 80 }));
+  const s = x.stages.find((q) => q.key === 'sorters');
+  // İlk sipariş 8,5'te hazır; 10 × 1,25 sa = 12,5 sa iş → 21,0'da biter: vardiya içi 7,5 sa, fazla mesai 5 sa
+  near(s.busyH, 12.5, 'toplam çalışma'); near(s.overtimeH, 5, 'fazla mesai'); near(s.util, 7.5 / 8, 'vardiya içi doluluk');
+  near(x.overtimeH, 5, 'günün fazla mesaisi'); assert.equal(x.unfinished, 0, 'toplanan siparişler bitirilir');
+  assert.ok(x.stages.every((q) => q.util <= 1 + 1e-9), 'doluluk %100\'ü aşmaz');
+});

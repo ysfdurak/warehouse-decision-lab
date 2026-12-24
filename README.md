@@ -30,7 +30,7 @@ Kaynağı değiştirdikten sonra tek dosyayı yeniden üretmek için: `node tool
 ## Testler
 
 ```bash
-node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js    # 146 çekirdek + 2 MCP testi + 8 referans senaryosu (cevabı elle bilinen; bağımlılıksız)
+node --test tests/unit.test.js tests/mcp.test.js tests/referans.test.js    # 147 çekirdek + 2 MCP testi + 8 referans senaryosu (cevabı elle bilinen; bağımlılıksız)
 python3 tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8097/ --ayar tests/ekran/ekran.json   # 46 ekran denetimi (önce: python3 -m http.server -d dist 8097)
 python3 tests/ui_smoke.py                            # 270 tarayıcı etkileşim kontrolü (Türkçe ve İngilizce) (Playwright + Chrome gerekir)
 python3 -m unittest tests/test_python_sqlite.py      # Python: dönüştürücü, JS ile ortak sözleşme, JSON şemaları
