@@ -1,5 +1,12 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-24 · Stok sekmesinin İngilizcesi
+
+- **Adres Yönetimi › Stok** tablosunda İngilizce ekranda "palet", "SKU × miktar" ve "adressiz" yazıyordu; çevrildi. Ekran testi Kapasite, Stok ve Kural profilleri sekmelerini de geziyor. (Portföy denetimi WDL-04.)
+- **Kural profilleri** telefonda (360 px) profil adı kutusu 93 px kalıyordu; alanlar alt alta geliyor.
+- Kurulum paketi DURUM.md'de sürüm artınca kendiliğinden yayımlanır.
+- `docs/05-proje-rehberi.md` → `docs/PROJE.md` (içerik yenilendi).
+
 ## Yayınlanmamış — 2026-12-24 · fazla mesai
 
 - **Uçtan uca gün (R24.16):** vardiya bitince süren ayrıştırma, paketleme ve yükleme artık fazla mesai olarak ayrı yazılır; doluluk yalnız vardiya içinden hesaplanır. Önceden tek istasyon vardiyadan sonra 9 saat çalışıyor, doluluk %184 görünüyor, fazla mesai hiç yazmıyordu. Örnek gün iki ayrıştırma istasyonuyla açılır.

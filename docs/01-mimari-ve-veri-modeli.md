@@ -32,11 +32,11 @@ Tek istisna sürükleme anıdır: akıcılık için nesneler geçici olarak değ
 - Her nesne döndürülmemiş haliyle bir dikdörtgendir: `(x, y)` sol-üst köşe, `length` yerel X, `width` yerel Y, `rotation` merkez etrafında saat yönünde derece.
 - Raf yüzleri: **A = yerel −Y kenarı, B = yerel +Y kenarı.** Planda koridora bağlı yüz koyu şeritle gösterilir.
 
-## 1.3 Plan şeması (şema sürümü 4)
+## 1.3 Plan şeması (şema sürümü 6)
 
 ```js
 Plan {
-  schemaVersion: 4,
+  schemaVersion: 6,
   id: "plan_…",                 // kalıcı
   name, kind: "operational" | "scenario",
   status: "draft" | "approved", version: 1, parentPlanId, approvedAt,
@@ -47,6 +47,8 @@ Plan {
   groups:   { [id]: { id, kind: "rackBlock"|"manual", name, params? } },
   addresses:{ [id]: Address },                 // Aşama 2 — bkz. 1.4a
   capacity: { default, rackTypes{}, levels{} }, // Aşama 3 — bkz. 1.4b
+  addressProfiles: [], underlay: null,         // v5: bölgesel adres kuralları, plan altlığı
+  floors: [ … ],                               // v6: kat listesi (varsayılan tek kat)
   lineageId,                                   // aynı planın tüm sürümlerinde ortak; stok seti bağlantısı
   createdAt, updatedAt
 }
@@ -203,7 +205,7 @@ Patch   { coll: "objects"|"groups"|"addresses"|"plan", id, before, after }   // 
 ## 1.7 JSON yedek sözleşmesi
 
 ```json
-{ "format": "wdl-plan-bundle", "schemaVersion": 4, "exportedAt": "…", "app": "WDL 0.1.0",
+{ "format": "wdl-plan-bundle", "schemaVersion": 6, "exportedAt": "…", "app": "WDL 0.1.0",
   "plan": { … }, "history": { … } }
 ```
 Eski şema (v1, v2) yedekler okunurken otomatik güncellenir (`model.migratePlan`: `palletsPerPosition` → `positionsPerBay`, raf tipi, adres biçimi; `-BAŞ/-SON` kodlu koridorlar adres taşımaz olarak işaretlenir; v3'te `addresses` koleksiyonu ve `levelStart` eklenir). Tarayıcıdaki eski kayıtlar da açılırken aynı şekilde güncellenir.
