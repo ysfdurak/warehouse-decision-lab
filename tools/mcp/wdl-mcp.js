@@ -17,11 +17,11 @@
  */
 'use strict';
 const path = require('path'), fs = require('fs'), readline = require('readline');
-const CORE = ['util', 'geometry', 'addressFormat', 'capacity', 'model', 'history', 'templates', 'validation', 'ops', 'addressing', 'stock', 'network', 'orders', 'slotting', 'picking', 'routing', 'heat', 'pickPath', 'timeModel', 'analysis', 'opsAnalysis', 'toolsKit', 'finance', 'flows', 'scene3d', 'serialization', 'params'];
+const CORE = ['util', 'geometry', 'addressFormat', 'capacity', 'model', 'history', 'templates', 'validation', 'ops', 'addressing', 'stock', 'network', 'orders', 'slotting', 'picking', 'routing', 'heat', 'pickPath', 'timeModel', 'analysis', 'opsAnalysis', 'toolsKit', 'finance', 'flows', 'scene3d', 'serialization', 'concepts', 'dayFlow', 'params'];
 require(path.join(__dirname, '..', '..', 'src', 'i18n', 'i18n.js'));   // çekirdekteki __() (MCP cevapları Türkçe)
 CORE.forEach((f) => require(path.join(__dirname, '..', '..', 'src', 'core', f + '.js')));
 const W = globalThis.WDL;
-const VERSION = '0.1.1', PROTOCOL = '2025-06-18';
+const VERSION = '0.2.0', PROTOCOL = '2025-06-18';
 
 let ws = null, wsPath = null;
 function loadWorkspace(p) {
@@ -97,7 +97,9 @@ const r1 = (x) => (x === null || x === undefined || !isFinite(x) ? null : Math.r
 const PLAN = { type: 'string', description: 'Plan kimliği ya da adı (wdl_list); verilmezse en son güncellenen plan' };
 const STRATEJI = { type: 'string', enum: ['nearest', 'nearest2opt', 'sshape', 'largestgap', 'best'], description: 'Rota yöntemi: nearest en yakın komşu, nearest2opt en yakın + 2-opt iyileştirme, sshape S-şekli, largestgap en büyük boşluk, best en kısası' };
 const PARTI = { type: 'integer', minimum: 1, maximum: 50, description: 'Bir turda toplanan sipariş sayısı (1–50)' };
-const BASLIK = { wdl_open_workspace: 'Tam yedeği aç', wdl_list: 'Planları listele', wdl_plan_summary: 'Plan özeti', wdl_simulate_picking: 'Toplama simülasyonu', wdl_compare_strategies: 'Rota ve parti karşılaştırması', wdl_slotting: 'Yerleşim (slotting) önerisi', wdl_replenishment: 'İkmal ihtiyacı', wdl_parameters: 'Kural parametreleri', wdl_scene3d_summary: '3B sahne özeti' };
+const BASLIK = { wdl_open_workspace: 'Tam yedeği aç', wdl_list: 'Planları listele', wdl_plan_summary: 'Plan özeti', wdl_simulate_picking: 'Toplama simülasyonu', wdl_compare_strategies: 'Rota ve parti karşılaştırması', wdl_slotting: 'Yerleşim (slotting) önerisi', wdl_replenishment: 'İkmal ihtiyacı', wdl_parameters: 'Kural parametreleri', wdl_scene3d_summary: '3B sahne özeti', wdl_day_flow: 'Uçtan uca gün ve darboğaz', wdl_compare_concepts: 'Konsept karşılaştırması' };
+const KAYNAK = (ad, enAz) => ({ type: 'integer', minimum: enAz, maximum: 500, description: ad + ' sayısı' });
+const SAYI = (ad, enAz, enCok) => ({ type: 'number', minimum: enAz, maximum: enCok, description: ad });
 const TOOLS = [
   { name: 'wdl_open_workspace', description: 'WDL tam yedek dosyasını (wdl-workspace-bundle .json) aç. Yalnız okunur.', inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Uygulamadaki Veri Yönetimi → Tam yedek ile indirilen .json dosyasının tam yolu' } }, required: ['path'] },
     run: (a) => { const b = loadWorkspace(a.path); return { path: wsPath, plans: (b.plans || []).length, stockSets: (b.stock || []).length, orderSets: (b.orders || []).length, scenarios: (b.scenarios || []).length }; } },
@@ -133,7 +135,42 @@ const TOOLS = [
   { name: 'wdl_scene3d_summary', description: '3B görünümün plan ve stoktan türettiği sahnenin özeti: raf, koridor, adres, stoklu/boş palet, koli adedi ve ürün ölçüsü eksik palet sayısı. Koli ölçüsü sabit değildir; üründen türetilir.', inputSchema: { type: 'object', properties: { planId: PLAN, stockId: { type: 'string', description: 'Stok seti kimliği (wdl_list); verilmezse planın soyundaki ilk set' } } },
     run: (a) => { const p = planRec(a.planId).plan; let st = null; try { st = stockFor(p, a.stockId); } catch (e) { st = null; }
       const sc = W.scene3d.build(p, st, { labels: false }), types = {}; sc.nesne.forEach((n) => { types[n.tip] = (types[n.tip] || 0) + 1; });
-      return { plan: sc.ad, sizeM: { width: sc.w, depth: sc.d, height: sc.h }, objectsByType: types, counts: sc.sayim, summary: sc.ozet, defaultCartonL: W.scene3d.DEFAULT_CARTON_L, note: 'Koli biçimi hacimden türetilir (3:2:2); gerçek koli ölçüsü alanı yoktur (R22.5, geçici).' }; } }
+      return { plan: sc.ad, sizeM: { width: sc.w, depth: sc.d, height: sc.h }, objectsByType: types, counts: sc.sayim, summary: sc.ozet, defaultCartonL: W.scene3d.DEFAULT_CARTON_L, note: 'Koli biçimi hacimden türetilir (3:2:2); gerçek koli ölçüsü alanı yoktur (R22.5, geçici).' }; } },
+  // Günlük Akış ve Konsept Karşılaştırma ekranlarının karşılığı (24 Aralık 2026, WDL-06): ekranla aynı çekirdek, aynı varsayılanlar
+  { name: 'wdl_day_flow', description: 'Uçtan uca gün (Günlük Akış ekranı): mal kabulden yüklemeye bütün operasyonlar aynı saatte çalışır. Biten sipariş, gecikme, kaynakların doluluğu ve darboğaz (her kaynağa bir tane daha eklenince ne değişir). Gün verilmezse en yoğun gün; kaynak verilmezse planın kapı sayısı ve iş yükünden hesaplanan toplamacı kullanılır.',
+    inputSchema: { type: 'object', properties: { planId: PLAN, stockId: { type: 'string', description: 'Stok seti kimliği; verilmezse planın stok seti' }, orderSetId: { type: 'string', description: 'Sipariş seti kimliği ya da adı; verilmezse ilk set' }, start: { type: 'string', description: 'Tur başlangıç noktası (anahtar ya da ad)' }, date: { type: 'string', description: 'Gün (sipariş setindeki tarih yazımıyla); verilmezse en yoğun gün' },
+      volume: { type: 'number', minimum: 0.1, maximum: 100, description: 'Hacim çarpanı (1 = siparişler olduğu gibi)' }, pickers: KAYNAK('Toplamacı', 1), forklifts: KAYNAK('Forklift', 1), inDocks: KAYNAK('Mal kabul kapısı', 1), outDocks: KAYNAK('Yükleme kapısı', 1), sorters: KAYNAK('Ayrıştırma istasyonu (0 = yok)', 0), packers: KAYNAK('Paketleyici (0 = yok)', 0), trucks: { type: 'integer', minimum: 0, maximum: 200, description: 'Örnek mal kabul aracı sayısı (yedekte araç listesi yoktur; 0 = mal kabul yok, varsayılan)' } } },
+    run: (a) => {
+      const D = W.dayFlow, F = W.flows, ctx = ctxFor(a); ctx.assignment = W.slotting.currentAssignment(ctx.plan, ctx.stockSet);
+      ctx.orderSet = Object.assign({}, ctx.orderSet, { lines: D.scaleOrders(ctx.orderSet.lines, a.volume || 1) });
+      if (Object.keys(W.orders.byOrder(ctx.orderSet)).length > 20000) throw new Error('Hacim çok büyük: bu araç en çok 20.000 siparişi çalıştırır.');
+      const G = F.outboundDays(ctx, { pickers: a.pickers || 4 }), gunler = G.days; if (!gunler.length) throw new Error('Sipariş setinde sipariş yok.');
+      const gun = a.date ? gunler.find((x) => x.date === a.date) : gunler.slice().sort((x, y) => y.res.pallets - x.res.pallets || y.res.orders - x.res.orders)[0];
+      if (!gun) throw new Error('Bu tarihte sipariş yok: ' + a.date + '. Setteki günler: ' + gunler.slice(0, 10).map((x) => x.date).join(', '));
+      const t = W.timeModel.normalize({}), I = F.DEFAULTS.inbound, O = gun.res.params, kapi = (ad) => Math.max(1, F.doorsNear(ctx.plan, F.areaOf(ctx.plan, ad)[0])), len = t.shiftHours * t.shiftsPerDay;
+      const r = { inDocks: a.inDocks || kapi('receiving'), forklifts: a.forklifts || 1, outDocks: a.outDocks || kapi('shipping'), sorters: a.sorters || 0, packers: a.packers || 0, returners: 0, start: O.shiftStart, end: Math.min(O.shiftStart + len, 30),
+        unloadH: (Number(I.unloadMin) + Number(I.checkMin)) / 60, replH: t.moveMin / 60, packH: D.DEFAULTS.packSec / 3600, loadH: O.loadMin / 60, sortRate: D.DEFAULTS.sortRate, returnH: D.DEFAULTS.returnMin / 60, countH: D.DEFAULTS.countMin / 60, pickRule: 'due', forkRule: 'ready', replRule: 'demand', countRule: 'idle', congest: true };
+      const d = D.prepare(ctx, gun, { rows: a.trucks ? F.syntheticInbound(ctx.stockSet, { trucks: a.trucks }) : null, inbound: Object.assign({}, I, { docks: r.inDocks, forklifts: r.forklifts }), time: t, simOpts: { strategy: 'nearest', batchSize: 1 }, shiftHours: len });
+      r.pickers = a.pickers || Math.max(1, Math.ceil(d.workH / len));
+      const x = D.run(d, r), b = D.bottleneck(d, r, x), sinir = (s) => s.key === b.key;
+      return { date: gun.date || null, orders: x.orders + d.noStockOrders, done: x.done, unfinished: x.unfinished, noStockOrders: d.noStockOrders, lateWaves: x.lateWaves, lateMin: r1(x.lateMin), finishHour: r1(x.finish), avgLeadHours: r1(x.avgLeadH), overtimeHours: r1(x.overtimeH),
+        bottleneck: b.key ? { resource: b.label, reason: 'Bir tane daha eklenince en çok bu kaynak iyileştiriyor.' } : null,
+        addOne: b.rows.map((s) => ({ resource: s.label, from: s.from, to: s.from + 1, unfinishedChange: s.unfinished, lateMinChange: r1(s.lateMin), leadMinChange: r1(s.leadMin), bottleneck: sinir(s) })),
+        stages: x.stages.map((s) => ({ resource: s.label || D.STAGE[s.key], count: r[s.key], utilizationPct: r1(100 * s.util), overtimeHours: r1(s.overtimeH), avgWaitMin: r1(s.avgWaitMin) })),
+        waves: x.waves.map((w) => ({ departureHour: r1(w.departure), orders: w.orders, left: w.left, lateMin: r1(w.lateMin) })), note: 'Saatler ondalık (14.5 = 14:30). Süre değerleri parametre setinden; girilmeyenler örnektir.' + (a.trucks ? ' Mal kabul araçları örnektir.' : ' Mal kabul bu koşuda yok.') }; } },
+  { name: 'wdl_compare_concepts', description: 'Hangi yapı: klasik toplama, elle ayrıştırma duvarı, sorter, AS/RS ya da karma (Konsept Karşılaştırma ekranı). Plan gerekmez; talep elle ya da orderSetId ile yedekteki sipariş setinden. Sorter için ön elemedir, ayrıntı Sorter Studio\'dadır. Bütün fiyatlar örnektir (avro).',
+    inputSchema: { type: 'object', properties: { orderSetId: { type: 'string', description: 'Talebi bu sipariş setinden çıkar (açık yedekten; kimlik ya da ad)' }, channel: { type: 'string', enum: ['store', 'ecom'], description: 'Kanalı yazmayan siparişin kanalı (yalnız orderSetId ile)' },
+      skus: SAYI('SKU sayısı', 10, 100000), storeLines: SAYI('Mağaza satırı / gün', 0, 5e6), storeUnits: SAYI('Mağaza: adet / satır', 0.01, 1000), storesPerDay: SAYI('Günde sevk edilen mağaza', 1, 5000), ecomOrders: SAYI('E-ticaret siparişi / gün', 0, 5e6), ecomLines: SAYI('E-ticaret: satır / sipariş', 1, 100), peakFactor: SAYI('Tepe günü katsayısı', 1, 5),
+      laborYear: SAYI('Kişi başı yıllık maliyet (avro)', 1, 1e9), openHour: SAYI('Açılış saati', 0, 23), closeHour: SAYI('Kapanış saati', 1, 24), horizonYears: SAYI('Değerleme süresi (yıl)', 1, 30), discountRate: SAYI('İskonto oranı (0–1)', 0, 2) } },
+    run: (a) => {
+      const C = W.concepts, p = { demand: {}, day: {}, money: {} }, koy = (g, k, v) => { if (v !== undefined) p[g][k] = v; };
+      if (a.orderSetId) p.demand = Object.assign({}, C.demandFrom(ordersFor(a.orderSetId).lines, a.channel || 'store'));
+      ['skus', 'storeLines', 'storeUnits', 'storesPerDay', 'ecomOrders', 'ecomLines', 'peakFactor'].forEach((k) => koy('demand', k, a[k]));
+      koy('money', 'laborYear', a.laborYear); koy('money', 'horizon', a.horizonYears); koy('money', 'rate', a.discountRate); koy('day', 'open', a.openHour); koy('day', 'close', a.closeHour);
+      const R = C.compare(p), q = R.params, y = (x) => (x.payback !== null && x.payback !== undefined && x.payback <= q.money.horizon ? r1(x.payback) : null);
+      const satir = (x) => ({ id: x.id, name: x.label, feasible: x.feasible, npv: Math.round(x.npv), capex: Math.round(x.capex), opexPerYear: Math.round(x.opexTotal), people: x.people, peoplePeakDay: x.peoplePeak, areaM2: Math.round(x.areaM2), paybackYears: x.id === 'classic' ? null : y(x), sorter: x.modules.sorterLines ? { lines: x.modules.sorterLines, chutesPerLine: x.modules.sorterChutes, metresPerLine: Math.round(x.modules.sorterM) } : undefined });
+      const rows = R.rows.slice().sort((m, n) => (n.feasible ? 1 : 0) - (m.feasible ? 1 : 0) || n.npv - m.npv).map(satir);
+      return { best: R.best ? rows.find((x) => x.id === R.best).name : null, bestId: R.best, rows, demand: q.demand, horizonYears: q.money.horizon, currency: 'EUR', note: 'npv, klasik toplamaya göre; klasik 0’dır. Fiyatlar örnektir, teklif değildir. Sorter satırı ön elemedir: ayrıntı Sorter Studio’da.' }; } },
 ];
 
 function send(m) { process.stdout.write(JSON.stringify(m) + '\n'); }

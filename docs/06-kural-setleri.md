@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **230** kural: ✅ 43 · 🟡 170 · ⬜ 17.
+Toplam **231** kural: ✅ 43 · 🟡 171 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -31,7 +31,7 @@ Toplam **230** kural: ✅ 43 · 🟡 170 · ⬜ 17.
 - **⌨ Ekranda girilir**: değer ilgili ekranda plan ya da çalışma bazında girilir (toplama tipleri, bölgeler, kapasite, mal kabul kuralı vb.).
 - İşaretsiz 🟡 kural bir **davranıştır** (hesabın nasıl yapıldığı). Bunlar seçenek olarak sunulmadıkça kodda tek biçimde çalışır; karar gerektirenler yalnız bunlardır.
 
-Sonucu değiştiren 121 geçici kuralın 12'i R23'te ve 15'i R24'te (yeni hesaplar). Kalan 94 kuralın dağılımı: ⚙ parametre **44** · ⌨ ekranda girilir **19** · davranış **31**.
+Sonucu değiştiren 122 geçici kuralın 13'ü R23'te ve 15'i R24'te (yeni hesaplar). Kalan 94 kuralın dağılımı: ⚙ parametre **44** · ⌨ ekranda girilir **19** · davranış **31**.
 
 Davranış kuralları (seçenek ya da karar bekleyenler): R5.3, R6.6, R6.9, R6.11, R6.13, R6.17, R6.18, R7.7, R7.8, R7.10, R7.12, R7.13, R7.17, R7.18, R7.20, R7.21, R7.28, R7.29, R7.31, R8.2, R13.2, R14.1, R14.2, R14.4, R16.2, R17.1, R20.8, R21.7, R21.8, R12.6, R11.5
 
@@ -403,6 +403,7 @@ Talep profilinden çalışır, plan gerektirmez. Kod: `src/core/concepts.js`, an
 | R23.10 | Tam koli | Dalgada koli dolusu istenen adet koli olarak alınır | 🟡 | Sonuç |
 | R23.11 | İş sırası | Dengeli paylaşım (bekleyen iş ÷ kesime kalan süre) ya da önce e-ticaret; 'best' ikisini dener | 🟡 | Sonuç |
 | R23.12 | Talebi siparişten çıkarma | Yüklü setten sayılır: SKU, gün başına satır ve sipariş, satır başına adet, tepe katsayısı (en yoğun gün ÷ ortalama; en az 5 gün); ABC eğimi en sık %20'nin payını verecek biçimde bulunur; kanalı yazmayan sipariş seçilen kanala yazılır | 🟡 ⌨ | Sonuç |
+| R23.13 | Sorter boyutu | Bir partide en çok 40 mağaza, her birine bir şut; e-ticaret de sorterdaysa 50 sipariş grubu şutu eklenir. Hat boyu, konveyör ve alan şut sayısından; fiyat ve hız Sorter Studio ile ortak dosyadan (`src/ortak/sorter-varsayim.js`). Ön elemedir | 🟡 | Sonuç |
 
 ## R12 — Toplama tipleri
 
@@ -464,6 +465,7 @@ Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** 
 | 2026-12-22 | R23 ekranı eklendi (Konsept Karşılaştırma) ve R23.12: talep yüklü sipariş setinden çıkar. Sipariş dosyasına isteğe bağlı kanal sütunu geldi. |
 | 2026-12-22 | R24.11–R24.14 eklendi: ayrıştırma, iade, sayım ve sıkışma da aynı güne girer; dönem denemesi ve yan yana deneme. |
 | 2026-12-22 | R24 eklendi: mal kabul, ikmal, toplama, paketleme ve yükleme aynı saatte (Günlük Akış ekranı). |
+| 2026-12-24 | R23.13 eklendi: sorter hattı sabit 250 m ve 170 şut yerine şut sayısından; aynı depoda Sorter Studio ile yatırım farkı 2,4 kattan %5'in altına indi. |
 
 ### Bir kuralı değiştirmek için
 1. Bu tabloda kuralı ve yeni davranışı belirleyin.

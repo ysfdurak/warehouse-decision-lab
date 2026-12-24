@@ -36,6 +36,8 @@ Bu, "aynı çekirdek üzerinde hem web arayüzü hem MCP" yapısının ilk adım
 | `wdl_slotting` | Artımlı, tam veya takas+birliktelik önerisi ve yürüme değişimi; gerçek stoğa dokunmaz |
 | `wdl_replenishment` | İkmal görevi, kişi-saat, riskli SKU'lar |
 | `wdl_scene3d_summary` | 3B sahne özeti: raf, adres, stoklu/boş palet, koli adedi, ürün ölçüsü eksik palet |
+| `wdl_day_flow` | Uçtan uca gün: biten sipariş, gecikme, doluluk ve darboğaz (her kaynağa bir tane daha eklenince ne değişir) |
+| `wdl_compare_concepts` | Hangi yapı: klasik, duvar, sorter, AS/RS, karma; talep elle ya da yedekteki sipariş setinden |
 | `wdl_parameters` | Kural parametreleri: kural no, birim, geçerli değer, örnek varsayılan (yedekteki parametre setinden) |
 
 ## Güvenlik ve gizlilik

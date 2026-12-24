@@ -16,7 +16,8 @@ WDL.concepts.robustness({}, 200)                                    // belirsizl
 2. **Yöntem ataması** (R23.2): her kanal × hız sınıfı bir yönteme gider. Karma yapı burada kurulur.
 3. **Satır başına iş** (R23.3–R23.5, R23.10): dalgada farklı SKU sayısı durak sayısını, koridor formülü yürümeyi verir. Süreler R10 ile aynıdır.
 4. **Gün simülasyonu** (R23.6, R23.11): 15 dakikalık adımlarla 40 rastgele gün. Kadro, servis hedefini tutana kadar büyür, sonra kırpılır.
-5. **Yatırım** (R23.7, R23.9): makine tepe gününe, işçilik ortalama güne göre. Taban klasik toplamadır.
+5. **Sorter boyutu** (R23.13): partide en çok 40 mağaza, her birine bir şut; hat boyu şut sayısından. Fiyat ve hız `src/ortak/sorter-varsayim.js`'ten; aynı dosya Sorter Studio'da da var. Sorter için bu ekran ön elemedir, ayrıntı Sorter Studio'dadır.
+6. **Yatırım** (R23.7, R23.9): makine tepe gününe, işçilik ortalama güne göre. Taban klasik toplamadır.
 
 ## Sınırlar
 

@@ -14,7 +14,7 @@ Yaşayan belge: kod değişince aynı commit'te güncellenir. Kuralların tek te
 | **Canlı adres** | Yok. Paket: Actions → Testler → `wdl-dagitim` ([DURUM.md](../DURUM.md)) |
 | **Sürüm** | 0.1.0; henüz GitHub Release'i yok (24 Aralık 2026) |
 | **Kural sayısı** | 230: 43'ü kararlaştırıldı, 170'i geçici varsayılan, 17'si açık (docs/06'daki satırlar sayıldı) |
-| **Kardeş proje** | Sorter Studio: sorterın şut, besleme ve kat ayrıntısı orada; WDL sorterı yalnız hızıyla bilir |
+| **Kardeş proje** | Sorter Studio: sorterın şut, besleme ve kat ayrıntısı orada; WDL ön eleme yapar (hız, şut, hat boyu); iki araç fiyat ve hızı aynı dosyadan okur (`src/ortak/sorter-varsayim.js`) |
 
 ## 2. Sorun ve kararlar
 
@@ -175,7 +175,7 @@ var x = run(d, q);                               // günü baştan çalıştır
 
 | Test | Neyi korur |
 |---|---|
-| `tests/unit.test.js` (147) | Çekirdek kurallar, süreler, uçtan uca gün, belgedeki sayılar |
+| `tests/unit.test.js` (150) | Çekirdek kurallar, süreler, uçtan uca gün, belgedeki sayılar |
 | `tests/referans.test.js` (8) | Cevabı kâğıtta bulunan küçük durumlar |
 | `tests/mcp.test.js` (2) | MCP sunucusu gerçek süreç olarak açılır, araçları çağrılır |
 | `tests/gercek-veri.test.js` (2) | Yayımlanmış toplama hızlarıyla kıyas |
@@ -395,6 +395,7 @@ Ayrıntı: [CHANGELOG.md](../CHANGELOG.md).
 
 | Tarih | Ne oldu |
 |---|---|
+| 2026-12-24 | Sorter fiyatı, hızı ve hat boyu Sorter Studio ile ortak dosyadan (R23.13). MCP'ye `wdl_day_flow` ve `wdl_compare_concepts`. Günlük Akış'ta uzun süre "17 sa 9 dk" yazılır |
 | 2026-12-24 | Belge `05-proje-rehberi.md`'den `PROJE.md`'ye taşındı ve bugünkü koda göre yenilendi. Stok sekmesinin İngilizcesi tamamlandı; kurulum paketi sürüm artınca kendiliğinden çıkar. Fazla mesai ayrı yazılır (R24.16). Stok seti iki sekmede ezilmez |
 | 2026-12-22 | Günlük Akış (R24), Konsept Karşılaştırma (R23), ortak CSV okuyucu, yayımlanmış ölçülerle sınama |
 | 2026-12-16 | Çok gözlü tarama: koridor ağı, iş emri sırası, güncellik damgası |

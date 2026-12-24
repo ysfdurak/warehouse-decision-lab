@@ -987,7 +987,7 @@ function sec2(n){ if(cerceve){ cerceve.parent&&cerceve.parent.remove(cerceve); c
 Object.keys(PAKET).forEach(function(tip){ var P=PAKET[tip]; if(P.gizli) return; dugme(navP,'+ '+P.ad,function(){ var o=kopya(P.o); if((P.tip||tip)==='raf') o.tohum=1+((Math.random()*9000)|0);
   var n=ekle({tip:P.tip||tip,x:K.hedef.x,z:K.hedef.z,ry:0,o:o}); sinirla(n); kaydet(); sec2(n); }); });
 dugme(navP,__('Yerleşimi kopyala (JSON)'),function(){ var s=JSON.stringify(yerlesim()); try{ navigator.clipboard.writeText(s).then(function(){ bilgi.innerHTML='' + __('{0}Kopyalandı.{1} {2} paketlik yerleşim panoda.', ['<b>', '</b>', NESNE.length]); },function(){ bilgi.innerHTML=__('Pano izni verilmedi; yerleşim bu tarayıcıda kayıtlı duruyor.'); }); }catch(e){ bilgi.innerHTML=__('Pano kullanılamıyor; yerleşim bu tarayıcıda kayıtlı duruyor.'); } },'yardimci');
-var sifirSayac=0; dugme(navP,GOMULU?__('Eklediklerimi sil'):__('Örnek yerleşime dön'),function(){ if(++sifirSayac<2){ bilgi.innerHTML=('' + __('{0}Emin misin?{1} Yaptığın değişiklikler silinir. Onaylamak için bir kez daha dokun.', ['<b>', '</b>'])); return; }
+var sifirSayac=0; dugme(navP,GOMULU?__('Eklediklerimi sil'):__('Örnek yerleşime dön'),function(){ if(++sifirSayac<2){ bilgi.innerHTML=('' + __('{0}Emin misiniz?{1} Yaptığınız değişiklikler silinir. Onaylamak için bir kez daha dokunun.', ['<b>', '</b>'])); return; }
   sifirSayac=0; sec2(null); if(GOMULU){ NESNE.filter(function(n){ return !n.plan; }).forEach(cikar); kaydet(); bilgi.innerHTML=__('3B\'de eklenen paketler silindi; plan nesneleri duruyor.'); return; }
   try{ localStorage.removeItem(DEPO); }catch(e){} yukle(varsayilan()); bilgi.innerHTML=__('Örnek yerleşim geri yüklendi.'); },'yardimci');
 var dzD=document.getElementById('duzenle');

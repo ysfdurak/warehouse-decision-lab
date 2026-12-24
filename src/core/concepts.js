@@ -18,6 +18,9 @@
  *  R23.8 A ve B/C farklı sistemden çıkıyorsa karışık e-ticaret siparişi birleştirme ister (ek iş).
  *  R23.10 Dalgada bir SKU'dan koli dolusu istenirse tam koli alınır (adet adet değil); sorterın ikinci kazancı budur.
  *  R23.9 Değerleme: taban klasik toplama; NPV, IRR, geri ödeme finance.investment ile.
+ *  R23.13 Sorter boyutu: bir partide en çok ESZAMANLI_MAGAZA mağaza dağıtılır, her birine bir şut; e-ticaret de sorterdan geçerse
+ *        ek sipariş grubu şutları eklenir. Hat boyu, konveyör ve alan şut sayısından bulunur; fiyat ve hız src/ortak/sorter-varsayim.js'ten.
+ *        Bu bir ön elemedir; besleme, kat ve yerleşim ayrıntısı Sorter Studio'dadır.
  *  R23.12 Talebi sipariş setinden çıkarma: SKU sayısı, gün başına satır ve sipariş, satır başına adet, mağaza sayısı ve
  *        tepe katsayısı (en yoğun gün ÷ ortalama gün) doğrudan sayılır; ABC eğimi, en sık %20 SKU'nun satır payını veren
  *        eğimdir (ikiye bölme). Kanal sütunu yoksa bütün siparişler seçilen kanala yazılır.
@@ -25,19 +28,21 @@
  */
 (function (WDL) {
   'use strict';
+  // Sorter fiyatı, hızı ve hat boyu Sorter Studio ile ortak dosyadan (WDL-03); sayfada bundan önce yüklenir, Node'da burada
+  var SV = globalThis.SorterVarsayim || require('../ortak/sorter-varsayim.js');
 
   var DEFAULTS = {
     demand: { skus: 8000, skew: 0.95, skuShareA: 0.2, storeLines: 36000, storeUnits: 2.5, storesPerDay: 100, ecomOrders: 12000, ecomLines: 2, ecomUnits: 1.15, peakFactor: 1.6, dayCv: 0.1 },
     day: { open: 6, close: 22, ecomCutoff: 16, ecomDue: 20, stepMin: 15, serviceTarget: 0.95, onTime: 0.98, utilization: 0.85, days: 40, seed: 7, workDays: 300, peakDays: 40, rule: 'best' },
     // Toplama süreleri timeModel varsayılanlarıyla aynıdır (R10.1–R10.2)
     manual: { speedMps: 1, perTourSec: 60, perStopSec: 8, perLineSec: 10, perUnitSec: 2, perCaseSec: 6, cartLines: 40, cartUnits: 200, facesPerSkuA: 3, facesPerSkuBC: 1.25, facesPerAisle: 540, aisleM: 31, aisleModuleM: 5.4, wavesStore: 2, wavesEcom: 8, waveLagMin: 60, replenCartonsH: 50 },
-    sort: { wallUnitsH: 220, inductUnitsH: 900, chuteUnitsH: 1500, finishUnitsH: 400, lineUnitsH: 8000, mtbfH: 2, mttrMin: 6 },
+    sort: { wallUnitsH: 220, inductUnitsH: 900, chuteUnitsH: 1500, finishUnitsH: 400, lineUnitsH: SV.HAT_ADET_SAAT, storesAtOnce: SV.ESZAMANLI_MAGAZA, mtbfH: 2, mttrMin: 6 },
     gtp: { exchangeSec: 6, perLineSec: 3, perUnitSec: 1.2, windowStore: 600, windowEcom: 100, aisleTotesH: 500, totesPerSku: 3, decantCartonsH: 70, mtbfH: 12, mttrMin: 30 },
     pack: { ecomOrdersH: 70, cartonsH: 60, unitsPerCarton: 40 },
     // Para birimi kullanıcınındır; örnek değerler avro
-    money: { laborYear: 19000, tempFactor: 1.3, areaYear: 60, maintenance: 0.04, licence: 25000, errorCost: 5, errCart: 3, errWall: 2.5, errSorter: 1, errGtp: 0.7, rate: 0.12, horizon: 10, growth: 0.05,
-      faceCost: 40, wallCost: 150000, sorterFixed: 450000, sorterMetre: 5000, sorterM: 250, chuteCost: 1800, extraChutes: 50, conveyorCost: 270000, gtpAisle: 700000, gtpTote: 45, gtpStation: 150000, gtpFixed: 500000, install: 0.15,
-      wallArea: 400, sorterArea: 1500, toteArea: 0.06, stationArea: 30 }
+    money: { laborYear: 19000, tempFactor: 1.3, areaYear: 60, maintenance: (SV.FIYAT.servis + SV.FIYAT.yedekParca + SV.FIYAT.asinma) / 100, licence: SV.FIYAT.lisansYil, errorCost: 5, errCart: 3, errWall: 2.5, errSorter: 1, errGtp: 0.7, rate: 0.12, horizon: 10, growth: 0.05,
+      faceCost: 40, wallCost: 150000, sorterFixed: SV.FIYAT.sabit.CB, sorterMetre: SV.FIYAT.hatM.CB, chuteCost: SV.FIYAT.gozFiyat.CB, extraChutes: 50, conveyorMetre: SV.FIYAT.konvM, gtpAisle: 700000, gtpTote: 45, gtpStation: 150000, gtpFixed: 500000, install: SV.FIYAT.montaj / 100,
+      wallArea: 400, toteArea: 0.06, stationArea: 30 }
   };
 
   /** Konsept = kanal × sınıf → yöntem */
@@ -104,7 +109,9 @@
           var W = ch === 'store' ? G.windowStore : G.windowEcom, wl = both ? W : W * mix[cls].share, pres = distinct(pool.p, wl) / wl;
           route.push({ pool: 'gtp', h: (pres * G.exchangeSec + G.perLineSec + u * G.perUnitSec) / 3600, load: pres, lag: 1 }); err += lines * q.money.errGtp;
         } else {
-          var w = (both ? L : lines) / (ch === 'store' ? m.wavesStore : m.wavesEcom), v = distinct(pool.p, w) / w, cs = casesOf(pool.p, w, u, K.unitsPerCarton);   // durak / satır
+          // sorterda dalga, partiden büyük olamaz: 120 mağaza 40'lık partilerle en az 3 dalgadır (R23.13)
+          var wv = ch === 'ecom' ? m.wavesEcom : meth === 'sorter' ? Math.max(m.wavesStore, Math.ceil(d.storesPerDay / S.storesAtOnce)) : m.wavesStore;
+          var w = (both ? L : lines) / wv, v = distinct(pool.p, w) / w, cs = casesOf(pool.p, w, u, K.unitsPerCarton);   // durak / satır
           var stops = Math.max(1, Math.min(m.cartLines, m.cartUnits / (u / v))), dens = Math.max(1, v * w / area.aisles);  // koridor başına durak: tur komşu koridorlarda kalır
           var walk = Math.min(tourM(area, stops, m.aisleM), Math.ceil(stops / dens) * m.aisleM + area.widthM);
           route.push({ pool: 'pick', h: (((m.perTourSec + walk / m.speedMps) / stops + m.perStopSec + m.perLineSec) * v + u * (1 - cs.share) * m.perUnitSec + cs.perLine * m.perCaseSec) / 3600, lag: Math.max(1, Math.round(m.waveLagMin / q.day.stepMin)) });
@@ -233,9 +240,11 @@
     if (peak.staff.gtp) mod.gtpStations = peak.staff.gtp;
     function heads(x, level) { return Object.keys(x.staff).reduce(function (s, p) { return s + x.staff[p]; }, 0) + Math.ceil(b.supportH * level / hrs); }
     var posAvg = heads(avg, 1), posPeak = heads(peak, q.demand.peakFactor), shifts = (D.close - D.open) / 8, totes = b.gtpSkus * q.gtp.totesPerSku;
-    var area = (b.area ? b.area.m2 : 0) + (b.uses.putwall ? $.wallArea : 0) + (mod.sorterLines || 0) * $.sorterArea + (load.gtp ? totes * $.toteArea + mod.gtpStations * $.stationArea : 0);
+    // R23.13 hat başına şut: partideki mağazalar + (e-ticaret de sorterdaysa) sipariş grupları
+    if (mod.sorterLines) { mod.sorterChutes = (concept.store.indexOf('sorter') >= 0 && q.demand.storeLines > 0 ? Math.min(q.demand.storesPerDay, q.sort.storesAtOnce) : 0) + (concept.ecom.indexOf('sorter') >= 0 && q.demand.ecomOrders > 0 ? $.extraChutes : 0); mod.sorterM = SV.hatBoyuM(mod.sorterChutes); }
+    var area = (b.area ? b.area.m2 : 0) + (b.uses.putwall ? $.wallArea : 0) + (mod.sorterLines ? mod.sorterLines * SV.alanM2(mod.sorterChutes) : 0) + (load.gtp ? totes * $.toteArea + mod.gtpStations * $.stationArea : 0);
     var eq = { shelf: (b.area ? b.area.faces : 0) * $.faceCost, wall: b.uses.putwall ? $.wallCost : 0,
-      sorter: load.sorter ? mod.sorterLines * ($.sorterFixed + $.sorterM * $.sorterMetre) + (q.demand.storesPerDay + $.extraChutes) * $.chuteCost + $.conveyorCost : 0,
+      sorter: load.sorter ? SV.yatirim(mod.sorterLines, mod.sorterChutes, { sabit: $.sorterFixed, hatM: $.sorterMetre, gozFiyat: $.chuteCost, konvM: $.conveyorMetre }) : 0,
       gtp: load.gtp ? $.gtpFixed + mod.gtpAisles * $.gtpAisle + totes * $.gtpTote + mod.gtpStations * $.gtpStation : 0 };
     var auto = eq.sorter + eq.gtp, capex = eq.shelf + eq.wall + auto * (1 + $.install);
     var opex = { labor: posAvg * shifts * $.laborYear, temp: Math.max(0, posPeak - posAvg) * shifts * $.laborYear / D.workDays * D.peakDays * $.tempFactor, area: area * $.areaYear,
@@ -277,7 +286,7 @@
       var res = compare({ demand: Object.assign({}, q.demand, { storeLines: q.demand.storeLines * v, ecomOrders: q.demand.ecomOrders * v * u(0.3), skew: q.demand.skew * u(0.2), peakFactor: 1 + (q.demand.peakFactor - 1) * u(0.4) }), day: q.day, pack: q.pack,
         manual: Object.assign({}, q.manual, { perLineSec: q.manual.perLineSec / mR, perStopSec: q.manual.perStopSec / mR, speedMps: q.manual.speedMps * mR }),
         sort: Object.assign({}, q.sort, { inductUnitsH: q.sort.inductUnitsH * sR }), gtp: Object.assign({}, q.gtp, { exchangeSec: q.gtp.exchangeSec / gR, perLineSec: q.gtp.perLineSec / gR, aisleTotesH: q.gtp.aisleTotesH * gR }),
-        money: Object.assign({}, M, { laborYear: M.laborYear * w, growth: M.growth * u(0.8), sorterFixed: M.sorterFixed * sC, sorterMetre: M.sorterMetre * sC, chuteCost: M.chuteCost * sC, conveyorCost: M.conveyorCost * sC, gtpFixed: M.gtpFixed * gC, gtpAisle: M.gtpAisle * gC, gtpTote: M.gtpTote * gC, gtpStation: M.gtpStation * gC }) }, ids);
+        money: Object.assign({}, M, { laborYear: M.laborYear * w, growth: M.growth * u(0.8), sorterFixed: M.sorterFixed * sC, sorterMetre: M.sorterMetre * sC, chuteCost: M.chuteCost * sC, conveyorMetre: M.conveyorMetre * sC, gtpFixed: M.gtpFixed * gC, gtpAisle: M.gtpAisle * gC, gtpTote: M.gtpTote * gC, gtpStation: M.gtpStation * gC }) }, ids);
       win[res.best] = (win[res.best] || 0) + 1; res.rows.forEach(function (x) { (npvs[x.id] = npvs[x.id] || []).push(x.npv); });
     }
     return { n: n, rows: Object.keys(npvs).map(function (id) { var a = npvs[id].slice().sort(function (x, y) { return x - y; }); return { id: id, win: (win[id] || 0) / n, loss: a.filter(function (x) { return x < 0; }).length / n, p10: a[Math.floor(0.1 * (n - 1))], p50: a[Math.floor(0.5 * (n - 1))], p90: a[Math.floor(0.9 * (n - 1))] }; }) };
