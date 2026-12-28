@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-29 · Esnek S rota yöntemi
+
+- **Esnek S (R7.32):** toplayıcı koridorları yine sırayla gezer, ama uzak koridordan başlayabilir, koridora tersten girebilir ve son üründen sonra geri dönebilir. Geri dönüş *Parametreler*'den kapatılır (dar koridor, arabayla dönülemeyen yer). Durak seyrekken katı S-şeklinden belirgin kısa: mevcut durum katı S ile kurulursa yeni yerleşimin kazancı şişer.
+
 ## Yayınlanmamış — 2026-12-24 · sorter varsayımı ortak, MCP'de iki yeni araç
 
 - **Konsept Karşılaştırma (R23.13):** sorter hattı sabit 250 m ve 170 şut sayılıyordu; aynı depoya Sorter Studio 931 bin €, WDL 2.617 bin € (montaj dahil) diyordu. Şut sayısı artık partideki mağazadan (en çok 40), hat boyu şuttan bulunur: 970 bin €. Fiyat ve hız iki araçta aynı dosyadan gelir. Ekranda "ön eleme burada, ayrıntı Sorter Studio'da" yazar, hat ve şut sayısı görünür. **Sorterlı yapıların sonucu iyileşir; "Çok mağaza" örneğinde öne çıkan yapı "mağaza sorterdan, e-ticaret arabayla" olur.** (Portföy denetimi WDL-03.)

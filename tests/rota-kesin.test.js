@@ -82,9 +82,26 @@ test('hiçbir yöntem kesin en kısadan kısa değil; "en iyisini seç" ortalama
     let o = 0, b = 0;
     for (let q = 0; q < 40; q++) {
       const pk = duraklar(r, k, n, 40), d = depo(k, 40, 4, pk, 0), x = kesin(k, 40, 4, pk);
-      ['nearest', 'nearest2opt', 'sshape', 'largestgap'].forEach((y) => assert.ok(rota(d, y) >= x - 1e-6, y));
+      ['nearest', 'nearest2opt', 'sshape', 'flexs', 'largestgap'].forEach((y) => assert.ok(rota(d, y) >= x - 1e-6, y));
       o += x; b += rota(d, 'best');
     }
     assert.ok(b / o < 1.03, k + ' koridor, ' + n + ' durak: ' + (b / o));
   }
+});
+
+test('Esnek S (R7.32): kitabın yolunu bulur, S-şeklinden uzun olmaz, her durağı bir kez toplar; dönüş kapalıyken uzar', () => {
+  const RT = globalThis.WDL.routing, P = [[0, 4], [1, 8], [1, 1], [2, 6], [2, 4], [3, 9]], r = uretec(21);
+  assert.ok(rota(depo(4, 12, 4, P, 3), 'flexs') <= 60 + 1e-6);
+  let kati = 0, acik = 0, kapali = 0;
+  try {
+    for (let q = 0; q < 150; q++) {
+      const k = 1 + Math.floor(r() * 12), n = 1 + Math.floor(r() * 20), pk = duraklar(r, k, n, 40), d = depo(k, 40, 4, pk, 0);
+      const s = PK.STRATEGIES.flexs.fn(d.g, d.s, d.e, d.sku, { plan: d.plan }), S = rota(d, 'sshape');
+      assert.equal(new Set(s.seq.map((x) => x.sku)).size, n); assert.equal(s.seq.length, n);
+      assert.ok(s.distance <= S + 1e-6, s.distance + ' > ' + S); assert.ok(s.distance >= kesin(k, 40, 4, pk) - 1e-6);
+      RT.DEFAULTS.flexReturn = 0; const z = rota(d, 'flexs'); RT.DEFAULTS.flexReturn = 1;
+      assert.ok(z >= s.distance - 1e-6 && z <= S + 1e-6); kati += S; acik += s.distance; kapali += z;
+    }
+  } finally { RT.DEFAULTS.flexReturn = 1; }
+  assert.ok(acik < kapali && acik < 0.95 * kati);
 });

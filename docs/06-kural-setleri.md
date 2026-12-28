@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **231** kural: ✅ 43 · 🟡 171 · ⬜ 17.
+Toplam **232** kural: ✅ 43 · 🟡 172 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -22,7 +22,7 @@ Toplam **231** kural: ✅ 43 · 🟡 171 · ⬜ 17.
 
 | Etki | ✅ | 🟡 | ⬜ |
 |---|---|---|---|
-| Sonuç | 14 | 121 | 11 |
+| Sonuç | 14 | 122 | 11 |
 | Doğrulama | 2 | 17 | 0 |
 | Kod/görünüm | 27 | 32 | 6 |
 
@@ -31,17 +31,17 @@ Toplam **231** kural: ✅ 43 · 🟡 171 · ⬜ 17.
 - **⌨ Ekranda girilir**: değer ilgili ekranda plan ya da çalışma bazında girilir (toplama tipleri, bölgeler, kapasite, mal kabul kuralı vb.).
 - İşaretsiz 🟡 kural bir **davranıştır** (hesabın nasıl yapıldığı). Bunlar seçenek olarak sunulmadıkça kodda tek biçimde çalışır; karar gerektirenler yalnız bunlardır.
 
-Sonucu değiştiren 122 geçici kuralın 13'ü R23'te ve 15'i R24'te (yeni hesaplar). Kalan 94 kuralın dağılımı: ⚙ parametre **44** · ⌨ ekranda girilir **19** · davranış **31**.
+Sonucu değiştiren 123 geçici kuralın 13'ü R23'te ve 15'i R24'te (yeni hesaplar). Kalan 95 kuralın dağılımı: ⚙ parametre **45** · ⌨ ekranda girilir **19** · davranış **31**.
 
 Davranış kuralları (seçenek ya da karar bekleyenler): R5.3, R6.6, R6.9, R6.11, R6.13, R6.17, R6.18, R7.7, R7.8, R7.10, R7.12, R7.13, R7.17, R7.18, R7.20, R7.21, R7.28, R7.29, R7.31, R8.2, R13.2, R14.1, R14.2, R14.4, R16.2, R17.1, R20.8, R21.7, R21.8, R12.6, R11.5
 
-**Onay sırası (sonucu değiştiren 🟡 kurallar, R23 ve R24 hariç 94 adet):**
+**Onay sırası (sonucu değiştiren 🟡 kurallar, R23 ve R24 hariç 95 adet):**
 
 | Blok | Kural sayısı | Kurallar |
 |---|---|---|
 | R10 | 9 | R10.1, R10.2, R10.3, R10.4, R10.5, R10.6, R10.7, R10.8, R10.10 |
 | R12 | 6 | R12.1, R12.2, R12.3, R12.4, R12.5, R12.6 |
-| R7 | 24 | R7.2, R7.7, R7.8, R7.9, R7.10, R7.12, R7.15, R7.16, R7.13, R7.17, R7.18, R7.19, R7.20, R7.21, R7.22, R7.23, R7.24, R7.25, R7.26, R7.27, R7.28, R7.29, R7.30, R7.31 |
+| R7 | 25 | R7.2, R7.7, R7.8, R7.9, R7.10, R7.12, R7.15, R7.16, R7.13, R7.17, R7.18, R7.19, R7.20, R7.21, R7.22, R7.23, R7.24, R7.25, R7.26, R7.27, R7.28, R7.29, R7.30, R7.31, R7.32 |
 | R5 | 3 | R5.2, R5.3, R5.4 |
 | R6 | 13 | R6.1, R6.3, R6.6, R6.9, R6.10, R6.11, R6.12, R6.13, R6.14, R6.15, R6.16, R6.17, R6.18 |
 | R3 | 3 | R3.3, R3.4, R3.6 |
@@ -208,6 +208,7 @@ Kod: `network.js`, `picking.js`
 | R7.28 | SKU'nun bölgesi | Önce tip (R7.12), sonra o tipin adreslerinden listede önce gelen bölge; toplama yolu tanımlıysa tek adres (R7.14) | 🟡 GEÇİCİ | Sonuç |
 | R7.29 | Bulunamayan satır | Lokasyonu olmayan (stokta bulunmayan) satır "bulunamadı" sayılır; mesafeye ve süreye katılmaz, sayısı raporlanır | 🟡 | Sonuç |
 | R7.30 | Sipariş yaşı ağırlığı | Benzer partilemede tohum en eski sipariş, aday puanı = Jaccard + ağırlık × yaş payı (0 = kapalı, eski davranış); bekleme = partinin FIFO sırasına göre kaç parti geride kaldığı (Grosz ve Schnaars 2026) | 🟡 ⚙ | Sonuç |
+| R7.32 | Esnek S | Koridorlar sırayla, ama tur yakın ya da uzak koridordan başlayabilir ve koridora iki uçtan girilebilir; ayar açıksa son üründen sonra girilen uçtan dönülür (varsayılan açık; kapalıysa R7.17 gibi yalnız son koridorda). Boş koridor atlanır. En kısa birleşim seçilir | 🟡 ⚙ | Sonuç |
 | R7.31 | Bölge boşalma dengesi | Bölgelerin yürüme yükü en az / en çok (1 = dengeli); tek bölgede gösterilmez | 🟡 | Sonuç |
 
 ## R8 — Senaryo ve karşılaştırma
@@ -465,6 +466,7 @@ Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** 
 | 2026-12-22 | R23 ekranı eklendi (Konsept Karşılaştırma) ve R23.12: talep yüklü sipariş setinden çıkar. Sipariş dosyasına isteğe bağlı kanal sütunu geldi. |
 | 2026-12-22 | R24.11–R24.14 eklendi: ayrıştırma, iade, sayım ve sıkışma da aynı güne girer; dönem denemesi ve yan yana deneme. |
 | 2026-12-22 | R24 eklendi: mal kabul, ikmal, toplama, paketleme ve yükleme aynı saatte (Günlük Akış ekranı). |
+| 2026-12-29 | R7.32 Esnek S eklendi: kullanıcının saha gözlemi (koridor atlama, tersten girme, dönme). |
 | 2026-12-24 | R23.13 eklendi: sorter hattı sabit 250 m ve 170 şut yerine şut sayısından; aynı depoda Sorter Studio ile yatırım farkı 2,4 kattan %5'in altına indi. |
 
 ### Bir kuralı değiştirmek için
