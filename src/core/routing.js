@@ -1,11 +1,13 @@
 /*
- * WDL — Rota yöntemleri (Algoritmalar, R7.17–R7.21)
+ * WDL — Rota yöntemleri (Algoritmalar, R7.17–R7.21, R7.32)
  *
  * Hepsi aynı arayüzü kullanır: fn(g, startNode, endNode, skuNodes, aux) → { distance, seq:[{sku,node}] }
  * Mesafe her zaman koridor ağında en kısa yoldur (Dijkstra); yöntemler yalnız ZİYARET SIRASINI belirler.
  *
  *  R7.17 S-şekli: toplama olan her koridor baştan sona yürünür; tek sayıda koridor varsa sonuncusunda
  *        en derin noktaya gidilip geri dönülür.
+ *  R7.32 Esnek S: koridorlar yine sırayla gezilir ama tur yakın ya da uzak koridordan başlayabilir, koridora iki uçtan
+ *        girilebilir; ayar açıksa son ürün alınıp girilen uçtan dönülebilir (kapalıysa R7.17 gibi yalnız son koridorda). Bu seçeneklerin en kısası bulunur.
  *  R7.18 En büyük boşluk: ilk ve son koridor tamamen yürünür; aradaki koridorlarda iki toplama (veya uç)
  *        arasındaki en büyük boşluk geçilmez — arka kısım arka ara koridordan, ön kısım ön ara koridordan alınır.
  *  R7.19 2-opt: en yakın komşu sırası, iki kenarı değiştirerek kısalmadıkça iyileştirilir.
@@ -100,6 +102,33 @@
     return finish(g, sN, eN, way);
   }
 
+  /** R7.32 Esnek S: koridor sırası sabit (iki yönden biri), her koridorda giriş ve çıkış ucu seçilir; uç başına en kısa yol
+   *  saklanarak bulunur. Dönüş kapalıysa S-şeklinde olduğu gibi yalnız son koridorda dönülür. */
+  function flexS(g, sN, eN, skuNodes, aux) {
+    var fixed = fixNodes(g, sN, skuNodes), Ly = layout(g, aux.plan, sN, fixed), bas = nearestOrder(g, sN, Ly.other), acik = !!DEFAULTS.flexReturn;
+    var cikis = bas.length ? bas[bas.length - 1].node : sN, best = null;
+    [Ly.aisles, Ly.aisles.slice().reverse()].forEach(function (A) {
+      var uc = [{ node: cikis, d: 0, prev: null }];
+      A.forEach(function (a, i) {
+        var son = {}, donus = acik || i === A.length - 1;
+        uc.forEach(function (u) {
+          [[a.front, a.back, true], [a.back, a.front, false]].forEach(function (y) {
+            var giris = u.d + D(g, u.node, y[0]), ps = y[2] ? a.picks : a.picks.slice().reverse(), derin = ps[ps.length - 1].node;
+            [[y[1], D(g, y[0], y[1])]].concat(donus ? [[y[0], 2 * D(g, y[0], derin)]] : []).forEach(function (c) {
+              var d = giris + c[1]; if (isFinite(d) && (!son[c[0]] || d < son[c[0]].d - 1e-9)) son[c[0]] = { node: c[0], d: d, prev: u, giris: y[0], ps: ps };
+            });
+          });
+        });
+        uc = Object.keys(son).map(function (k) { return son[k]; });
+      });
+      uc.forEach(function (u) { var d = u.d + D(g, u.node, eN); if (isFinite(d) && (!best || d < best.d - 1e-9)) best = { d: d, u: u }; });
+    });
+    if (!best) return sShape(g, sN, eN, skuNodes, aux);
+    var adim = []; for (var u = best.u; u && u.prev; u = u.prev) adim.unshift(u);
+    var way = bas.slice(); adim.forEach(function (x) { way.push({ node: x.giris }); x.ps.forEach(function (p) { way.push(p); }); way.push({ node: x.node }); });
+    return finish(g, sN, eN, way);
+  }
+
   function largestGap(g, sN, eN, skuNodes, aux) {
     var fixed = fixNodes(g, sN, skuNodes), Ly = layout(g, aux.plan, sN, fixed), A = Ly.aisles, way = nearestOrder(g, sN, Ly.other);
     if (A.length === 1) { way.push({ node: A[0].front }); A[0].picks.forEach(function (p) { way.push(p); }); way.push({ node: A[0].front }); return finish(g, sN, eN, way); }
@@ -119,7 +148,7 @@
   }
 
   /** 2-opt: aynı düğümdeki SKU'lar grup olarak taşınır */
-  var DEFAULTS = { twoOptIters: 50 };   // parametre: params.js
+  var DEFAULTS = { twoOptIters: 50, flexReturn: 1 };   // parametre: params.js
   function twoOpt(g, sN, eN, seq, maxIter) {
     var groups = []; seq.forEach(function (s) { var l = groups[groups.length - 1]; if (l && l.node === s.node) l.skus.push(s.sku); else groups.push({ node: s.node, skus: [s.sku] }); });
     var nodes = [sN].concat(groups.map(function (x) { return x.node; })).concat([eN]), n = nodes.length, improved = true, it = 0;
@@ -152,10 +181,11 @@
     var S = WDL.picking.STRATEGIES;
     S.nearest2opt = { label: __('En yakın + 2-opt iyileştirme'), fn: nearest2opt };
     S.sshape = { label: __('S-şekli (koridor boyu)'), fn: sShape };
+    S.flexs = { label: __('Esnek S (iki uçtan giriş, geri dönüş)'), fn: flexS };
     S.largestgap = { label: __('En büyük boşluk'), fn: largestGap };
     S.best = { label: __('En iyisini seç (her tur için)'), fn: best, picksMethod: true };
   }
 
-  WDL.routing = { DEFAULTS: DEFAULTS, aisleInfo: aisleInfo, layout: layout, sShape: sShape, largestGap: largestGap, twoOpt: twoOpt, nearest2opt: nearest2opt, best: best, register: register };
+  WDL.routing = { DEFAULTS: DEFAULTS, aisleInfo: aisleInfo, layout: layout, sShape: sShape, flexS: flexS, largestGap: largestGap, twoOpt: twoOpt, nearest2opt: nearest2opt, best: best, register: register };
   if (WDL.picking) register();
 })(globalThis.WDL = globalThis.WDL || {});

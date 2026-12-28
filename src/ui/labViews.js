@@ -7,7 +7,7 @@
   'use strict';
   var store = WDL.store, PK = WDL.picking, TM = WDL.timeModel, AN = WDL.analysis, OP = WDL.opsAnalysis, TK = WDL.toolsKit, U = WDL.util, OR = WDL.orders, SL = WDL.slotting;
   var L = {
-    exp: { strategies: ['nearest', 'nearest2opt', 'sshape', 'largestgap'], bs: '1, 4, 8', bm: ['sequential', 'similar'], res: null },
+    exp: { strategies: ['nearest', 'nearest2opt', 'sshape', 'flexs', 'largestgap'], bs: '1, 4, 8', bm: ['sequential', 'similar'], res: null },
     sens: null, period: { res: null }, rep: { pickLevels: 1, res: null }, cong: { pickers: null, narrow: 2.5, factor: 0.5, res: null },
     shift: { profile: 'morning', start: 8, cutoff: 16, custom: '', res: null }, calib: { rows: null, name: '', gap: 10, res: null }, rules: { a: 0, b: 1, res: null }, aff: { res: null }, diff: { a: '', b: '', res: null, plans: null }
   };

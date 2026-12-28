@@ -69,6 +69,8 @@ window.I18N_EN = {
  "1–50 arası tam sayı": "Whole number 1–50",
  "2 adet": "2 units",
  "2 · Hassasiyet analizi": "2 · Sensitivity analysis",
+ "Esnek S (iki uçtan giriş, geri dönüş)": "Flexible S (either end, turn back)",
+ "Esnek S: koridor içinde geri dönüş (1 = her koridorda, 0 = yalnız son koridorda)": "Flexible S: turning back inside an aisle (1 = in any aisle, 0 = only in the last one)",
  "2-opt iyileştirme tur sınırı": "2-opt improvement tour limit",
  "3 · Dönem sınaması (mevsimsellik)": "3 · Period test (seasonality)",
  "3,0 m koridor, 2,7 m göz, gözde 3 euro palet, 5 kat; kirişlerde barkodlu adres etiketleri (koridor-sıra-kat).": "3.0 m aisle, 2.7 m bay, 3 euro pallets per bay, 5 levels; barcoded location labels on the beams (aisle-position-level).",

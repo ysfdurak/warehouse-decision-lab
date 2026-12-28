@@ -32,4 +32,18 @@ Geri dönmeye izin verilince en kısa yol 58'dir; kitap da yönteminin biraz uzu
 
 **Okuması.** Durak seyrekse S-şekli çok yürütür; koridor başına durak arttıkça iyileşir. Varsayılan yöntem %7–11 uzun,
 "en iyisini seç" en kısaya %1–2 yakın. Kesin yöntem uygulamaya eklenmedi: kazancı küçük, yalnız tek blokta geçerli.
+
+**Esnek S (R7.32).** Sahadaki toplayıcı S yürürken koridor atlar, tersten girer, ucundan döner. Aynı düzende ortalama yol (metre, 150 deneme):
+
+| Koridor / durak | S-şekli | Esnek S, dönüş yalnız son koridorda | Esnek S, her koridorda dönüş | En kısa |
+|---|---|---|---|---|
+| 10 / 10 | 336 | 329 | 282 | 249 |
+| 10 / 20 | 428 | 422 | 379 | 343 |
+| 10 / 60 | 472 | 472 | 471 | 465 |
+| 20 / 20 | 667 | 661 | 558 | 491 |
+| 20 / 40 | 863 | 857 | 757 | 688 |
+
+Kazancın neredeyse tamamı geri dönebilmekten gelir; yön değiştirmek tek başına %1–2 kısaltır. Mevcut durum katı S ile kurulursa ve sahada
+dönülüyorsa, yeni yerleşimin kazancı olduğundan büyük görünür.
+
 Sınır: ara koridor, tek yön ve sıkışma yok; duraklar eşit dağılıyor. Kanıt: `tests/rota-kesin.test.js`.

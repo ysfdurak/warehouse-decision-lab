@@ -14,6 +14,7 @@ Toplama Simülasyonu → Rota yöntemi listesinde seçilir.
 | En yakın sonraki | Her adımda en yakın durak | Genel taban |
 | En yakın + 2-opt | Önce en yakın sıra, sonra kesişen iki kenar değiştirilerek kısaltılır | Neredeyse her zaman en yakından iyi veya eşit |
 | S-şekli | Toplama olan her koridor baştan sona yürünür | Koridor başına çok toplama (yüksek yoğunluk) |
+| Esnek S | S-şekli, ama toplayıcı uzak koridordan başlayabilir, koridora tersten girebilir, son üründen sonra dönebilir (R7.32) | Deneyimli toplayıcının S yürüyüşü; mevcut durumu kurmak için |
 | En büyük boşluk | Koridordaki en büyük boşluk hiç geçilmez | Koridor başına az toplama, uzun koridor |
 | Toplama yolu sırası | Tanımlı yol sırası (R7.16) | Sahada sabit yol uygulanıyorsa |
 | En iyisini seç | Her tur için ilk üç yöntemden en kısası | Senin "toplama rota seçimi" fikrinin çekirdeği |
