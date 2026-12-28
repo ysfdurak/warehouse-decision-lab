@@ -13,3 +13,23 @@ Böyle bir depoda başlangıç değeri: durak 2 sn, satır 5 sn, adet 1 sn, hız
 ## Açık kalan
 - Bir deponun gerçek sipariş ve süre kaydı uçtan uca çalıştırılmadı. Kanada'daki ayakkabı deposunun açık veri kümesi ([Mendeley](https://data.mendeley.com/datasets/pf2w725pw3/1)) uygun aday; bu ortamdan indirilemedi.
 - Mal kabul, yükleme, sayım ve iade sürelerinin yayımlanmış karşılığı bulunmadı.
+
+## Rota yöntemleri kesin en kısa yolla (29 Aralık 2026)
+
+**Kitap örneği.** Bartholdi ve Hackman'ın 4 koridorlu örneğinde (Şekil 10.8–10.13) kitabın yolu 60 birim; WDL de 60 buluyor.
+Geri dönmeye izin verilince en kısa yol 58'dir; kitap da yönteminin biraz uzun kalabileceğini söyler.
+
+**Kesin yöntemle fark.** Tek blok, 40 m koridor, rastgele duraklar; Ratliff ve Rosenthal 1983'ün kesin çözümüne göre ortalama fazla yürüme:
+
+| Koridor / durak | En yakın (varsayılan) | S-şekli | En büyük boşluk | En iyisini seç |
+|---|---|---|---|---|
+| 10 / 10 | %7,0 | %32,8 | %7,1 | %1,0 |
+| 10 / 20 | %9,1 | %25,9 | %7,7 | %1,2 |
+| 10 / 40 | %7,2 | %7,4 | %13,6 | %1,0 |
+| 10 / 60 | %6,5 | %2,1 | %20,1 | %0,7 |
+| 20 / 40 | %10,3 | %25,6 | %6,4 | %1,8 |
+| 20 / 60 | %10,8 | %15,6 | %9,9 | %1,9 |
+
+**Okuması.** Durak seyrekse S-şekli çok yürütür; koridor başına durak arttıkça iyileşir. Varsayılan yöntem %7–11 uzun,
+"en iyisini seç" en kısaya %1–2 yakın. Kesin yöntem uygulamaya eklenmedi: kazancı küçük, yalnız tek blokta geçerli.
+Sınır: ara koridor, tek yön ve sıkışma yok; duraklar eşit dağılıyor. Kanıt: `tests/rota-kesin.test.js`.
