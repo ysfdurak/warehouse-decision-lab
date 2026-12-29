@@ -4,7 +4,7 @@
   "format": "wdl-plan-bundle",
   "schemaVersion": 5,
   "exportedAt": "2026-01-01T00:00:00.000Z",
-  "app": "WDL 0.1.1",
+  "app": "WDL 0.1.2",
   "plan": {
    "schemaVersion": 5,
    "id": "plan_contract",

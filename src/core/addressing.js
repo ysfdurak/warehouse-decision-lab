@@ -305,10 +305,30 @@
 
   // ---------------- CSV ----------------
   function parseCsv(text) {
-    var rows = globalThis.IceAktarma.satirlaraAyir(String(text || '')).satirlar;   // ayraç, tırnak, satır sonu: ortak paket
+    // Ayraç, tırnak, alan sayısı: ortak paket. Bozuk satır sessiz okunmaz (29 Aralık 2026): kapanmayan tırnak hatadır, fazla alanlı
+    // satır alınmaz; rows.uyarilar cümleleri, rows.eksikOlabilir "bu dosyayı listenin tamamı sayma" işaretidir.
+    var IA = globalThis.IceAktarma, dil = globalThis.DIL === 'en' ? 'en' : 'tr', rows, uyarilar = [], engel = null;
+    try {
+      var o = IA.satirlariOku(String(text || '')), bas = o.satirlar.findIndex(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+      rows = o.satirlar;
+      if (bas >= 0) {
+        var d = IA.alanSayisiDenetle(o.satirlar, bas, o.ayrac), atla = {};
+        d.atlananlar.forEach(function (a) { atla[a.satir - 1] = 1; });
+        uyarilar = o.uyarilar.concat(d.uyarilar);
+        engel = IA.yazmaEngeli({ atlananlar: d.atlananlar, doldurulanlar: d.doldurulanlar, onayGerekir: d.onayGerekir, uyarilar: uyarilar });
+        rows = rows.filter(function (r, i) { return !atla[i]; });
+      }
+    } catch (e) {
+      if (!(e instanceof IA.IceAktarmaHatasi)) throw e;
+      throw new Error((e.ayrinti && e.ayrinti.dosyaSatiri ? __('satır {0}: {1}', [e.ayrinti.dosyaSatiri, IA.kodMetni(e.kod, dil)]) : IA.kodMetni(e.kod, dil)));
+    }
     // Dışa aktarımın formül korumasıyla eklenen kesme işareti geri alınır ('=x → =x): WDL dosyası gidiş-dönüşte değişmez
     rows = rows.map(function (r) { return r.map(function (c) { return /^'[=+\-@\t\r]/.test(c) ? c.slice(1) : c; }); });
-    return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+    rows = rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+    // Numaralandırılamaz: satır dizisi eskisi gibi karşılaştırılır ve dolaşılır
+    Object.defineProperty(rows, 'uyarilar', { value: uyarilar.map(function (u) { return IA.uyariMetni(u, dil); }) });
+    Object.defineProperty(rows, 'eksikOlabilir', { value: !!engel });
+    return rows;
   }
 
   function csvCell(v) { return WDL.util.csvCell(v); }

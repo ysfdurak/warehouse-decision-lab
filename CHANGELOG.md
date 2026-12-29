@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## 0.1.2 — 2026-12-29 · bozuk CSV ve "Değiştir" onayı
+
+- **Bozuk CSV sessizce okunmuyor:** fazla ayraçla sütunu kayan satır alınmaz ve önizlemede satır numarasıyla yazar; kapanmayan tırnakta dosya okunmaz (adres, stok, SKU, sipariş ve yapıştırılan veri).
+- **Stokta "Değiştir":** dosyada olmayan taşıyıcılar silinmeden önce sayısı ve kimlikleri gösterilir, ikinci basışta silinir. Sorunlu satırı olan dosyayla "Değiştir" yapılamaz, "Birleştir" yapılabilir.
+
 ## 0.1.1 — 2026-12-29 · ulaşılamayan bitişte 0 metre (R7.33)
 
 - **Acil düzeltme:** toplama bitişi ana koridor ağına bağlı değilse toplam mesafe S-şekli, esnek S, en büyük boşluk ve "en iyisini seç"te 0 m, öteki yöntemlerde dönüş yolu eksik çıkıyordu; ulaşılamayan yer en iyi seçenek gibi görünüyordu. Artık sonuç verilmez, hangi noktanın kopuk olduğu ve ne yapılacağı yazılır (Toplama Simülasyonu, Slotting, Karşılaştırma, Günlük Akış, MCP).

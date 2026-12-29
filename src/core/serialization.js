@@ -6,7 +6,7 @@
  *   "format": "wdl-plan-bundle",
  *   "schemaVersion": 1,
  *   "exportedAt": ISO tarih,
- *   "app": "WDL 0.1.1",
+ *   "app": "WDL 0.1.2",
  *   "plan": { ...Plan },
  *   "history": { nodes, current, seq }   // isteğe bağlı
  * }
@@ -15,7 +15,7 @@
   'use strict';
   var M = WDL.model, H = WDL.history;
 
-  var APP_VERSION = 'WDL 0.1.1';
+  var APP_VERSION = 'WDL 0.1.2';
 
   function exportBundle(plan, history) {
     return {

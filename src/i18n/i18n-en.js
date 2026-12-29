@@ -2293,6 +2293,8 @@ window.I18N_EN = {
  "satır / kişi-saat": "lines / person-hour",
  "satır tek başına kapasiteyi aşıyor (ayrı tur sayıldı)": "lines exceed capacity on their own (counted as separate tours)",
  "satır {0}: {1}": "rows {0}: {1}",
+ "Dosyada sorunlu satır var: \"Değiştir\" yapılamaz, listede görünmeyen taşıyıcılar silinirdi. Dosyayı düzeltin ya da \"Birleştir\"i seçin.": "The file has problem rows, so \"Replace\" is not possible: carriers missing from the list would be deleted. Correct the file or choose \"Merge\".",
+ "Dosyada olmayan {0} taşıyıcı silinecek: {1}. Doğruysa \"İçe aktar\"a yeniden basın.": "{0, plural, one {# carrier that is} other {# carriers that are}} not in the file will be deleted: {1}. If this is right, press \"Import\" again.",
  "sağ": "right",
  "sağlam": "robust",
  "senaryo": "scenario",

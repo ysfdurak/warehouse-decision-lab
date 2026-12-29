@@ -194,7 +194,7 @@
 
   // ---------------- Diyaloglar ----------------
   function importDialog() {
-    var D = WDL.dialogs, rows = null, imp = null;
+    var D = WDL.dialogs, rows = null, imp = null, silinecek = [], onaylandi = false;
     var html = '<header><h2>' + __('Stok CSV içe aktar') + '</h2><button class="btn" data-close>✕</button></header><div class="body"><div><div class="field"><label>' + __('Dosya (CSV veya Excel) — sütunlar sihirbazda eşleştirilir') + '</label><button class="btn" id="siPick" type="button">' + __('Dosya seç ve sütunları eşleştir…') + '</button> <span id="siName" class="hint"></span></div><div class="info" style="margin:8px 0">' + __('Aynı palet_id birden çok satırda olabilir (palette birden çok SKU). Adres, koda göre bu plandaki adresle eşleştirilir. palet_id boş satırlar reddedilir.') + '</div><div class="field"><label>' + __('Yöntem') + '</label><select id="siMode"><option value="merge">' + __('Birleştir — kimliğe göre ekle/güncelle') + '</option><option value="replace">' + __('Değiştir — setteki tüm taşıyıcıların yerine geçer') + '</option></select></div></div><div class="preview" style="padding:10px"><div id="siOut"><div class="empty">' + __('Dosya seçin.') + '</div></div></div></div><footer><span class="msg" id="siMsg"></span><button class="btn" data-close>' + __('Vazgeç') + '</button><button class="btn primary" id="siOk" disabled>' + __('İçe aktar') + '</button></footer>';
     D.open(html, function (root) {
       function list(a) { return a.slice(0, 4).map(function (x) { return esc(typeof x === 'string' ? x : __('satır {0}: {1}', [x.row, x.reason])); }).join(' · ') + (a.length > 4 ? ' …' : ''); }
@@ -203,13 +203,24 @@
         imp = ST.planImport(store.stock.plan, store.plan, rows);
         var n = Object.keys(imp.carriers).length;
         root.querySelector('#siOut').innerHTML = '<table class="simple"><tr><td>' + __('Veri satırı') + '</td><td><b>' + imp.total + '</b></td></tr><tr><td style="color:var(--ok)">' + __('Taşıyıcı') + '</td><td><b>' + n + '</b>' + (imp.existing ? ' ' + __('({0} tanesi sette var, güncellenecek)', [imp.existing]) : '') + '</td></tr><tr><td style="color:var(--danger)">' + __('Reddedilen satır') + '</td><td>' + imp.rejected.length + ' ' + list(imp.rejected) + '</td></tr>' + (imp.unusual.length ? '<tr id="siUnusual"><td style="color:var(--warn)">' + __('Olağan dışı miktar (1.000.000 üstü, aktarılır)') + '</td><td>' + imp.unusual.length + ' ' + list(imp.unusual.map(function (x) { return __('satır {0}: {1}', [x.row, WDL.importer.qtyText(x.qty)]); })) + '</td></tr>' : '') + '<tr><td style="color:var(--danger)">' + __('Çelişkili adres (aynı palet iki adreste)') + '</td><td>' + imp.conflicts.length + ' ' + list(imp.conflicts) + '</td></tr><tr><td style="color:var(--warn)">' + __('Bu planda olmayan adres') + '</td><td>' + imp.unknownAddress.length + ' ' + list(imp.unknownAddress) + '</td></tr><tr><td style="color:var(--warn)">' + __('Tek SKU kuralına aykırı') + '</td><td>' + imp.multiSku.length + ' ' + list(imp.multiSku) + '</td></tr></table><p class="hint">' + __('Uyarılı kayıtlar içe alınır ve Doğrulama\'da işaretlenir; reddedilen satırlar alınmaz.') + '</p>';
-        root.querySelector('#siOk').disabled = !n;
-        root.querySelector('#siMsg').textContent = n ? __('Tek adımda geri alınabilir (Stok geri al).') : '';
+        // "Değiştir" dosyada olmayan taşıyıcıyı siler: bozuk satırı olan dosyayla yapılmaz, silinecekler önce gösterilir (29 Aralık 2026)
+        silinecek = root.querySelector('#siMode').value === 'replace' ? Object.keys(store.stock.plan.carriers).filter(function (id) { return !imp.carriers[id]; }) : [];
+        onaylandi = false;
+        var engel = silinecek.length && rows.eksikOlabilir;
+        root.querySelector('#siOk').disabled = !n || !!engel;
+        root.querySelector('#siMsg').textContent = engel ? __('Dosyada sorunlu satır var: "Değiştir" yapılamaz, listede görünmeyen taşıyıcılar silinirdi. Dosyayı düzeltin ya da "Birleştir"i seçin.')
+          : n ? __('Tek adımda geri alınabilir (Stok geri al).') : '';
       }
       root.querySelector('#siPick').addEventListener('click', function () {
         WDL.importer.open({ title: __('Stok verisi — sütun eşleştirme'), fields: WDL.importer.FIELDS.stock, onDone: function (r, name) { rows = r; root.querySelector('#siName').textContent = name; update(); } });
       });
+      root.querySelector('#siMode').addEventListener('change', update);
       root.querySelector('#siOk').addEventListener('click', function () {
+        if (silinecek.length && !onaylandi) {
+          onaylandi = true;
+          root.querySelector('#siMsg').textContent = __('Dosyada olmayan {0} taşıyıcı silinecek: {1}. Doğruysa "İçe aktar"a yeniden basın.', [silinecek.length, silinecek.slice(0, 20).join(', ') + (silinecek.length > 20 ? ' …' : '')]);
+          return;
+        }
         var cmd = ST.importCommand(store.stock.plan, imp, root.querySelector('#siMode').value);
         store.execStock(cmd); D.close(); store.emit('toast', { text: cmd.label });
       });

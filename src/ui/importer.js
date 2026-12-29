@@ -114,6 +114,7 @@
         root.querySelector('#imPrev').insertAdjacentHTML('beforeend', '<div class="info warn" style="margin-top:8px">' + esc(rejectedText(rej)) + '</div>');
         if (!ok) root.querySelector('#imOk').disabled = true;
       }
+      (rows.uyarilar || []).forEach(function (u) { root.querySelector('#imPrev').insertAdjacentHTML('beforeend', '<div class="info warn im-okuma" style="margin-top:8px">' + esc(u) + '</div>'); });
       var uy = !missing.length && opts.warn && out.length > 1 ? opts.warn(out) : '';
       if (uy) root.querySelector('#imPrev').insertAdjacentHTML('beforeend', '<div class="info warn" id="imUnusual" style="margin-top:8px">' + esc(uy) + '</div>');
       root.querySelector('#imMsg').textContent = rej.length ? __('{0} satır aktarılacak, {1} satır reddedilecek.', [ok, rej.length]) : missing.length ? __('Zorunlu alan eşleştirilmedi: {0}', [missing.map(function (f) { return f.label; }).join(', ')]) : __('{0} satır aktarılmaya hazır.', [out.length - 1]);
@@ -137,6 +138,7 @@
     root.addEventListener('change', function (e) { var k = e.target.getAttribute('data-map'); if (k) { map[k] = +e.target.value; draw(); } });
     root.querySelector('#imOk').addEventListener('click', function () {
       var out = mapRows(rows, opts.fields, map, root.querySelector('#imHead').checked);
+      out.eksikOlabilir = !!rows.eksikOlabilir;   // "setin yerine koy" gibi silen işlem bu dosyayla yapılmaz
       d.close(); opts.onDone(out, fname);
     });
     return { loadRows: function (r, name) { rows = r; fname = name || 'veri'; map = {}; draw(); } };
