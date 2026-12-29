@@ -16,7 +16,7 @@ concurrency:
 jobs:
   deneme:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - id: z
         name: Sunucu bugün başlattıysa geciken yedek koşu atlanır (gizli depoda dakika sınırlı)
