@@ -1,6 +1,6 @@
 {
   "name": "warehouse-decision-lab",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "WDL (Warehouse Decision Lab): çevrimdışı depo yerleşimi, adresleme, slotting, toplama simülasyonu ve 3B görünüm",
   "scripts": {

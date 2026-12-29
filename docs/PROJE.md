@@ -12,7 +12,7 @@ Yaşayan belge: kod değişince aynı commit'te güncellenir. Kuralların tek te
 | **Kimin için** | Depo yöneticisi, süreç geliştirme, yerleşim ya da yatırım kararı hazırlayan kişi |
 | **Biçim** | Tek dosya (`dist/wdl.html`), yanında 3B görünüm için `3b/` klasörü; Türkçe ve İngilizce |
 | **Canlı adres** | Yok. Paket: Actions → Testler → `wdl-dagitim` ([DURUM.md](../DURUM.md)) |
-| **Sürüm** | 0.1.0; henüz GitHub Release'i yok (24 Aralık 2026) |
+| **Sürüm** | 0.1.1 (29 Aralık 2026) |
 | **Kural sayısı** | 230: 43'ü kararlaştırıldı, 170'i geçici varsayılan, 17'si açık (docs/06'daki satırlar sayıldı) |
 | **Kardeş proje** | Sorter Studio: sorterın şut, besleme ve kat ayrıntısı orada; WDL ön eleme yapar (hız, şut, hat boyu); iki araç fiyat ve hızı aynı dosyadan okur (`src/ortak/sorter-varsayim.js`) |
 

@@ -1,5 +1,12 @@
 # Sürüm notları
 
+## 0.1.1 — 2026-12-29 · ulaşılamayan bitişte 0 metre (R7.33)
+
+- **Acil düzeltme:** toplama bitişi ana koridor ağına bağlı değilse toplam mesafe S-şekli, esnek S, en büyük boşluk ve "en iyisini seç"te 0 m, öteki yöntemlerde dönüş yolu eksik çıkıyordu; ulaşılamayan yer en iyi seçenek gibi görünüyordu. Artık sonuç verilmez, hangi noktanın kopuk olduğu ve ne yapılacağı yazılır (Toplama Simülasyonu, Slotting, Karşılaştırma, Günlük Akış, MCP).
+- **Kopuk başlangıç:** "SKU kodları aynı biçimde olmalı" yerine başlangıç noktasının kopuk olduğu söylenir.
+- **Tipin ya da bölgenin kendi başlangıcı** kopuksa ulaşılamayan satır artık bulunamayan sayılır; toplanmış görünüp 0 m eklemiyordu.
+- 0.1.0'dan kalan böyle bir sonuç sayfa yenilenince geri gösterilmez.
+
 **0.1.0 kurulum paketi 29 Aralık 2026'da yayımlandı.** Aşağıda "Yayınlanmamış" yazan bütün maddeler bu pakettedir.
 
 ## Yayınlanmamış — 2026-12-29 · Esnek S rota yöntemi
