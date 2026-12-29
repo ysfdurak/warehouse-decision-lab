@@ -38,7 +38,7 @@ jobs:
         if: steps.z.outputs.atla != '1'
         run: |
           git clone -q --depth 1 https://github.com/ysfdurak/ysfdurak.com.git "$RUNNER_TEMP/ortak"
-          pip install -q playwright==1.* && python3 -m playwright install --with-deps chromium >/dev/null
+          pip install -q playwright==1.* && python3 -m playwright install chromium >/dev/null
           npm i --no-save --prefix "$RUNNER_TEMP/axe" axe-core@4 >/dev/null
           echo "AXE_JS=$RUNNER_TEMP/axe/node_modules/axe-core/axe.min.js" >> "$GITHUB_ENV"
       - name: Ekranları gez, telefonda dene, bozuk dosya yükle

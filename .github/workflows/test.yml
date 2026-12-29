@@ -50,7 +50,7 @@ jobs:
         run: python3 tests/ui_smoke.py --chrome "$(command -v google-chrome)" --file dist/wdl.html
       - name: Ekran testleri için Chromium
         if: matrix.bolum == 'ekran'
-        run: python3 -m playwright install --with-deps chromium
+        run: python3 -m playwright install chromium
       - name: Ekran testleri (aynı sayı, dil, geçersiz değer, taslak, rastgele işler)
         if: matrix.bolum == 'ekran'
         run: |
