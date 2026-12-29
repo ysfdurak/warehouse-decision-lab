@@ -1,5 +1,7 @@
 # Sürüm notları
 
+**0.1.0 kurulum paketi 29 Aralık 2026'da yayımlandı.** Aşağıda "Yayınlanmamış" yazan bütün maddeler bu pakettedir.
+
 ## Yayınlanmamış — 2026-12-29 · Esnek S rota yöntemi
 
 - **Esnek S (R7.32):** toplayıcı koridorları yine sırayla gezer, ama uzak koridordan başlayabilir, koridora tersten girebilir ve son üründen sonra geri dönebilir. Geri dönüş *Parametreler*'den kapatılır (dar koridor, arabayla dönülemeyen yer). Durak seyrekken katı S-şeklinden belirgin kısa: mevcut durum katı S ile kurulursa yeni yerleşimin kazancı şişer.

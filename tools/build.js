@@ -33,6 +33,8 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, src) => {
   if (src === 'src/ui/view3d.js') code = code.replace("var SRC = 'src/3b/index.html';", "var SRC = '3b/index.html';");
   // Erken karşılama kartı (src/ui/acilis.js) büyük sözlükten önce çalışır: kartın İngilizce iletileri ona gömülür
   if (src === 'src/ui/acilis.js') code = code.replace('var EN_ACILIS = null;', 'var EN_ACILIS = ' + JSON.stringify(acilisSozlugu(code)) + ';');
+  // Ortak şablonun kullanım açıklaması pakete girmez: içinde ortak ölçümün adresi geçer, kurulum kiti bunu ölçüm kalıntısı sayıp durur
+  if (src === 'src/geri-bildirim.js') code = code.replace(/^\/\*![\s\S]*?\*\/\s*/, '/*! Kaynak: ysfdurak.com/sablonlar/geri-bildirim */\n');
   return '<script>/* ' + src + ' */\n' + code + '\n</script>';
 });
 
@@ -42,6 +44,8 @@ const crypto = require('crypto');
 const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => "'sha256-" + crypto.createHash('sha256').update(m[1], 'utf8').digest('base64') + "'");
 html = html.replace(/(<meta http-equiv="Content-Security-Policy" content="[^"]*?script-src )([^;"]*)/, (_, a, src) =>
   a + src.split(/\s+/).filter((k) => k && k !== "'unsafe-inline'" && !k.startsWith("'sha256-")).concat([...new Set(hashes)]).join(' '));
+
+if (html.includes('olcum.ysfdurak.com')) throw new Error('Pakette ortak ölçüm adresi var: kurulum kiti bu dosyayı yayımlamaz (statik_paket.py)');
 
 const out = path.join(root, 'dist', 'wdl.html');
 fs.mkdirSync(path.dirname(out), { recursive: true });
