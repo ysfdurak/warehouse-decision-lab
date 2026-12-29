@@ -2120,3 +2120,13 @@ test('R7.33 kopuk bitiş ya da başlangıç: hiçbir rota yöntemi 0 m yazmaz, s
   H.execute(st, O.addObjects(p, [box('aisle', ana.x + ana.length - 1, ana.y, wx + 36 - (ana.x + ana.length - 1), 3, { code: 'BAG' }), Object.assign(box('aisle', 0, 0, 1, 1, { code: 'BAG2' }), G.fromWorldBox(wx + 33, 5, 3, ana.y - 2, 90))]));
   assert.ok(kos(start, NW.anchorOptions(p).find((a) => a.objectId === alan.id), {}).totals.distance > kos(start, start, {}).totals.distance);
 });
+
+test('bozuk CSV sessiz okunmaz: kapanmayan tırnak hata, fazla alanlı satır alınmaz ve söylenir, kısa satır sağlamdır (29 Aralık 2026)', () => {
+  assert.throws(() => A.parseCsv('palet_id;adres;sku\nP1;"A1;S1\nP2;A2;S2\nP3;A3;S3'), /tırnak/);
+  const r = A.parseCsv('palet_id;adres;sku\nP1;A1;S1\nP2;A;2;S2\nP3;A3;S3\nP4;A4');
+  assert.deepEqual(r, [['palet_id', 'adres', 'sku'], ['P1', 'A1', 'S1'], ['P3', 'A3', 'S3'], ['P4', 'A4']]);
+  assert.equal(r.eksikOlabilir, true);
+  assert.ok(r.uyarilar.some((u) => /satır 3/.test(u)), r.uyarilar.join(' | '));
+  const s = A.parseCsv('palet_id;adres;sku\nP1;A1;S1\nP2;A2;S2');
+  assert.equal(s.eksikOlabilir, false); assert.deepEqual(s.uyarilar, []);
+});
