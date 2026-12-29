@@ -111,6 +111,18 @@ def tarama(browser):
         bas('[data-sim=pickrun]')   # sonraki denetimler için
     check('Saklanan sonuçtan tur planda çizilir (M17)', tur and pg.evaluate('WDL.renderer.overlay.route.points.length') > 2)
     pg.evaluate("WDL.renderer.overlay.route = null")
+    # R7.33: ana ağa bağlanmamış kanattaki bitiş 0 m göstermez, nedenini yazar
+    pg.evaluate("""() => { const W = WDL, p = W.store.plan, kor = W.model.createObject('aisle', { code: 'YENI' }), alan = W.model.createObject('area', { code: 'PAKET', subtype: 'staging' }), wx = p.site.width;
+      window.__eskiEn = wx; p.site.width = wx + 40; Object.assign(kor, { x: wx + 15, y: 5, length: 20, width: 3 }); Object.assign(alan, { x: wx + 20, y: 9, length: 6, width: 4 });
+      window.__kopuk = [kor.id, alan.id]; W.store.exec(W.ops.addObjects(p, [kor, alan])); }""")
+    git('picking'); kop = pg.evaluate("WDL.network.anchorOptions(WDL.store.plan).find(a => a.objectId === __kopuk[1]).key")
+    son0 = pg.input_value('#simEnd'); pg.select_option('#pkStr', 'best'); pg.select_option('#simEnd', kop); bas('[data-sim=pickrun]')
+    check('Kopuk bitişte sonuç yerine nedeni görünür alanda yazar (R7.33)', 'Bitiş noktasına' in gorunur_ileti() and 'yürünemiyor' in gorunur_ileti() and pg.evaluate('!WDL.simViews.state.lastPick') and pg.locator('[data-result=pick]').count() == 0, gorunur_ileti())
+    if os.environ.get('EKRAN'): pg.screenshot(path=os.environ['EKRAN'])
+    pg.select_option('#simEnd', son0); bas('[data-sim=pickrun]')
+    check('Bağlı bitişe dönünce sonuç gelir (R7.33)', pg.evaluate('!!WDL.simViews.state.lastPick && WDL.simViews.state.lastPick.res.totals.distance > 0'))
+    pg.evaluate("() => { WDL.store.exec(WDL.ops.deleteObjects(WDL.store.plan, __kopuk)); WDL.store.plan.site.width = __eskiEn; }")
+    git('picking'); pg.select_option('#pkStr', 'nearest'); bas('[data-sim=pickrun]')
     # M21: işlenmeden kalan sipariş
     git('picking'); pg.select_option('#labSp', 'evening'); bas('[data-lab=shiftrun]')
     kpi = pg.evaluate("""() => { const c = [...document.querySelectorAll('#view-module .kpi')].find(k => /işlenen sipariş/.test(k.innerText)); const o = {}; [...c.children].forEach(d => { o[d.querySelector('span').innerText] = Number(d.querySelector('b').innerText); }); return o; }""")

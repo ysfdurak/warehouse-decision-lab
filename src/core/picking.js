@@ -10,6 +10,7 @@
  *  R7.8 Sıfır stoklu taşıyıcının adresi toplama lokasyonu sayılmaz (GEÇİCİ).
  *  R7.9 Toplama turu = parti büyüklüğü kadar sipariş (varsayılan 1 = sipariş bazlı toplama) (GEÇİCİ).
  *  R7.29 Lokasyonu bulunmayan satır "bulunamadı" sayılır, mesafeye katılmaz.
+ *  R7.33 Başlangıçtan ürünlere ya da son duraktan bitişe yol yoksa simülasyon sonuç vermez, nedenini söyler (0 m yazılmaz).
  *  R7.12 Toplama tipleri (R12): her adres, kapsamı uyan İLK toplama tipine aittir (liste sırası = öncelik).
  *       Toplama yolu tanımlıysa (R7.14, pickPath.js) SKU yolda önce gelen adresinden toplanır.
  *       Kapsam: raf tipi, raf katı sırası aralığı (1 = zemin), koridor listesi. Boş kapsam = her adres.
@@ -50,7 +51,7 @@
       remaining = remaining.filter(function (s) { if (s === best.s) return false; if (skuNodes[s].indexOf(best.n) >= 0) { seq.push({ sku: s, node: best.n }); return false; } return true; });
     }
     var back = N.dijkstra(g, cur).dist[endNode];
-    total += isFinite(back) ? back : 0;
+    total += back;   // yol yoksa sonsuz kalır, 0 yazılmaz (R7.33)
     return { distance: total, seq: seq, last: cur, unreachableEnd: !isFinite(back) };
   }
 
@@ -65,7 +66,7 @@
       total += best.d; seq.push({ sku: s, node: best.n }); cur = best.n;
     });
     var back = N.dijkstra(g, cur).dist[endNode];
-    total += isFinite(back) ? back : 0;
+    total += back;   // yol yoksa sonsuz kalır, 0 yazılmaz (R7.33)
     return { distance: total, seq: seq, last: cur, unreachableEnd: !isFinite(back) };
   }
 
@@ -234,6 +235,9 @@
     // "bulunamayan" sayılır; yoksa tur durağı sessizce düşer, maliyet azalmış gibi görünür.
     var sources = [sN].concat(types.concat(zones).map(function (x) { return x.depot ? g.keyNode[x.depot] : undefined; })).filter(function (n) { return n !== undefined; }).map(function (n) { return N.dijkstra(g, n).dist; });
     function reachable(n) { return n !== undefined && (!sources.length || sources.some(function (d) { return isFinite(d[n]); })); }
+    // R7.33: ağ var ama hiçbir adrese yol yok → sorun ürün kodunda değil, başlangıç noktasında
+    var linked = Object.keys(g.addrNode);
+    if (ids.length && linked.length && !linked.some(function (aid) { return reachable(g.addrNode[aid]); })) throw new Error(__('Başlangıç noktasından ({0}) hiçbir raf adresine yürünemiyor; mesafe, süre ve maliyet hesaplanmadı. Planda bu noktayı ana koridor ağına bağlayan koridoru çizin ya da başka başlangıç seçin.', [ctx.start.label || ctx.start.key]));
     Object.keys(loc).forEach(function (sku) {
       var by = {}, cand = loc[sku].filter(function (aid) { return reachable(g.addrNode[aid]); });
       // R7.14: toplama yolu tanımlıysa SKU, yolda ilk gelen adresinden toplanır (tek lokasyon)
@@ -300,13 +304,18 @@
     });
     function runBatch(batch, tid, T, GR, zid) {
         var skuNodes = {}, lines = 0, qtyBySku = {}, linesBySku = {}, casesBySku = {}, caseUnitsBySku = {};
+        // Tipin/bölgenin kendi başlangıcından ulaşılamayan satır da bulunamayandır (R7.29); yoksa durağı sessizce düşer
+        var from = N.dijkstra(g, curS).dist;
         batch.forEach(function (b) { b.lines.forEach(function (l) {
+          if (!skuNodesByType[l.sku].some(function (n) { return isFinite(from[n]); })) { totals.unfound++; totals.unfoundSkus[l.sku] = 1; return; }
           var q = Number(l.qty) || 0, cq = skuInfo(l.sku).caseQty;
           lines++; qtyBySku[l.sku] = (qtyBySku[l.sku] || 0) + q; linesBySku[l.sku] = (linesBySku[l.sku] || 0) + 1;
           if (cq > 1) { var cs = Math.floor(q / cq); casesBySku[l.sku] = (casesBySku[l.sku] || 0) + cs; caseUnitsBySku[l.sku] = (caseUnitsBySku[l.sku] || 0) + cs * cq; }
           skuNodes[l.sku] = skuNodesByType[l.sku];
         }); });
+        if (!lines) return;
         var t = strat.fn(g, curS, curE, skuNodes, { skuSeq: skuSeq, plan: plan });
+        if (!isFinite(t.distance)) throw new Error(__('Bitiş noktasına ({0}) toplama koridorlarından yürünemiyor; mesafe, süre ve maliyet hesaplanmadı. Planda bu noktayı ana koridor ağına bağlayan koridoru çizin ya da başka bitiş seçin.', [(ctx.end || ctx.start).label || (ctx.end || ctx.start).key]));
         // R21.7 Dikey geçiş: ziyaret sırası boyunca asansör/rampa süresi ayrıca; mesafe yalnız yatay metre
         var vsum = 0, fch = 0;
         if (g.stats.verticalLinks) {

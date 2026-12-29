@@ -120,6 +120,8 @@
     if (!src) why.push(__('senaryo silinmiş'));
     if (why.length || !PK.STRATEGIES[k.strategy]) { S.pickNote = why.join(', '); return; }
     var ctx = baseCtx(); if (graphSig(ctx.graph) !== k.sig) { S.pickNote = __('fiziksel yerleşim değişti'); return; }
+    // 0.1.0 ulaşılamayan bitişte 0 m yazıyordu (R7.33); o sürümden kalan sonuç yeniden gösterilmez
+    if ((k.tours || []).some(function (t) { var a = t.startNode !== undefined ? t.startNode : k.startNode, b = t.endNode !== undefined ? t.endNode : k.endNode; return !isFinite(N.dijkstra(ctx.graph, a).dist[b]); })) { S.pickNote = __('bitiş noktasına yol yok'); return; }
     S.lastPick = { label: pickLabel(k.src, k.strategy), src: k.src, strategy: k.strategy, at: k.at, st: k.st,
       res: { totals: k.totals, tours: k.tours, graph: ctx.graph, startNode: k.startNode, endNode: k.endNode, params: k.params, heat: k.heat, pickTypes: k.pickTypes, plan: store.plan, stockSet: store.stock.plan, assignment: assignmentFor(k.src).assignment } };
   }

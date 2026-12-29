@@ -13,7 +13,7 @@ Uygulamadaki her iş kuralı burada tek satırdır. Bu belge, kuralları sırayl
 
 ## Durum özeti (2026-12-07, belge kodla eşitlendi)
 
-Toplam **232** kural: ✅ 43 · 🟡 172 · ⬜ 17.
+Toplam **233** kural: ✅ 44 · 🟡 172 · ⬜ 17.
 
 **Etki sütunu** her kuralın neyi değiştirdiğini söyler:
 - **Sonuç**: mesafe, süre, kişi-saat, maliyet, kapasite ya da önerilen yerleşim bu kurala göre değişir. Onaylanmadan çıkan sayı karar dayanağı olmaz.
@@ -22,7 +22,7 @@ Toplam **232** kural: ✅ 43 · 🟡 172 · ⬜ 17.
 
 | Etki | ✅ | 🟡 | ⬜ |
 |---|---|---|---|
-| Sonuç | 14 | 122 | 11 |
+| Sonuç | 15 | 122 | 11 |
 | Doğrulama | 2 | 17 | 0 |
 | Kod/görünüm | 27 | 32 | 6 |
 
@@ -209,6 +209,7 @@ Kod: `network.js`, `picking.js`
 | R7.29 | Bulunamayan satır | Lokasyonu olmayan (stokta bulunmayan) satır "bulunamadı" sayılır; mesafeye ve süreye katılmaz, sayısı raporlanır | 🟡 | Sonuç |
 | R7.30 | Sipariş yaşı ağırlığı | Benzer partilemede tohum en eski sipariş, aday puanı = Jaccard + ağırlık × yaş payı (0 = kapalı, eski davranış); bekleme = partinin FIFO sırasına göre kaç parti geride kaldığı (Grosz ve Schnaars 2026) | 🟡 ⚙ | Sonuç |
 | R7.32 | Esnek S | Koridorlar sırayla, ama tur yakın ya da uzak koridordan başlayabilir ve koridora iki uçtan girilebilir; ayar açıksa son üründen sonra girilen uçtan dönülür (varsayılan açık; kapalıysa R7.17 gibi yalnız son koridorda). Boş koridor atlanır. En kısa birleşim seçilir | 🟡 ⚙ | Sonuç |
+| R7.33 | Ulaşılamayan başlangıç / bitiş | Başlangıçtan hiçbir adrese ya da son duraktan bitişe koridor ağından yol yoksa sonuç verilmez; hangi noktanın kopuk olduğu ve ne yapılacağı yazılır. Tipin ya da bölgenin kendi başlangıcından ulaşılamayan satır R7.29'daki gibi bulunamayan sayılır | ✅ (29 Aralık 2026) | Sonuç |
 | R7.31 | Bölge boşalma dengesi | Bölgelerin yürüme yükü en az / en çok (1 = dengeli); tek bölgede gösterilmez | 🟡 | Sonuç |
 
 ## R8 — Senaryo ve karşılaştırma
@@ -467,6 +468,7 @@ Toplama Simülasyonu → Süre ve maliyet parametreleri → **Toplama tipleri** 
 | 2026-12-22 | R24.11–R24.14 eklendi: ayrıştırma, iade, sayım ve sıkışma da aynı güne girer; dönem denemesi ve yan yana deneme. |
 | 2026-12-22 | R24 eklendi: mal kabul, ikmal, toplama, paketleme ve yükleme aynı saatte (Günlük Akış ekranı). |
 | 2026-12-29 | R7.32 Esnek S eklendi: kullanıcının saha gözlemi (koridor atlama, tersten girme, dönme). |
+| 2026-12-29 | R7.33 eklendi, hata düzeltildi: bitiş noktası koridor ağından kopuksa toplam mesafe S-şekli, esnek S, en büyük boşluk ve "en iyisini seç"te 0 m, ötekilerde dönüş yolu eksik çıkıyordu. |
 | 2026-12-24 | R23.13 eklendi: sorter hattı sabit 250 m ve 170 şut yerine şut sayısından; aynı depoda Sorter Studio ile yatırım farkı 2,4 kattan %5'in altına indi. |
 
 ### Bir kuralı değiştirmek için

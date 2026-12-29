@@ -1920,8 +1920,11 @@ test('toplama: koridoru silinip yolu kalmayan satır "bulunamayan" sayılır, ma
   const PK = globalThis.WDL.picking, SL = globalThis.WDL.slotting, { st, p, stock, orders, start } = ornek();
   const kos = () => PK.simulate({ plan: p, stockSet: stock, orderSet: orders, start, end: start, assignment: SL.currentAssignment(p, stock) }, {}).totals;
   const once = kos(); assert.equal(once.unfound, 0);
-  H.execute(st, O.deleteObjects(p, Object.values(p.objects).filter((o) => o.type === 'aisle' && /^[AB]01-SON$/.test(o.code || '')).map((o) => o.id)));
-  const sonra = kos(); assert.ok(sonra.unfound > 0, 'yolu olmayan satır var'); assert.equal(sonra.lines, once.lines);
+  H.execute(st, O.deleteObjects(p, Object.values(p.objects).filter((o) => o.type === 'aisle' && /^A01-(BAŞ|SON)$/.test(o.code || '')).map((o) => o.id)));
+  const sonra = kos(); assert.ok(sonra.unfound > 0 && sonra.found > 0, 'yolu olmayan satır var'); assert.equal(sonra.lines, once.lines); assert.equal(sonra.found + sonra.unfound, sonra.lines);
+  // B bloğunun ara koridorları da silinince hiçbir adrese yol kalmaz: 0 m değil, açık ileti (R7.33)
+  H.execute(st, O.deleteObjects(p, Object.values(p.objects).filter((o) => o.type === 'aisle' && /^B01-(BAŞ|SON)$/.test(o.code || '')).map((o) => o.id)));
+  assert.throws(kos, /Başlangıç noktasından/);
 });
 test('ağ: başlangıç noktası rafın yanındaysa bağlantı rafın içinden geçmez', () => {
   const s = emptyState(60, 40), p = s.plan, add = (t, x, y, l, w, e) => { const a = box(t, x, y, l, w, e); p.objects[a.id] = a; return a; };
@@ -2093,4 +2096,27 @@ test('uçtan uca gün R24.16: vardiya sonrası ayrıştırma fazla mesai yazıl�
   near(s.busyH, 12.5, 'toplam çalışma'); near(s.overtimeH, 5, 'fazla mesai'); near(s.util, 7.5 / 8, 'vardiya içi doluluk');
   near(x.overtimeH, 5, 'günün fazla mesaisi'); assert.equal(x.unfinished, 0, 'toplanan siparişler bitirilir');
   assert.ok(x.stages.every((q) => q.util <= 1 + 1e-9), 'doluluk %100\'ü aşmaz');
+});
+
+test('R7.33 kopuk bitiş ya da başlangıç: hiçbir rota yöntemi 0 m yazmaz, simülasyon nedenini söyleyip durur', () => {
+  const { st, p, stock, orders, start } = ornek();
+  // Yeni kanat: ana ağa bağlanması unutulmuş koridor ve yanında paketleme alanı
+  const wx = p.site.width; p.site.width = wx + 40;
+  const kor = box('aisle', wx + 15, 5, 20, 3, { code: 'YENI' }), alan = box('area', wx + 20, 9, 6, 4, { code: 'PAKET', subtype: 'staging' });
+  H.execute(st, O.addObjects(p, [kor, alan]));
+  const kopuk = NW.anchorOptions(p).find((a) => a.objectId === alan.id); assert.ok(kopuk);
+  const asg = SL.currentAssignment(p, stock), kos = (s, e, o) => PK.simulate({ plan: p, stockSet: stock, orderSet: orders, start: s, end: e, assignment: asg }, o);
+  const yontemler = Object.keys(PK.STRATEGIES); assert.ok(yontemler.length >= 7);
+  yontemler.forEach((strategy) => {
+    assert.ok(kos(start, start, { strategy }).totals.distance > 0, strategy);
+    assert.throws(() => kos(start, kopuk, { strategy }), /Bitiş noktasına \(.*yürünemiyor/, strategy);
+    assert.throws(() => kos(kopuk, start, { strategy }), /Başlangıç noktasından \(.*yürünemiyor/, strategy);
+  });
+  // Tipin kendi başlangıcı kopuksa satırlar bulunamayan sayılır, 0 m ile "toplandı" görünmez
+  const g = NW.build(p, [start, kopuk]), t = PK.simulate({ plan: p, stockSet: stock, orderSet: orders, start, end: start, assignment: asg, graph: g }, { pickTypes: [{ id: 'k', name: 'Kopuk', depot: kopuk.key }] }).totals;
+  assert.equal(t.found + t.unfound, t.lines); assert.equal(t.found, 0); assert.equal(t.distance, 0);
+  // Bağlayan koridor çizilince sonuç gelir
+  const ana = Object.values(p.objects).find((o) => o.code === 'ANA');
+  H.execute(st, O.addObjects(p, [box('aisle', ana.x + ana.length - 1, ana.y, wx + 36 - (ana.x + ana.length - 1), 3, { code: 'BAG' }), Object.assign(box('aisle', 0, 0, 1, 1, { code: 'BAG2' }), G.fromWorldBox(wx + 33, 5, 3, ana.y - 2, 90))]));
+  assert.ok(kos(start, NW.anchorOptions(p).find((a) => a.objectId === alan.id), {}).totals.distance > kos(start, start, {}).totals.distance);
 });

@@ -78,8 +78,8 @@
     var nodes = [sN], seq = [];
     way.forEach(function (w) { nodes.push(w.node); if (w.sku) seq.push({ sku: w.sku, node: w.node }); });
     nodes.push(eN);
-    var dist = pathLen(g, nodes);
-    return { distance: isFinite(dist) ? dist : 0, seq: seq, unreachableEnd: !isFinite(dist) };
+    var dist = pathLen(g, nodes);   // yol yoksa sonsuz: "en iyisini seç" onu seçmez, simülasyon durur (R7.33)
+    return { distance: dist, seq: seq, unreachableEnd: !isFinite(dist) };
   }
 
   function nearestOrder(g, from, items) {
