@@ -469,6 +469,33 @@ test('stok: palet kimliği zorunlu ve benzersiz; tek SKU kuralı ayarlanabilir',
   H.undo(ss); assert.ok(!ss.plan.carriers.P2);
 });
 
+test('kapasite girdisi: sonsuz, metin ve kesirli taşıyıcı reddedilir; boş devralır, 0 taşıyıcı geçerli', () => {
+  for (const v of ['Infinity', '1e999', Infinity, NaN, 'abc', '-10', -10, true, [5]]) {
+    assert.equal(C.check({ carriers: v, maxWeightKg: v, maxHeightM: v }).length, 3, String(v));
+  }
+  assert.equal(C.check({ carriers: 1.5 }).length, 1);
+  assert.equal(C.check({ carriers: 1e20 }).length, 1);
+  assert.equal(C.check({ maxWeightKg: 0 }).length, 1);
+  for (const e of [{}, { carriers: '', maxWeightKg: null }, { carriers: 0 }, { carriers: '3', maxWeightKg: '100.5', maxHeightM: 2 }]) assert.deepEqual(C.check(e), []);
+});
+
+test('yedek yükleme: bozuk kapasite dört düzeyde de reddedilir, sağlam yedek aynen açılır', () => {
+  const metin = JSON.stringify(S.exportBundle(sampleWithAddresses().plan));
+  const yukle = (degis, ham) => { const b = JSON.parse(metin); degis(b.plan, Object.values(b.plan.addresses)[0]); let t = JSON.stringify(b); if (ham) t = t.replace('"HAM"', ham); return S.importBundle(t).plan; };
+  const once = C.totals(JSON.parse(metin).plan).addressCapacity;
+  assert.equal(C.totals(yukle(() => {})).addressCapacity, once);
+  assert.throws(() => yukle((p) => { p.capacity.default.carriers = -5; }), /Kapasite \(depo\)/);
+  assert.throws(() => yukle((p) => { p.capacity.default.carriers = 'HAM'; }, '1e999'), /Kapasite \(depo\)/);
+  assert.throws(() => yukle((p) => { p.capacity.rackTypes.pallet = { maxWeightKg: 'abc' }; }), /raf tipi pallet/);
+  assert.throws(() => yukle((p) => { p.capacity.levels['pallet:1'] = { maxHeightM: -1 }; }), /raf katı pallet:1/);
+  assert.throws(() => yukle((p, a) => { a.capacity = { carriers: 1.5 }; }), /Kapasite \(adres /);
+  assert.throws(() => yukle((p) => { p.capacity = 'x'; }), /okunamadı/);
+  const metinSayi = yukle((p) => { p.capacity.default.carriers = '2'; });
+  assert.equal(metinSayi.capacity.default.carriers, 2);
+  assert.equal(C.totals(metinSayi).addressCapacity, once * 2);
+  assert.ok(C.totals(yukle((p) => { p.capacity = null; })).addressCapacity > 0, 'kapasite ayarı olmayan yedek varsayılanla açılır');
+});
+
 test('doluluk: sıfır stok ≠ fiziksel boş; kapasite aşımı ve ağırlık doğrulaması', () => {
   const st = stockState(), p = st.plan;
   const set = ST.createSet({});

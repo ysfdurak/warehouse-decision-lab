@@ -1,5 +1,9 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2026-12-30 · yedekte bozuk kapasite
+
+- **Yedek yüklenirken kapasite de denetlenir:** eksi, sonsuz ya da metin kapasite taşıyan plan yedeği ve tam yedek açılmaz, hangi düzeyde (depo, raf tipi, raf katı, adres) olduğu yazılır. Önceden −5 taşıyıcı kabul ediliyor, örnek planda toplam kapasite −16.050 çıkıyordu. Ekrandaki kapasite kutuları da sonsuz değeri almaz.
+
 ## 0.1.2 — 2026-12-29 · bozuk CSV ve "Değiştir" onayı
 
 - **Bozuk CSV sessizce okunmuyor:** fazla ayraçla sütunu kayan satır alınmaz ve önizlemede satır numarasıyla yazar; kapanmayan tırnakta dosya okunmaz (adres, stok, SKU, sipariş ve yapıştırılan veri).

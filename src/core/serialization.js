@@ -54,6 +54,8 @@
     if (!p.groups) p.groups = {};
     if (!p.addresses) p.addresses = {};
     if (!p.settings) p.settings = { gridStep: 0.5, snap: true };
+    // Ekrandan giriş denetleniyor, yedekten gelen −5 taşıyıcı toplamı −16.050 yapıyordu (30 Aralık 2026)
+    errs = errs.concat(WDL.capacity.checkPlan(p));
     return errs.slice(0, 10);
   }
 
