@@ -56,12 +56,42 @@
     };
   }
 
+  // Sonsuz ("1e999", JSON'da 1e999) ve sayı olmayan değer kapasite değildir (30 Aralık 2026)
+  function num(v) { return typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN; }
+  function positive(v) { var n = num(v); return Number.isFinite(n) && n > 0; }
+  function wholeCount(v) { var n = num(v); return Number.isSafeInteger(n) && n >= 0; }
+
   /** Kapasite girdisi kontrolü: { carriers, maxWeightKg, maxHeightM } (boş = devral). */
   function check(entry) {
     var errs = [];
-    if (isSet(entry.carriers) && !(Number(entry.carriers) >= 0 && Math.round(entry.carriers) === Number(entry.carriers))) errs.push(__('Taşıyıcı adedi 0 veya pozitif tam sayı olmalı.'));
-    if (isSet(entry.maxWeightKg) && !(Number(entry.maxWeightKg) > 0)) errs.push(__('Azami ağırlık 0\'dan büyük olmalı.'));
-    if (isSet(entry.maxHeightM) && !(Number(entry.maxHeightM) > 0)) errs.push(__('Azami yükseklik 0\'dan büyük olmalı.'));
+    if (isSet(entry.carriers) && !wholeCount(entry.carriers)) errs.push(__('Taşıyıcı adedi 0 veya pozitif tam sayı olmalı.'));
+    if (isSet(entry.maxWeightKg) && !positive(entry.maxWeightKg)) errs.push(__('Azami ağırlık 0\'dan büyük olmalı.'));
+    if (isSet(entry.maxHeightM) && !positive(entry.maxHeightM)) errs.push(__('Azami yükseklik 0\'dan büyük olmalı.'));
+    return errs;
+  }
+
+  /**
+   * Dosyadan gelen planın bütün kapasite kayıtları (depo, raf tipi, raf katı, adres istisnası) ekrandaki kuralla denetlenir;
+   * metin yazılmış sayı ("5") sayıya çevrilir. Dönüş: hata metinleri, hangi kayıtta olduğu yazılı.
+   */
+  function checkPlan(plan) {
+    var errs = [], cap = plan.capacity;
+    function bak(entry, yer) {
+      if (!isSet(entry)) return;
+      if (typeof entry !== 'object' || Array.isArray(entry)) { errs.push(__('Kapasite kaydı okunamadı: {0}', [yer])); return; }
+      var e = check(entry);
+      if (e.length) { errs.push(__('Kapasite ({0}): {1}', [yer, e.join(' ')])); return; }
+      FIELDS.forEach(function (f) { if (typeof entry[f] === 'string' && entry[f] !== '') entry[f] = Number(entry[f]); });
+    }
+    if (isSet(cap)) {
+      if (typeof cap !== 'object' || Array.isArray(cap)) errs.push(__('Kapasite kaydı okunamadı: {0}', [LEVEL_NAMES[0]]));
+      else {
+        bak(cap.default, LEVEL_NAMES[0]);
+        Object.keys(cap.rackTypes || {}).forEach(function (k) { bak(cap.rackTypes[k], LEVEL_NAMES[1] + ' ' + k); });
+        Object.keys(cap.levels || {}).forEach(function (k) { bak(cap.levels[k], LEVEL_NAMES[2] + ' ' + k); });
+      }
+    }
+    Object.keys(plan.addresses || {}).forEach(function (id) { var a = plan.addresses[id]; if (a) bak(a.capacity, LEVEL_NAMES[3] + ' ' + (a.code || id)); });
     return errs;
   }
 
@@ -116,6 +146,6 @@
     return Object.values(seen).sort(function (x, y) { return x.rackType.localeCompare(y.rackType) || x.level - y.level; });
   }
 
-  WDL.capacity = { BASE: BASE, resolver: resolver, FIELDS: FIELDS, defaults: defaults, levelKey: levelKey, effective: effective, check: check, clean: clean,
+  WDL.capacity = { BASE: BASE, resolver: resolver, FIELDS: FIELDS, defaults: defaults, levelKey: levelKey, effective: effective, check: check, checkPlan: checkPlan, clean: clean,
     setLevelCommand: setLevelCommand, setAddressCommand: setAddressCommand, totals: totals, levelRows: levelRows };
 })(globalThis.WDL = globalThis.WDL || {});
