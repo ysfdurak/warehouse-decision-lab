@@ -1,5 +1,10 @@
 # Sürüm notları
 
+## Yayınlanmamış — 2027-01-01 · noktalı ağırlık ve 3B'de iki sekme
+
+- **Noktayla yazılan ölçü 1.000 kat büyük okunmuyor:** SKU ve stok dosyasında ağırlık sütununda 0.900 ve 12.5 varken 1.250 kg, 1.250 (bin iki yüz elli) kg alınıyordu. Noktanın anlamı artık sütunun öteki hücrelerinden bulunur; ipucu yoksa Türkçe okunur ve önizlemede nasıl okunduğu yazar. Türkçe yazım (1.234,5 · 2.000) ve adet sütunları değişmedi.
+- **Tek başına açılan 3B sayfası iki sekmede:** ikinci sekmede yapılan değişiklik birincide eklenen paketleri siliyordu. Artık sekmeler birbirinin eklediğini ve sildiğini görür.
+
 ## Yayınlanmamış — 2026-12-30 · yedekte bozuk kapasite
 
 - **Yedek yüklenirken kapasite de denetlenir:** eksi, sonsuz ya da metin kapasite taşıyan plan yedeği ve tam yedek açılmaz, hangi düzeyde (depo, raf tipi, raf katı, adres) olduğu yazılır. Önceden −5 taşıyıcı kabul ediliyor, örnek planda toplam kapasite −16.050 çıkıyordu. Ekrandaki kapasite kutuları da sonsuz değeri almaz.

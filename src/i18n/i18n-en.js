@@ -3,6 +3,7 @@ window.I18N_EN = {
  "\"Güvenilir\" eşiği \"orta\" eşiğinden küçük olmalı.": "The \"reliable\" threshold must be lower than the \"medium\" threshold.",
  "\"Güvenilir\" eşiği \"orta\" eşiğinden küçük olmalı; ikisi de varsayılana döndü": "The \"reliable\" threshold must be lower than the \"medium\" threshold; both were reset to default",
  "\"Stok\" etiketli maddeler stok setinden gelir ve plan onayını engellemez.": "Items tagged \"Stock\" come from the stock set and do not block plan approval.",
+ "\"{0}\" iki türlü okunabilir; {1} olarak aktarılır. {2} demekse sayıyı \"{2}\" diye yazıp yeniden yükleyin.": "\"{0}\" can be read in two ways; it is imported as {1}. If it means {2}, write the number as \"{2}\" and load the file again.",
  "\"{0}\" ile eşleşen koridorda adres yok; etiket dosyası indirilmedi.": "No location in an aisle matching \"{0}\"; the label file was not downloaded.",
  "\"{0}\" için önce toplama yolunu tanımlayın.": "For \"{0}\", define the picking path first.",
  "\"{0}\" katına toplayıcının geçebileceği bir kat geçişi (asansör, rampa, VRC) yok.": "Floor \"{0}\" has no floor connector a picker can use (lift, ramp, VRC).",

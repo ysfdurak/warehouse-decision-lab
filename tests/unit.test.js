@@ -1900,6 +1900,27 @@ test('içe aktarma: "1.000" adet 1000 okunur; dışa aktarılan ondalık virgül
   assert.equal(im.carriers.P1.lines[0].qty, 1200); assert.equal(im.carriers.P1.weightKg, 1250.5);
   assert.equal(ST.importSkus(set, [['sku', 'agirlik_kg'], ['A', '1.000']]).cmd.patches[0].after.weightKg, 1000);
 });
+test('ölçü sütununda noktanın anlamı sütundan okunur; belirsizse aktarmadan önce söylenir (1 Ocak 2027)', () => {
+  const set = ST.createSet({}), al = (h, ...satir) => { const r = ST.importSkus(set, [['sku', ...h]].concat(satir.map((x, i) => ['S' + i, ...[].concat(x)]))); return { d: r.cmd.patches.map((x) => h.map((k) => x.after[{ agirlik_kg: 'weightKg', uzunluk_cm: 'lengthCm', koli_ici_adet: 'caseQty' }[k]])), ask: r.ask, red: r.rejected.length }; };
+  const kg = (...v) => { const r = al(['agirlik_kg'], ...v); return { d: r.d.map((x) => x[0]), ask: r.ask }; };
+  assert.deepEqual(kg('1.250', '0.900', '12.5'), { d: [1.25, 0.9, 12.5], ask: '' }, '1250 kg okunuyordu');
+  // Türkçe yazım, tam sayı ve Excel sayısı değişmedi
+  assert.deepEqual(kg('1.250', '0,900', '1.234,5'), { d: [1250, 0.9, 1234.5], ask: '' });
+  assert.deepEqual(kg('1.250.000', '2.000', '750'), { d: [1250000, 2000, 750], ask: '' });
+  assert.deepEqual(kg('1,250', '7,42'), { d: [1.25, 7.42], ask: '' });
+  assert.deepEqual(kg(1.25, 1250, '750'), { d: [1.25, 1250, 750], ask: '' });
+  assert.deepEqual(kg('1,234.50', '1,250', '2.125'), { d: [1234.5, 1250, 2.125], ask: '' });
+  // İpucu yok ya da çelişkili: Türkçe okunur ve söylenir
+  assert.deepEqual(kg('1.250', '500'), { d: [1250, 500], ask: '1.250' });
+  assert.deepEqual(kg('0.5', '0,5', '1.250'), { d: [0.5, 0.5, 1250], ask: '1.250' });
+  // İpucu öteki ölçü sütunundan; adet sütunu ölçü değildir
+  assert.deepEqual(al(['uzunluk_cm', 'agirlik_kg', 'koli_ici_adet'], ['30.5', '1.250', '1.200']), { d: [[30.5, 1.25, 1200]], ask: '', red: 0 });
+  // Stok dosyası: taşıyıcı ağırlığı ve yüksekliği aynı yoldan, miktar değil
+  const p = ornek().p, kod = Object.values(p.addresses).slice(0, 2).map((a) => a.code), h = ['palet_id', 'adres', 'sku', 'miktar', 'agirlik_kg', 'yukseklik_m'];
+  const im = ST.planImport(set, p, [h, ['P1', kod[0], 'A', '1.200', '1.250', '1.125'], ['P2', kod[1], 'A', '5', '350.5', '0.9']]);
+  assert.deepEqual([im.carriers.P1.lines[0].qty, im.carriers.P1.weightKg, im.carriers.P1.heightM, im.ask], [1200, 1.25, 1.125, '']);
+  assert.equal(ST.planImport(set, p, [h, ['P1', kod[0], 'A', '1', '1.250', '1,2']]).carriers.P1.weightKg, 1250);
+});
 test('Excel: ondalıklı hücre sayı olarak gelir, binlik sanılmaz (M39)', () => {
   const X = globalThis.WDL.xlsx || (require(path.join(__dirname, '..', 'src', 'core', 'xlsx.js')), globalThis.WDL.xlsx);
   const rows = X.parseSheet('<row r="1"><c r="A1"><v>2.125</v></c><c r="B1"><v>123456789012345678</v></c></row>', []);
