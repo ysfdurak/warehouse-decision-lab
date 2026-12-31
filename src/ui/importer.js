@@ -119,19 +119,25 @@
       if (uy) root.querySelector('#imPrev').insertAdjacentHTML('beforeend', '<div class="info warn" id="imUnusual" style="margin-top:8px">' + esc(uy) + '</div>');
       root.querySelector('#imMsg').textContent = rej.length ? __('{0} satır aktarılacak, {1} satır reddedilecek.', [ok, rej.length]) : missing.length ? __('Zorunlu alan eşleştirilmedi: {0}', [missing.map(function (f) { return f.label; }).join(', ')]) : __('{0} satır aktarılmaya hazır.', [out.length - 1]);
     }
-    function loadSheet(name) { return wb.read(name).then(function (r) { rows = r; map = {}; draw(); }); }
+    // Süren okumanın sırası: okuma bitmeden başka dosya ya da sayfa seçilirse geç biten eskisi yazılmaz.
+    // Okurken eski satırlar da bırakılır: yoksa eski dosyanın satırları yeni dosyanın adıyla aktarılabiliyordu.
+    var okuma = 0;
+    function yeniOkuma() { rows = null; root.querySelector('#imOk').disabled = true; root.querySelector('#imPrev').innerHTML = ''; root.querySelector('#imMsg').textContent = ''; return ++okuma; }
+    function loadSheet(name) { var benim = yeniOkuma(); return wb.read(name).then(function (r) { if (benim !== okuma) return; rows = r; map = {}; draw(); }); }
     root.querySelector('#imFile').addEventListener('change', function () {
       var f = this.files[0]; if (!f) return; fname = f.name;
+      var benim = yeniOkuma();
       readFileRows(f).then(function (res) {
+        if (benim !== okuma) return;
         if (res.workbook) {
           wb = res.workbook; var s = root.querySelector('#imSheet');
           s.innerHTML = wb.sheets.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join(''); s.disabled = false;
-          return loadSheet(wb.sheets[0]);
+          var ilk = loadSheet(wb.sheets[0]); benim = okuma; return ilk;
         }
         wb = null; map = {};
         if (!res.rows.length) { rows = null; root.querySelector('#imMsg').textContent = __('Dosya boş: okunacak satır yok.'); root.querySelector('#imOk').disabled = true; return; }
         rows = res.rows; draw();
-      }).catch(function (e) { root.querySelector('#imMsg').textContent = __('Okunamadı: {0}', [e.message]); });
+      }).catch(function (e) { if (benim === okuma) root.querySelector('#imMsg').textContent = __('Okunamadı: {0}', [e.message]); });
     });
     root.querySelector('#imSheet').addEventListener('change', function () { if (wb) loadSheet(this.value); });
     root.querySelector('#imHead').addEventListener('change', function () { map = {}; draw(); });
@@ -141,7 +147,7 @@
       out.eksikOlabilir = !!rows.eksikOlabilir;   // "setin yerine koy" gibi silen işlem bu dosyayla yapılmaz
       d.close(); opts.onDone(out, fname);
     });
-    return { loadRows: function (r, name) { rows = r; fname = name || 'veri'; map = {}; draw(); } };
+    return { loadRows: function (r, name) { okuma++; rows = r; fname = name || 'veri'; map = {}; draw(); } };
   }
 
   WDL.importer = { FIELDS: FIELDS, open: open, guess: guess, mapRows: mapRows, toObjects: toObjects, rejectedText: rejectedText, unusualText: unusualText, qtyText: qtyText, norm: norm };
