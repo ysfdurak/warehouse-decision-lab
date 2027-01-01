@@ -177,7 +177,7 @@
 
   // ---------------- CSV ----------------
   var HEAD = ['palet_id', 'tip', 'adres', 'sku', 'miktar', 'agirlik_kg', 'yukseklik_m'];
-  function num(v) { if (v === null || v === undefined || String(v).trim() === '') return null; return U.parseNum(v); }
+  function num(v, lang) { if (v === null || v === undefined || String(v).trim() === '') return null; return U.parseNum(v, lang); }
 
   function exportCsv(set, plan) {
     var rows = [];
@@ -207,6 +207,8 @@
       sku: col(['sku', 'urun', 'malzeme', 'item']), qty: col(['miktar', 'qty', 'adet', 'quantity']), w: col(['agirlik_kg', 'agirlik', 'weight', 'weight_kg']), hgt: col(['yukseklik_m', 'yukseklik', 'height', 'height_m']) };
     if (ci.id < 0) { res.rejected.push({ row: 1, reason: __('Başlıkta palet_id sütunu yok (beklenen: {0})', [HEAD.join(';')]) }); return res; }
     res.noSku = ci.sku < 0 || rows.slice(1).every(function (r) { return !String(r[ci.sku] || '').trim(); });   // dosyada SKU sütunu yok/boş: içerik bilgisi yok
+    var ol = [ci.w, ci.hgt].filter(function (k) { return k >= 0; }), yz = U.columnLangs(rows, ol), wL = yz.lang[ol.indexOf(ci.w)], hL = yz.lang[ol.indexOf(ci.hgt)];
+    res.ask = yz.ask;
     var idx = codeIndex(plan);
     for (var i = 1; i < rows.length; i++) {
       var r = rows[i], id = String(r[ci.id] || '').trim();
@@ -219,7 +221,7 @@
       var c = res.carriers[id];
       if (!c) {
         c = res.carriers[id] = { id: id, type: ci.type >= 0 && /kutu|box/i.test(r[ci.type]) ? 'box' : 'pallet', addressCode: code || null, addressId: code && idx[code] ? idx[code].id : null,
-          lines: [], weightKg: ci.w >= 0 ? num(r[ci.w]) : null, heightM: ci.hgt >= 0 ? num(r[ci.hgt]) : null, updatedAt: new Date().toISOString() };
+          lines: [], weightKg: ci.w >= 0 ? num(r[ci.w], wL) : null, heightM: ci.hgt >= 0 ? num(r[ci.hgt], hL) : null, updatedAt: new Date().toISOString() };
         if (code && !idx[code]) res.unknownAddress.push(id + ' → ' + code);
         if (ci.type < 0 || !String(r[ci.type] || '').trim()) res.noType[id] = 1;
         if (set.carriers[id]) res.existing++;
@@ -276,9 +278,9 @@
   }
 
   // ---------------- SKU ana verisi ----------------
-  function skuFromRow(h, r) {
+  function skuFromRow(h, r, lang) {
     function g(k) { var i = h.indexOf(k); return i >= 0 ? String(r[i] === undefined ? '' : r[i]).trim() : ''; }
-    function n(k) { var v = g(k); if (v === '') return null; return U.parseNum(r[h.indexOf(k)]); }
+    function n(k) { var v = g(k); if (v === '') return null; return U.parseNum(r[h.indexOf(k)], lang[k]); }
     return { code: g('sku'), name: g('ad'), unit: g('birim') || 'adet', lengthCm: n('uzunluk_cm'), widthCm: n('genislik_cm'), heightCm: n('yukseklik_cm'), weightKg: n('agirlik_kg'), caseQty: n('koli_ici_adet'), category: g('kategori') };
   }
   var SKU_LABEL = { lengthCm: __('Uzunluk (cm)'), widthCm: __('Genişlik (cm)'), heightCm: __('Yükseklik (cm)'), weightKg: __('Birim ağırlık (kg)'), caseQty: __('Koli içi adet') };
@@ -288,17 +290,19 @@
     ['lengthCm', 'widthCm', 'heightCm', 'weightKg', 'caseQty'].forEach(function (k) { if (s[k] !== null && s[k] !== undefined && !(s[k] >= 0)) e.push(__('{0} geçersiz', [SKU_LABEL[k]])); });
     return e;
   }
-  /** Kanonik satırlardan (sku;ad;birim;uzunluk_cm;...) SKU içe aktarımı → { cmd, rejected[] } */
+  var OLCU = ['uzunluk_cm', 'genislik_cm', 'yukseklik_cm', 'agirlik_kg'];
+  /** Kanonik satırlardan (sku;ad;birim;uzunluk_cm;...) SKU içe aktarımı → { cmd, rejected[], ask: iki türlü okunabilen hücre ya da '' } */
   function importSkus(set, rows) {
-    var h = rows[0].map(WDL.util.headerKey), patches = [], rejected = [], seen = {};
+    var h = rows[0].map(WDL.util.headerKey), patches = [], rejected = [], seen = {}, ol = OLCU.filter(function (k) { return h.indexOf(k) >= 0; }), yz = U.columnLangs(rows, ol.map(function (k) { return h.indexOf(k); })), lang = {};
+    ol.forEach(function (k, j) { lang[k] = yz.lang[j]; });
     for (var i = 1; i < rows.length; i++) {
-      var s = skuFromRow(h, rows[i]), e = checkSku(s);
+      var s = skuFromRow(h, rows[i], lang), e = checkSku(s);
       if (e.length) { rejected.push({ row: i + 1, reason: e.join(', ') }); continue; }
       if (seen[s.code]) { rejected.push({ row: i + 1, reason: __('tekrar eden SKU: {0}', [s.code]) }); continue; }
       seen[s.code] = 1;
       patches.push({ coll: 'skus', id: s.code, before: set.skus[s.code] ? U.clone(set.skus[s.code]) : null, after: keepBlank(set, s, String(g0(h, rows[i], 'birim')).trim() === '') });
     }
-    return { cmd: { type: 'sku-import', label: __('SKU ana verisi: {0} kayıt', [patches.length]), patches: patches }, rejected: rejected };
+    return { cmd: { type: 'sku-import', label: __('SKU ana verisi: {0} kayıt', [patches.length]), patches: patches }, rejected: rejected, ask: yz.ask };
   }
   function g0(h, r, k) { var i = h.indexOf(k); return i >= 0 && r[i] !== undefined && r[i] !== null ? r[i] : ''; }
   /** Kayıtlı SKU'nun boş bırakılan alanları silinmez, eski değeri kalır (noUnit: birim yazılmadı, "adet" varsayılandır) */

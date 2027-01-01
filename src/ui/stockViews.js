@@ -212,7 +212,7 @@
           : n ? __('Tek adımda geri alınabilir (Stok geri al).') : '';
       }
       root.querySelector('#siPick').addEventListener('click', function () {
-        WDL.importer.open({ title: __('Stok verisi — sütun eşleştirme'), fields: WDL.importer.FIELDS.stock, onDone: function (r, name) { rows = r; root.querySelector('#siName').textContent = name; update(); } });
+        WDL.importer.open({ title: __('Stok verisi — sütun eşleştirme'), fields: WDL.importer.FIELDS.stock, warn: function (r) { return WDL.importer.askText(ST.planImport(store.stock.plan, store.plan, r).ask); }, onDone: function (r, name) { rows = r; root.querySelector('#siName').textContent = name; update(); } });
       });
       root.querySelector('#siMode').addEventListener('change', update);
       root.querySelector('#siOk').addEventListener('click', function () {

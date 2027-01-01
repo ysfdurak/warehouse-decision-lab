@@ -100,6 +100,27 @@
     return (s.match(/[.,]/g) || []).length === 1 && /\d/.test(s) ? Number(s.replace(',', '.')) : NaN;
   }
 
+  /**
+   * Ölçü sütunları hangi yazımla dolu? "1.250" tek başına iki türlü okunur; sütunun öteki hücreleri ("0.900", "12.5" ya da "0,9",
+   * "1.234,5"), orada ipucu yoksa öteki ölçü sütunları söyler (1 Ocak 2027: 0.900 ve 12.5'in yanındaki 1.250 kg, 1250 kg okunuyordu).
+   * Döner: { lang: [her sütun için parseNum dili], ask: ipucu olmadığından uygulama diline göre binlik okunan ilk hücre ya da '' }.
+   */
+  function columnLangs(rows, cols) {
+    var def = globalThis.DIL === 'en' ? 'en' : 'tr', ask = '', all = {};
+    var own = cols.map(function (c) {
+      var v = rows.slice(1).map(function (r) { return r[c]; }), t = IA.sutunuCoz(v.concat(['1.111', '1,111'])).slice(-2);   // iki soru: bu sütunda "1.111" ve "1,111" kaç?
+      var en = t[0].deger === 1.111 || t[1].deger === 1111, tr = t[0].deger === 1111 || t[1].deger === 1.111;
+      if (en) all.en = 1; if (tr) all.tr = 1;
+      return { lang: en !== tr ? (en ? 'en' : 'tr') : null, mixed: en && tr, v: v };
+    });
+    var file = all.en && !all.tr ? 'en' : all.tr && !all.en ? 'tr' : null;
+    return { lang: own.map(function (o) {
+      var l = o.lang || (o.mixed ? null : file); if (l) return l;
+      if (!ask) ask = o.v.find(function (x) { return typeof x === 'string' && (def === 'en' ? /^\s*[1-9]\d{0,2},\d{3}\s*$/ : /^\s*[1-9]\d{0,2}\.\d{3}\s*$/).test(x); }) || '';
+      return def;
+    }), ask: String(ask).trim() };
+  }
+
   /** CSV hücresi: sayı ondalık virgülle yazılır (ayraç ';', Türkçe Excel). İngilizce kipte indirme sırasında noktaya döner (app.js csvIngilizce). */
   function csvNum(v) { return typeof v === 'number' && isFinite(v) ? String(v).replace('.', ',') : v; }
 
@@ -140,5 +161,5 @@
     return globalThis.DIL === 'en' ? s + n + '%' : s + '%' + n;
   }
 
-  WDL.util = { decodeText: decodeText, csvCell: csvCell, csvText: csvText, pctText: pctText, parseNum: parseNum, csvNum: csvNum, isDate: isDate, headerKey: headerKey, newId: newId, clone: clone, round: round, isNum: isNum, codeRange: codeRange };
+  WDL.util = { decodeText: decodeText, csvCell: csvCell, csvText: csvText, pctText: pctText, parseNum: parseNum, columnLangs: columnLangs, csvNum: csvNum, isDate: isDate, headerKey: headerKey, newId: newId, clone: clone, round: round, isNum: isNum, codeRange: codeRange };
 })(globalThis.WDL = globalThis.WDL || {});

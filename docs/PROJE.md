@@ -212,7 +212,7 @@ Birim testleri yeşilken ekranlar arasında çıkan hatalar. Her biri `tests/uni
 | Takas iş emri sahada uygulanamıyordu (1.845 adımın 922'sinde hedef dolu) | Liste eski adrese göre sıralanıyordu, doluluk hesaba katılmıyordu | `slotting.sequenceMoves` (R6.19): hedef boşalmadan adım yazılmaz, döngü geçici alanla açılır |
 | Raf ya da stok değişince eski sonuç uyarısız duruyordu; rapor "tüm senaryolar güncel" diyordu | Güncellik yalnız kayıtlı senaryoda denetleniyordu | Her sonuç üretildiği verinin damgasını taşır (`simViews.stamp / staleNow`); pano, toplama, karşılaştırma, analiz kartları, sevkiyat ve rapor aynı denetimi kullanır |
 | Bulunamayan satırlar süreden düşünce maliyet %53 azalmış görünüyordu | Eksik satır yalnız Toplama ekranında yazıyordu | Pano eksik satırı yazar, kapsamı farklı çalıştırmalar arasında yüzde vermez; rapor eksik satırı çok olan yerleşimi "en iyi" seçmez |
-| "1.000" adet 1 okunuyordu | Her okuyucu kendi sayı çevirisini yapıyordu | Tek okuyucu: `util.parseNum` (dile göre binlik/ondalık; Excel sayısı olduğu gibi) |
+| "1.000" adet 1 okunuyordu | Her okuyucu kendi sayı çevirisini yapıyordu | Tek okuyucu: `util.parseNum` (dile göre binlik/ondalık; Excel sayısı olduğu gibi). SKU ve stok ölçülerinde noktanın anlamı sütundan bulunur (`util.columnLangs`); ipucu yoksa önizlemede söylenir |
 
 ### Kullanıcı gözüyle denetim (9 Aralık 2026)
 

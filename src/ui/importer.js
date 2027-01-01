@@ -70,6 +70,12 @@
   /** Karar 19 Aralık 2026: 1.000.000 üstü miktar reddedilmez, önizlemede ve iletide söylenir. u: [{row, qty}] */
   /** Çok büyük miktar (1e308) yüzlerce haneyle yazılmasın: 10^12 ve üstü üstel gösterilir. */
   function qtyText(q) { return q >= 1e12 ? q.toExponential(2).replace('e+', 'e') : q.toLocaleString(globalThis.DIL === 'en' ? 'en-GB' : 'tr-TR'); }
+  /** İki türlü okunabilen ölçü ("1.250"): dosyada yazımı söyleyen başka hücre yok; nasıl okunduğu aktarmadan önce söylenir (ask: util.columnLangs) */
+  function askText(ask) {
+    if (!ask) return '';
+    var bin = WDL.util.parseNum(ask), en = globalThis.DIL === 'en';
+    return __('"{0}" iki türlü okunabilir; {1} olarak aktarılır. {2} demekse sayıyı "{2}" diye yazıp yeniden yükleyin.', [ask, bin, en ? String(bin / 1000) : String(bin / 1000).replace('.', ',')]);
+  }
   function unusualText(u) {
     if (!u || !u.length) return '';
     return __('Olağan dışı miktar (1.000.000 üstü): {0} satır ({1}). Satırlar aktarılır; değeri kontrol edin.', [u.length,
@@ -150,5 +156,5 @@
     return { loadRows: function (r, name) { okuma++; rows = r; fname = name || 'veri'; map = {}; draw(); } };
   }
 
-  WDL.importer = { FIELDS: FIELDS, open: open, guess: guess, mapRows: mapRows, toObjects: toObjects, rejectedText: rejectedText, unusualText: unusualText, qtyText: qtyText, norm: norm };
+  WDL.importer = { FIELDS: FIELDS, open: open, guess: guess, mapRows: mapRows, toObjects: toObjects, rejectedText: rejectedText, unusualText: unusualText, askText: askText, qtyText: qtyText, norm: norm };
 })(globalThis.WDL = globalThis.WDL || {});

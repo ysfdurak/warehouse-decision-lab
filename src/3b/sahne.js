@@ -905,7 +905,20 @@ function kur(n){ if(n.g) scene.remove(n.g); var g=PAKET[n.tip].kur(n.o); g.posit
 function ekle(k){ var n={tip:k.tip,x:k.x||0,z:k.z||0,ry:k.ry||0,o:kopya(k.o),id:k.id||null,sen:k.sen!==false,plan:!!k.plan,y:k.y||0}; NESNE.push(n); if(n.id) KIMLIK[n.id]=n; return kur(n); }
 function cikar(n){ scene.remove(n.g); NESNE.splice(NESNE.indexOf(n),1); if(n.id&&KIMLIK[n.id]===n) delete KIMLIK[n.id]; }
 function yerlesim(){ return NESNE.filter(function(n){ return !n.plan; }).map(function(n){ var k={tip:n.tip,x:+n.x.toFixed(2),z:+n.z.toFixed(2),ry:+n.ry.toFixed(4),o:n.o}; if(n.id){ k.id=n.id; if(!n.sen) k.sen=false; } return k; }); }
-function kaydet(){ if(GOMULU){ if(PLAN) window.parent.postMessage({wdl3b:1,is:'ek',liste:yerlesim()},HEDEF); return; } try{ localStorage.setItem(DEPO, JSON.stringify(yerlesim())); }catch(e){} }
+function kaydet(){ if(GOMULU){ if(PLAN) window.parent.postMessage({wdl3b:1,is:'ek',liste:yerlesim()},HEDEF); return; } esitle(); try{ var ham=JSON.stringify(yerlesim()); localStorage.setItem(DEPO, ham); HAM=ham; TEMEL=satirlar(); }catch(e){} }
+/* İki sekme (1 Ocak 2027: eski listeyi tutan sekmenin kaydı ötekinin eklediği paketleri siliyordu). HAM: bu sekmenin en son gördüğü kayıt, TEMEL: o andaki paketler.
+   Kayıt o zamandan beri değiştiyse ötekinin eklediği eklenir, sildiği çıkarılır; bu sekmenin kendi değişikliği kalır. Kayıt yoksa örnek yerleşim demektir. */
+var HAM=null, TEMEL=[];
+function satirlar(){ return yerlesim().map(function(k){ return JSON.stringify(k); }); }
+function eksilen(a,b){ b=b.slice(); return a.filter(function(k){ var i=b.indexOf(k); if(i<0) return true; b.splice(i,1); return false; }); }   // a'da olup b'de olmayan (aynı paketten iki tane varsa ikisi de sayılır)
+function esitle(){ var ham; if(GOMULU) return; try{ ham=localStorage.getItem(DEPO); }catch(e){ return; } if(ham===HAM) return;
+  var o; try{ o=JSON.parse(ham||'null'); }catch(e){} if(!Array.isArray(o)) o=varsayilan();
+  o=o.filter(function(k){ return k&&PAKET[k.tip]; }).map(function(k){ var s={tip:k.tip,x:+(k.x||0).toFixed(2),z:+(k.z||0).toFixed(2),ry:+(k.ry||0).toFixed(4),o:kopya(k.o)}; if(k.id){ s.id=k.id; if(k.sen===false) s.sen=false; } return JSON.stringify(s); });
+  var giden=eksilen(TEMEL,o), gelen=eksilen(o,TEMEL), sahne=NESNE.filter(function(n){ return !n.plan; }), sira=satirlar();
+  giden.forEach(function(k){ var i=sira.indexOf(k); if(i<0) return; if(secili===sahne[i]) sec2(null); cikar(sahne[i]); sahne.splice(i,1); sira.splice(i,1); });
+  gelen.forEach(function(k){ k=JSON.parse(k); if(!k.id||!KIMLIK[k.id]) ekle(k); });   // aynı kimlikli paketi iki sekme de değiştirdiyse bu sekmeninki kalır
+  HAM=ham; TEMEL=o; }
+if(!GOMULU){ addEventListener('storage',function(e){ if(e.key===DEPO||e.key===null) esitle(); }); addEventListener('pageshow',function(e){ if(e.persisted) esitle(); }); }
 function yukle(liste){ NESNE.slice().forEach(cikar); liste.forEach(function(k){ if(PAKET[k.tip]) ekle(k); }); }
 function zincir(y, bas, liste){ var n=bas; liste.forEach(function(q){ var o=kopya(PAKET[q[0]].o), k; for(k in (q[1]||{})) o[k]=q[1][k]; var e=hatCikis(n.tip,n.o||{}), w=dunya(n,e); o.faz=((n.o&&n.o.faz)||0)+e.yol;
   var ry=n.ry+e.ry, d=dunya({x:0,z:0,ry:ry},hatGiris(q[0],o)); n={tip:q[0],x:w.x-d.x,z:w.z-d.z,ry:ry,o:o,id:q[2]}; y.push(n); }); }
@@ -924,8 +937,8 @@ function varsayilan(){ var y=[], A=[[1,'tek'],[1,'cift'],[2,'tek'],[2,'cift'],[3
     {tip:'toplama',x:-28.2,z:-1.3,o:{}}, {tip:'masa',x:-26.6,z:7.6,ry:PI,o:{kisi:true}}, {tip:'konteyner',x:-27.6,z:3.6,ry:PI/2,o:{}}, {tip:'kasaYigini',x:30.6,z:20.4,o:{}}, {tip:'hazirMasa',x:-24.2,z:1.2,ry:PI/2,o:{}},
     {tip:'fens',x:-28.4,z:10.7,o:{boy:7}}, {tip:'fens',x:-24.9,z:13.2,ry:-PI/2,o:{boy:5}}, {tip:'sosyal',x:-28.4,z:13.0,o:{en:6}}, {tip:'ofis',x:-28.9,z:19.2,ry:PI,o:{en:6,boy:4}});
   return y; }
-var kayitli=null; try{ kayitli=JSON.parse(localStorage.getItem(DEPO)||'null'); }catch(e){}
-if(!GOMULU) yukle(Array.isArray(kayitli)&&kayitli.length?kayitli:varsayilan());
+var kayitli=null; try{ HAM=localStorage.getItem(DEPO); kayitli=JSON.parse(HAM||'null'); }catch(e){}
+if(!GOMULU){ yukle(Array.isArray(kayitli)&&kayitli.length?kayitli:varsayilan()); TEMEL=satirlar(); }
 var rafPaleti=yukluPalet(1.0,0xc79a66); rafPaleti.position.set(-15.4,6.15,-13.95); rafPaleti.visible=false; scene.add(rafPaleti);
 
 /* ================= 7. Kamera ================= */
@@ -989,7 +1002,7 @@ Object.keys(PAKET).forEach(function(tip){ var P=PAKET[tip]; if(P.gizli) return; 
 dugme(navP,__('Yerleşimi kopyala (JSON)'),function(){ var s=JSON.stringify(yerlesim()); try{ navigator.clipboard.writeText(s).then(function(){ bilgi.innerHTML='' + __('{0}Kopyalandı.{1} {2} paketlik yerleşim panoda.', ['<b>', '</b>', NESNE.length]); },function(){ bilgi.innerHTML=__('Pano izni verilmedi; yerleşim bu tarayıcıda kayıtlı duruyor.'); }); }catch(e){ bilgi.innerHTML=__('Pano kullanılamıyor; yerleşim bu tarayıcıda kayıtlı duruyor.'); } },'yardimci');
 var sifirSayac=0; dugme(navP,GOMULU?__('Eklediklerimi sil'):__('Örnek yerleşime dön'),function(){ if(++sifirSayac<2){ bilgi.innerHTML=('' + __('{0}Emin misiniz?{1} Yaptığınız değişiklikler silinir. Onaylamak için bir kez daha dokunun.', ['<b>', '</b>'])); return; }
   sifirSayac=0; sec2(null); if(GOMULU){ NESNE.filter(function(n){ return !n.plan; }).forEach(cikar); kaydet(); bilgi.innerHTML=__('3B\'de eklenen paketler silindi; plan nesneleri duruyor.'); return; }
-  try{ localStorage.removeItem(DEPO); }catch(e){} yukle(varsayilan()); bilgi.innerHTML=__('Örnek yerleşim geri yüklendi.'); },'yardimci');
+  try{ localStorage.removeItem(DEPO); }catch(e){} yukle(varsayilan()); HAM=null; TEMEL=satirlar(); bilgi.innerHTML=__('Örnek yerleşim geri yüklendi.'); },'yardimci');
 var dzD=document.getElementById('duzenle');
 dzD.addEventListener('click',function(){ duzen=!duzen; dzD.setAttribute('aria-pressed',duzen?'true':'false'); dzD.textContent=duzen?__('✓ Bitti'):__('✎ Düzenle'); navK.hidden=duzen; navP.hidden=!duzen; sifirSayac=0;
   if(duzen){ takip=null; istek=null; bilgi.innerHTML=IPUCU; } else { sec2(null); bilgi.innerHTML=GORUNUM[0].bilgi; } });

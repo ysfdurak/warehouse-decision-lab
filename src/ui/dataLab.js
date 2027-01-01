@@ -76,8 +76,8 @@
         store.execStock(ST.upsertSku(store.stock.plan, { code: code, name: val('dlS_ad').trim(), unit: val('dlS_birim').trim() || 'adet', lengthCm: n('dlS_uzunluk_cm'), widthCm: n('dlS_genislik_cm'), heightCm: n('dlS_yukseklik_cm'), weightKg: n('dlS_agirlik_kg'), caseQty: n('dlS_koli_ici_adet'), category: val('dlS_kategori').trim() }, { keepBlank: keep, noUnit: !val('dlS_birim').trim() }));
         editing = null; msg = keep ? __('SKU kaydedildi; boş bıraktığınız alanların kayıtlı değeri korundu.') : __('SKU kaydedildi.'); render();
       }
-      if (k === 'skuimp') WDL.importer.open({ title: __('SKU ana verisi — sütun eşleştirme'), fields: WDL.importer.FIELDS.skus, onDone: importSkuRows });
-      if (k === 'paste-dlPasteSku') WDL.importer.open({ title: __('Yapıştırılan SKU verisi'), fields: WDL.importer.FIELDS.skus, onDone: importSkuRows }).loadRows(pasteRows('dlPasteSku'), __('yapıştırılan'));
+      if (k === 'skuimp') WDL.importer.open({ title: __('SKU ana verisi — sütun eşleştirme'), fields: WDL.importer.FIELDS.skus, warn: warnSkus, onDone: importSkuRows });
+      if (k === 'paste-dlPasteSku') WDL.importer.open({ title: __('Yapıştırılan SKU verisi'), fields: WDL.importer.FIELDS.skus, warn: warnSkus, onDone: importSkuRows }).loadRows(pasteRows('dlPasteSku'), __('yapıştırılan'));
       if (k === 'skuexp') {
         WDL.ui.downloadText(WDL.stock.exportSkusCsv(store.stock.plan), 'wdl-sku.csv', 'text/csv');
       }
@@ -101,6 +101,7 @@
     } catch (err) { msg = __('Hata: {0}', [err.message]); render(); }
   }
 
+  function warnSkus(rows) { return WDL.importer.askText(ST.importSkus(store.stock.plan, rows).ask); }
   function importSkuRows(rows) {
     var r = ST.importSkus(store.stock.plan, rows);
     store.execStock(r.cmd);
