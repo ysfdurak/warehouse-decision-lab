@@ -45,8 +45,8 @@
     isLocked: function () { return !!(this.plan && this.plan.status === 'approved'); },
 
     load: function (plan, history, kayitDamgasi) {
-      this.state = { plan: plan, history: history || H.createHistory() };
-      this.kayitDamgasi = kayitDamgasi || null;   // kayıttan açıldıysa updatedAt; başka sekmenin kaydını ezmemek için
+      // kayitDamgasi: kayıttan açıldıysa updatedAt; başka sekmenin kaydını ezmemek için. Planla birlikte durur: başka plana geçilse de sıradaki kaydı doğru denetlenir
+      this.state = { plan: plan, history: history || H.createHistory(), kayitDamgasi: kayitDamgasi || null };
       this.selection = [];
       this.stock = null; this.showOccupancy = false; // stok seti plan soyuna göre ayrıca yüklenir (app.loadStockFor)
       this.revalidate(true);
@@ -190,19 +190,28 @@
     },
 
     saveNow: function () {
-      var self = this;
+      var self = this, st = this.state, b = this.bekleyenKayit;
       clearTimeout(saveTimer);
-      if (!this.state) return Promise.resolve();
+      if (!st) return Promise.resolve();
       this.saveState = 'saving'; this.emit('save');
-      return WDL.db.savePlan(this.plan, this.state.history, this.kayitDamgasi).then(function (sonuc) {
+      // Kayıtlar sıraya girer: öncekinin damgası dönmeden yenisi başlarsa (Ctrl+S basılı tutulunca) kendi kaydımız "başka sekme"
+      // sanılırdı. Sırada bekleyen kayıt planın son hâlini yazar; aynı plan için ikinci kez sıraya girilmez.
+      if (b && b.st === st) return b.soz;
+      b = this.bekleyenKayit = { st: st };
+      return b.soz = this.planKaydi = (this.planKaydi || Promise.resolve()).then(function () {
+        if (self.bekleyenKayit === b) self.bekleyenKayit = null;
+        return WDL.db.savePlan(st.plan, st.history, st.kayitDamgasi);
+      }).then(function (sonuc) {
         if (sonuc && sonuc.cakisma) {
           // Plan başka sekmede kaydedilmiş: üzerine yazılmaz, kullanıcıya söylenir (son hâl yenileyince açılır)
           self.saveState = 'error'; self.emit('save');
           self.emit('toast', { text: __('Bu plan başka bir sekmede değiştirildi; bu sekmedeki değişiklik kaydedilmedi. Son hâli görmek için sayfayı yenileyin.'), error: true });
           return;
         }
-        self.kayitDamgasi = sonuc; self.saveState = 'saved'; self.lastSaved = new Date();
-        return WDL.db.setSetting('lastPlanId', self.plan.id).then(function () { self.emit('save'); });
+        st.kayitDamgasi = sonuc;
+        if (self.state !== st) return; // bu arada başka plan açıldı
+        self.saveState = 'saved'; self.lastSaved = new Date();
+        return WDL.db.setSetting('lastPlanId', st.plan.id).then(function () { self.emit('save'); });
       }).catch(function (e) {
         self.saveState = 'error'; self.emit('save');
         self.emit('toast', { text: __('Yerel kayıt başarısız: {0}. JSON yedek almanız önerilir.', [e && e.message || e]) });
