@@ -4,6 +4,7 @@
 
 - **Noktayla yazılan ölçü 1.000 kat büyük okunmuyor:** SKU ve stok dosyasında ağırlık sütununda 0.900 ve 12.5 varken 1.250 kg, 1.250 (bin iki yüz elli) kg alınıyordu. Noktanın anlamı artık sütunun öteki hücrelerinden bulunur; ipucu yoksa Türkçe okunur ve önizlemede nasıl okunduğu yazar. Türkçe yazım (1.234,5 · 2.000) ve adet sütunları değişmedi.
 - **Tek başına açılan 3B sayfası iki sekmede:** ikinci sekmede yapılan değişiklik birincide eklenen paketleri siliyordu. Artık sekmeler birbirinin eklediğini ve sildiğini görür.
+- **Ctrl+S basılı tutulunca yanlış uyarı çıkmıyor:** tek sekmede çalışırken "plan başka bir sekmede değiştirildi" deniyordu; kayıtlar artık sırayla yazılıyor.
 
 ## Yayınlanmamış — 2026-12-30 · yedekte bozuk kapasite
 
